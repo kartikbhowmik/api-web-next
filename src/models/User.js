@@ -15,6 +15,10 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       unique: true,
     },
+    hashed_password: {
+      type: String,
+      required: true,
+    },
     isVerified: {
       type: Boolean,
       default: false,
