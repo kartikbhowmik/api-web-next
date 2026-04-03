@@ -76,9 +76,10 @@ export async function POST(req) {
     const hashedPassword = await hashPassword(password);
 
     await User.create({
-      fullname: parsedCache.fullname,
+      full_name: parsedCache.fullname,
+      username: parsedCache.email,
       email: parsedCache.email,
-      hashed_password: hashedPassword
+      password: hashedPassword,
     })
 
     await sendWelcomeEmail({ to: parsedCache.email, fullname: parsedCache.fullname });
