@@ -64,8 +64,11 @@ export async function POST(req) {
       );
     }
 
+    const redisOldKey = `register:${token}`;
+    const redisKey = `register-verified:${token}`;
+
     await redis.set(
-      `register-verified:${token}`,
+      redisKey,
       JSON.stringify({
         fullname: parsedCache.fullname,
         email: parsedCache.email,
@@ -75,6 +78,8 @@ export async function POST(req) {
         EX: OTP_VERIFY_TTL_SECONDS,
       }
     );
+
+    await redis.del(redisOldKey);
 
     return NextResponse.json({
       success: true,
