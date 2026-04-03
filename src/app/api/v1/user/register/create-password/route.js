@@ -6,8 +6,6 @@ import { getEnv } from "@/lib/env";
 import { hashPassword } from "@/lib/security";
 import { sendWelcomeEmail } from "@/lib/mailer";
 import User from "@/models/User";
-import { send } from "process";
-import { email } from "zod/v4";
 
 const createPasswordSchema = z
   .object({
@@ -47,7 +45,7 @@ export async function POST(req) {
 
     const { token, password } = parsedBody.data;
     const redis = await getRedisClient();
-    const redisKey = `register:${token}`;
+    const redisKey = `register-verified:${token}`;
 
     const cachedValue = await redis.get(redisKey);
 

@@ -65,7 +65,7 @@ export async function POST(req) {
     }
 
     await redis.set(
-      `register:${token}`,
+      `register-verified:${token}`,
       JSON.stringify({
         fullname: parsedCache.fullname,
         email: parsedCache.email,
