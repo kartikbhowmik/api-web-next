@@ -8,10 +8,7 @@ const OTP_VERIFY_TTL_SECONDS = 300;
 
 const otpVerifySchema = z.object({
   token: z.string().trim().min(1, "token is required"),
-  otp: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, "otp must be a 6-digit number"),
+  otp: z.string().trim().regex(/^\d{6}$/, "otp must be a 6-digit number")
 });
 
 function badRequestResponse(issues) {

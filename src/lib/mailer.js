@@ -38,3 +38,16 @@ export async function sendRegisterOtpEmail({ to, fullname, otp }) {
     html: `<p>Hi ${fullname},</p><p>Your OTP is <b>${otp}</b>.</p><p>This OTP expires in 10 minutes.</p>`,
   });
 }
+
+export async function sendWelcomeEmail({ to, fullname}) {
+  const { SMTP_FROM } = getEnv();
+  const transporter = getTransporter();
+
+  await transporter.sendMail({
+    from: SMTP_FROM,
+    to,
+    subject: "Welcome to Solved PYQs",
+    text: `Hi ${fullname}, welcome to Solved PYQs`,
+    html: `<p>Hi ${fullname} <br> welcome to Solved PYQs you are now a register user of our platform.</p>`
+  })
+}

@@ -4,19 +4,16 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { getRedisClient } from "@/lib/redis";
 import { getEnv } from "@/lib/env";
 import { hashPassword } from "@/lib/security";
+import { sendWelcomeEmail } from "@/lib/mailer";
 import User from "@/models/User";
+import { send } from "process";
+import { email } from "zod/v4";
 
 const createPasswordSchema = z
   .object({
     token: z.string().trim().min(1, "token is required"),
-    password: z
-      .string()
-      .trim()
-      .min(8, "password must be at least 8 characters"),
-    confirmPassword: z
-      .string()
-      .trim()
-      .min(8, "confirmPassword must be at least 8 characters"),
+    password: z.string().trim().min(8, "password must be at least 8 characters"),
+    confirmPassword: z.string().trim().min(8, "confirmPassword must be at least 8 characters"),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ["confirmPassword"],
@@ -78,18 +75,6 @@ export async function POST(req) {
 
     await connectToDatabase();
 
-    const existingUser = await User.findOne({ email: parsedCache.email }).lean();
-
-    if (existingUser?.isVerified) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "User already registered",
-        },
-        { status: 409 }
-      );
-    }
-
     const hashedPassword = await hashPassword(password);
 
     await User.create({
@@ -98,12 +83,14 @@ export async function POST(req) {
       hashed_password: hashedPassword
     })
 
+    await sendWelcomeEmail({ to: parsedCache.email, fullname: parsedCache.fullname });
+    
     await redis.del(redisKey);
 
     return NextResponse.json(
       {
         success: true,
-        message: "Password created and user registered successfully",
+        message: "User registered successfully",
       },
       { status: 201 }
     );

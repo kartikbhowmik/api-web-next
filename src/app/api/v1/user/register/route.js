@@ -44,7 +44,7 @@ export async function POST(req) {
 
     const existingUser = await User.findOne({ email }).lean();
 
-    if (existingUser?.isVerified) {
+    if (existingUser) {
       return NextResponse.json(
         {
           success: false,
