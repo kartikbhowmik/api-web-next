@@ -61,8 +61,10 @@ export async function POST(req) {
     const redis = await getRedisClient();
     const { OTP_TTL_SECONDS } = getEnv();
 
+    const redis_key = `register:${token}`
+
     await redis.set(
-      token,
+      redis_key,
       JSON.stringify({
         fullname,
         email,
