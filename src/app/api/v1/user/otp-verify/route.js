@@ -42,7 +42,7 @@ export async function POST(req) {
     const { token, otp } = parsedBody.data;
     const redis = await getRedisClient();
 
-    const cachedValue = await redis.get(token);
+    const cachedValue = await redis.get(`register:${token}`);
 
     if (!cachedValue) {
       return NextResponse.json(
@@ -68,7 +68,7 @@ export async function POST(req) {
     }
 
     await redis.set(
-      token,
+      `register:${token}`,
       JSON.stringify({
         fullname: parsedCache.fullname,
         email: parsedCache.email,
