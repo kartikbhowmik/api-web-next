@@ -92,22 +92,11 @@ export async function POST(req) {
 
     const hashedPassword = await hashPassword(password);
 
-    await User.updateOne(
-      { email: parsedCache.email },
-      {
-        $set: {
-          fullname: parsedCache.fullname,
-          email: parsedCache.email,
-          hashed_password: hashedPassword,
-          isVerified: true,
-        },
-      },
-      {
-        upsert: true,
-        runValidators: true,
-        setDefaultsOnInsert: true,
-      }
-    );
+    await User.create({
+      fullname: parsedCache.fullname,
+      email: parsedCache.email,
+      hashed_password: hashedPassword
+    })
 
     await redis.del(redisKey);
 
