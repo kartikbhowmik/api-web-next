@@ -90,19 +90,21 @@ export async function POST(req) {
       );
     }
 
-    const hashed_password = await hashPassword(password);
+    const hashedPassword = await hashPassword(password);
 
-    await User.findOneAndUpdate(
+    await User.updateOne(
       { email: parsedCache.email },
       {
-        fullname: parsedCache.fullname,
-        email: parsedCache.email,
-        hashed_password,
-        isVerified: true,
+        $set: {
+          fullname: parsedCache.fullname,
+          email: parsedCache.email,
+          hashed_password: hashedPassword,
+          isVerified: true,
+        },
       },
       {
         upsert: true,
-        new: true,
+        runValidators: true,
         setDefaultsOnInsert: true,
       }
     );
