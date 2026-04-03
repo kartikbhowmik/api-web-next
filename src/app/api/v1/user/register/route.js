@@ -1,60 +1,99 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { v4 as uuidv4 } from "uuid";
+import { connectToDatabase } from "@/lib/mongodb";
+import { getRedisClient } from "@/lib/redis";
+import { getEnv } from "@/lib/env";
+import { generateOtp, hashOtp } from "@/lib/security";
+import { sendRegisterOtpEmail } from "@/lib/mailer";
+import User from "@/models/User";
 
-const schema = z.object({
-  fullname: z.string().min(3),
-  email: z.string().email(),
+const registerSchema = z.object({
+  fullname: z.string().trim().min(3, "fullname must be at least 3 characters"),
+  email: z.string().trim().email("email must be valid"),
 });
 
-export async function POST(req) {
-  console.log(req)
-  
- try {
-    const body = await req.json();
+function badRequestResponse(issues) {
+  return NextResponse.json(
+    {
+      success: false,
+      message: "Validation failed",
+      errors: issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    },
+    { status: 400 }
+  );
+}
 
-    // Validate
-    const result = schema.safeParse(body);
-    if (!result.success) {
-      return NextResponse.json(
-        { error: result.error.errors },
-        { status: 400 }
-      );
+export async function POST(req) {
+  try {
+    getEnv();
+
+    const body = await req.json();
+    const parsedBody = registerSchema.safeParse(body);
+
+    if (!parsedBody.success) {
+      return badRequestResponse(parsedBody.error.issues);
     }
 
-    const { fullname, email } = result.data;
+    const { fullname, email } = parsedBody.data;
 
-    // Check user in DB (pseudo)
-    const userExists = false; // replace with DB query
-    if (userExists) {
+    await connectToDatabase();
+
+    const existingUser = await User.findOne({ email }).lean();
+
+    if (existingUser?.isVerified) {
       return NextResponse.json(
-        { message: "User already exists" },
+        {
+          success: false,
+          message: "User already registered",
+        },
         { status: 409 }
       );
     }
 
-    // Generate OTP & token
-    const otp = Math.floor(100000 + Math.random() * 900000);
+    const otp = generateOtp();
+    const otpHash = await hashOtp(otp);
     const token = uuidv4();
 
-    // Store in Redis
+    const redis = await getRedisClient();
+    const { OTP_TTL_SECONDS } = getEnv();
+
     await redis.set(
-      `register:${token}`,
-      JSON.stringify({ fullname, email, otp }),
-      { EX: 600 }
+      token,
+      JSON.stringify({
+        fullname,
+        email,
+        otpHash,
+      }),
+      {
+        EX: OTP_TTL_SECONDS,
+      }
     );
 
-    // Send email (pseudo)
-    console.log(`OTP for ${email}: ${otp}`);
+    await sendRegisterOtpEmail({ to: email, fullname, otp });
 
-    return NextResponse.json({
-      message: "OTP sent successfully",
-      token,
-    });
- } catch (error) {
-     return NextResponse.json(
-      { error: "Internal Server Error" },
+    return NextResponse.json(
+      {
+        success: true,
+        message: "OTP sent successfully",
+        data: {
+          token,
+          expiresInSeconds: OTP_TTL_SECONDS,
+        },
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Internal server error",
+        error: error instanceof Error ? error.message : "Unknown error",
+      },
       { status: 500 }
     );
- }   
+  }
 }

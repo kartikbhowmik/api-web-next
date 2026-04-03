@@ -11,7 +11,13 @@
   "dependencies": {
     "next": "16.2.2",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "bcryptjs": "^2.4.3",
+    "mongoose": "^8.19.2",
+    "nodemailer": "^6.10.1",
+    "redis": "^5.8.2",
+    "uuid": "^11.1.0",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
