@@ -122,3 +122,16 @@ Expected: `409` with `User already registered`.
 - Token is random UUID, scoped by TTL.
 - Validation errors are returned in a structured format.
 
+
+### 5) OTP verify (set verified session)
+
+```bash
+curl -i -X POST http://localhost:3000/api/v1/user/otp-verify \
+  -H "Content-Type: application/json" \
+  -d '{"token":"<TOKEN>","otp":"123456"}'
+```
+
+Expected:
+- `400` if OTP is incorrect
+- `404` if token expired/invalid
+- `200` if OTP is correct, with same token returned and a 5-minute TTL window for password setup.
