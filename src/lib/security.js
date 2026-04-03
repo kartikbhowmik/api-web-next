@@ -7,3 +7,7 @@ export function generateOtp() {
 export async function hashOtp(otp) {
   return bcrypt.hash(otp, 10);
 }
+
+export async function hashPassword(password) {
+  return bcrypt.hash(password, 12);
+}
