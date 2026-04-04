@@ -9,26 +9,24 @@ import User from "@/models/User";
 
 const loginSchema = z
   .object({
-    emailOrUserid: z.string().trim().min(1).optional(),
-    emailOrUserId: z.string().trim().min(1).optional(),
-    password: z.string().trim().min(8).optional(),
-    passsword: z.string().trim().min(8).optional(),
-    clientType: z.enum(["web", "mobile"]).default("web"),
+    emailOrUserid: z.string().trim().min(1, "email or username is required"),
+    password: z.string().trim().min(8, "Password length at least 8 characters"),
+    clientType: z.enum(["web", "mobile"]).default("web")
   })
   .superRefine((value, ctx) => {
-    if (!value.emailOrUserid && !value.emailOrUserId) {
+    if (!value.emailOrUserid) {
       ctx.addIssue({
         code: "custom",
         path: ["emailOrUserid"],
-        message: "emailOrUserid or emailOrUserId is required",
+        message: "emailOrUserid is required",
       });
     }
 
-    if (!value.password && !value.passsword) {
+    if (!value.password) {
       ctx.addIssue({
         code: "custom",
         path: ["password"],
-        message: "password or passsword is required",
+        message: "password is required",
       });
     }
   });
@@ -59,9 +57,9 @@ export async function POST(req) {
     }
 
     const emailOrUserid = (
-      parsedBody.data.emailOrUserid ?? parsedBody.data.emailOrUserId ?? ""
+      parsedBody.data.emailOrUserid ?? ""
     ).trim();
-    const password = (parsedBody.data.password ?? parsedBody.data.passsword ?? "").trim();
+    const password = (parsedBody.data.password ?? "").trim();
 
     await connectToDatabase();
 
@@ -99,7 +97,7 @@ export async function POST(req) {
     }
 
     const jwtPayload = {
-      sub: String(user._id),
+      id: String(user._id),
       email: user.email,
       username: user.username,
       role: "user",
@@ -112,7 +110,7 @@ export async function POST(req) {
     });
 
     const refreshToken = signJwt({
-      payload: { sub: String(user._id), tokenType: "refresh" },
+      payload: { id: String(user._id), tokenType: "refresh" },
       secret: env.JWT_REFRESH_SECRET,
       expiresIn: env.JWT_REFRESH_EXPIRES_IN,
     });
