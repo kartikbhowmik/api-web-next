@@ -9,6 +9,12 @@ const envSchema = z.object({
   SMTP_PASS: z.string().min(1, "SMTP_PASS is required"),
   SMTP_FROM: z.string().email("SMTP_FROM must be a valid email"),
   OTP_TTL_SECONDS: z.coerce.number().int().positive().default(600),
+  JWT_ACCESS_SECRET: z.string().min(32, "JWT_ACCESS_SECRET must be at least 32 chars"),
+  JWT_REFRESH_SECRET: z.string().min(32, "JWT_REFRESH_SECRET must be at least 32 chars"),
+  JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
+  JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+  ACCESS_COOKIE_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(900),
+  REFRESH_COOKIE_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(604800),
 });
 
 let cachedEnv;
