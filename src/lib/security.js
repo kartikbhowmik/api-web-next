@@ -11,3 +11,15 @@ export async function hashOtp(otp) {
 export async function hashPassword(password) {
   return bcrypt.hash(password, 12);
 }
+
+export async function verifyPassword(password, hash) {
+  return bcrypt.compare(password, hash);
+}
+
+export async function hashToken(token) {
+  return bcrypt.hash(token, 12);
+}
+
+export async function verifyTokenHash(token, hash) {
+  return bcrypt.compare(token, hash);
+}
