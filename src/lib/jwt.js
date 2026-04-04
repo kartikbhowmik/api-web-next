@@ -74,3 +74,46 @@ export function signJwt({ payload, secret, expiresIn }) {
     exp,
   };
 }
+
+
+function base64UrlDecode(value) {
+  const normalizedValue = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalizedValue + "=".repeat((4 - (normalizedValue.length % 4)) % 4);
+  return Buffer.from(padded, "base64").toString("utf8");
+}
+
+export function verifyJwt({ token, secret }) {
+  const parts = String(token ?? "").split(".");
+
+  if (parts.length !== 3) {
+    throw new Error("Invalid token format");
+  }
+
+  const [encodedHeader, encodedPayload, providedSignature] = parts;
+  const data = `${encodedHeader}.${encodedPayload}`;
+
+  const expectedSignature = crypto
+    .createHmac("sha256", secret)
+    .update(data)
+    .digest("base64")
+    .replace(/=/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+
+  const isSignatureValid = crypto.timingSafeEqual(
+    Buffer.from(providedSignature),
+    Buffer.from(expectedSignature)
+  );
+
+  if (!isSignatureValid) {
+    throw new Error("Invalid token signature");
+  }
+
+  const payload = JSON.parse(base64UrlDecode(encodedPayload));
+
+  if (typeof payload.exp !== "number" || payload.exp < getUnixTime()) {
+    throw new Error("Token expired");
+  }
+
+  return payload;
+}
