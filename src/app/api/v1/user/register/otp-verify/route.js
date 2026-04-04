@@ -5,6 +5,7 @@ import { getEnv } from "@/lib/env";
 import { getRedisClient } from "@/lib/redis";
 
 const OTP_VERIFY_TTL_SECONDS = 300;
+const OTP_MAX_ATTEMPTS = 3;
 
 const otpVerifySchema = z.object({
   token: z.string().trim().min(1, "token is required"),
@@ -55,10 +56,41 @@ export async function POST(req) {
     const isOtpValid = await bcrypt.compare(otp, parsedCache.otpHash || "");
 
     if (!isOtpValid) {
+      const attemptsLeft = Math.max((parsedCache.attemptsLeft ?? OTP_MAX_ATTEMPTS) - 1, 0);
+
+      if (attemptsLeft === 0) {
+        await redis.del(`register:${token}`);
+
+        return NextResponse.json(
+          {
+            success: false,
+            message: "OTP verification failed. Maximum attempts exceeded",
+            data: {
+              attemptsLeft,
+            },
+          },
+          { status: 429 }
+        );
+      }
+
+      const ttl = await redis.ttl(`register:${token}`);
+
+      await redis.set(
+        `register:${token}`,
+        JSON.stringify({
+          ...parsedCache,
+          attemptsLeft,
+        }),
+        ttl > 0 ? { EX: ttl } : undefined
+      );
+
       return NextResponse.json(
         {
           success: false,
           message: "OTP is incorrect",
+          data: {
+            attemptsLeft,
+          },
         },
         { status: 400 }
       );

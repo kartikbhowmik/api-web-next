@@ -8,6 +8,8 @@ import { generateOtp, hashOtp } from "@/lib/security";
 import { sendRegisterOtpEmail } from "@/lib/mailer";
 import User from "@/models/User";
 
+const OTP_MAX_ATTEMPTS = 3;
+
 const registerSchema = z.object({
   fullname: z.string().trim().min(3, "fullname must be at least 3 characters"),
   email: z.string().trim().email("email must be valid"),
@@ -69,6 +71,7 @@ export async function POST(req) {
         fullname,
         email,
         otpHash,
+        attemptsLeft: OTP_MAX_ATTEMPTS,
       }),
       {
         EX: OTP_TTL_SECONDS,
