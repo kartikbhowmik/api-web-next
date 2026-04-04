@@ -39,6 +39,19 @@ export async function sendRegisterOtpEmail({ to, fullname, otp }) {
   });
 }
 
+export async function sendForgotPasswordOtpEmail({ to, fullname, otp }) {
+  const { SMTP_FROM } = getEnv();
+  const transporter = getTransporter();
+
+  await transporter.sendMail({
+    from: SMTP_FROM,
+    to,
+    subject: "Your password reset OTP",
+    text: `Hi ${fullname}, your password reset OTP is ${otp}. It expires in 10 minutes.`,
+    html: `<p>Hi ${fullname},</p><p>Your password reset OTP is <b>${otp}</b>.</p><p>This OTP expires in 10 minutes.</p>`,
+  });
+}
+
 export async function sendWelcomeEmail({ to, fullname}) {
   const { SMTP_FROM } = getEnv();
   const transporter = getTransporter();
