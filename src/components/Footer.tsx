@@ -85,7 +85,7 @@ const Footer = () => {
 
       <button
         onClick={scrollToTop}
-        className={`fixed bottom-8 right-8 z-50 flex items-center justify-center w-10 h-10 rounded bg-orange-500 text-white shadow-lg transition-all duration-300 hover:bg-orange-600 hover:scale-110 ${
+        className={`fixed bottom-8 right-8 z-50 flex items-center justify-center w-10 h-10 rounded bg-orange-500 text-white shadow-lg transition-all duration-300 hover:bg-orange-600 hover:scale-110 cursor-pointer ${
           showScroll ? "opacity-100 visible" : "opacity-0 invisible"
         }`}
         aria-label="Scroll to top"
