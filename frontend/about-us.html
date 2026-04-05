@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us</title>
+    <link rel="stylesheet" href="./assets/css/output.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-gray-100">
+
+  <!-- Navbar -->
+  <nav class="bg-orange-50 relative shadow-sm sticky top-0">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="flex justify-between items-center h-16">
+        
+        <!-- Left: Logo -->
+        <div class="text-xl font-bold cursor-pointer">
+          <span class="text-orange-500">Solved</span> PYQs
+        </div>
+
+        <!-- Right: Desktop Menu -->
+        <div class="hidden md:flex md:items-center space-x-6 font-medium">
+          <a href="./" class="hover:text-orange-500">Home</a>
+          <a href="./pyqs.html" class="hover:text-orange-500">PYQs</a>
+          <a href="./blogs.html" class="hover:text-orange-500">Blogs</a>
+          <a href="./courses.html" class="hover:text-orange-500">Courses</a>
+          <a href="./login.html" class="bg-orange-500 py-1 px-3 text-white hover:bg-orange-600 rounded">Login</a>
+        </div>
+
+        <!-- Mobile Hamburger -->
+        <button
+          id="menu-btn"
+          class="md:hidden focus:outline-none"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden bg-white shadow-md rounded-md fixed top-16 right-4 min-w-40">
+      <a href="./" class="block px-4 py-2 hover:bg-gray-100">Home</a>
+      <a href="./pyqs.html" class="block px-4 py-2 hover:bg-gray-100">PYQs</a>
+      <a href="./blogs.html" class="block px-4 py-2 hover:bg-gray-100">Blogs</a>
+      <a href="./courses.html" class="block px-4 py-2 hover:bg-gray-100">Courses</a>
+      <a href="./login.html" class="block px-4 py-2 hover:bg-gray-100">Login</a>
+    </div>
+  </nav>
+
+    <!-- Main Wrapper Start -->
+     <div class="max-w-7xl mx-auto px-6 py-12">
+        <!-- Hero Section -->
+        <section class="max-w-7xl mx-auto lg:px-6 lg:py-16">
+            <div class="grid md:grid-cols-2 gap-10 items-center">
+                <div>
+                    <h1 class="text-2xl lg:text-4xl md:text-5xl font-bold text-gray-800 leading-tight">About <span class="text-indigo-600">Solved PYQs</span></h1>
+
+                    <p class="mt-6 text-gray-600 text-sm lg:text-lg leading-relaxed">Solved PYQs is a dedicated learning platform designed to help students
+                    master competitive exams through **Previous Year Questions (PYQs)**.
+                    Our goal is to simplify exam preparation by providing organized
+                    question sets, detailed explanations, and structured practice.</p>
+
+                    <p class="mt-4 text-gray-600 text-sm lg:text-lg">We believe that solving previous year questions is the **most powerful
+                    strategy to crack competitive exams** like SSC, Banking, Railways,
+                    and other government exams.</p>
+                </div>
+
+                <div class="mb-8 lg:mb-0">
+                  <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f" class="rounded-xl shadow-lg">
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Mission Section -->
+        <section class="bg-white py-8 lg:py-16">
+          <div class="max-w-6xl mx-auto px-6 text-center">
+            <h2 class="text-xl lg:text-3xl font-bold text-gray-800">Our Mission</h2>
+            <p class="mt-2 lg:mt-6 text-gray-600 max-w-3xl mx-auto text-sm lg:text-lg">Our mission is to make exam preparation smarter and more efficient.
+            By focusing on PYQs, we help students understand exam patterns,
+            important topics, and question trends.</p>
+          </div>
+        </section>
+
+        <!-- Features Section -->
+        <section class="max-w-7xl mx-auto px-4 lg:px-6 py-16">
+          <h2 class="text-xl lg:text-3xl font-bold text-center text-gray-800 mb-8 lg:mb-12">What We Provide</h2>
+
+          <div class="grid md:grid-cols-3 gap-8">
+            <div class="bg-white p-6 rounded-xl shadow hover:shadow-lg transition">
+              <div class="text-indigo-600 text-3xl mb-4">📚</div>
+              <h3 class="font-semibold text-lg lg:text-xl mb-2">Organized Question Sets</h3>
+              <p class="text-gray-600 text-sm lg:text-base">PYQs are organized by exam, subject, and chapter so students
+              can practice efficiently.</p>
+            </div>
+
+                <div class="bg-white p-6 rounded-xl shadow hover:shadow-lg transition">
+                    <div class="text-indigo-600 text-3xl mb-4">
+                        🎥
+                    </div>
+                    <h3 class="font-semibold text-lg lg:text-xl mb-2">
+                        Video Solutions
+                    </h3>
+                    <p class="text-gray-600 text-sm lg:text-base">
+                        Difficult questions are explained through detailed
+                        video solutions to improve understanding.
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow hover:shadow-lg transition">
+                    <div class="text-indigo-600 text-3xl mb-4">
+                        🧠
+                    </div>
+                    <h3 class="font-semibold text-lg lg:text-xl mb-2">
+                        Smart Learning
+                    </h3>
+                    <p class="text-gray-600 text-sm lg:text-base">
+                        Learn exam patterns, improve accuracy, and build
+                        confidence through real exam questions.
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Why Choose Us -->
+        <section class="bg-indigo-600 py-16 text-white">
+
+            <div class="max-w-6xl mx-auto px-6 text-center">
+
+                <h2 class="text-lg lg:text-3xl font-bold">
+                    Why Students Choose Solved PYQs
+                </h2>
+
+                <div class="grid md:grid-cols-3 gap-8 mt-10">
+
+                    <div>
+                        <h3 class="text-lg lg:text-4xl font-bold">4200+</h3>
+                        <p class="mt-2 text-indigo-100 text-sm lg:text-base">
+                            Previous Year Questions
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg lg:text-4xl font-bold">2300+</h3>
+                        <p class="mt-2 text-indigo-100 text-sm lg:text-base">
+                            Detailed Solutions
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg lg:text-4xl font-bold">Thousands</h3>
+                        <p class="mt-2 text-indigo-100 text-sm lg:text-base">
+                            Students Learning
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Call To Action -->
+        <section class="py-16 bg-white">
+
+            <div class="max-w-4xl mx-auto text-center px-6">
+
+                <h2 class="text-lg lg:text-3xl font-bold text-gray-800">
+                    Start Practicing Today
+                </h2>
+
+                <p class="mt-4 text-gray-600 text-sm lg:text-lg">
+                    Boost your exam preparation with structured PYQ practice.
+                    Start solving questions and improve your score.
+                </p>
+
+                <a href="./pyqs.html"
+                  class="text-sm lg:text-base inline-block mt-8 bg-indigo-600 text-white px-8 py-3 rounded-lg shadow hover:bg-indigo-700 transition">
+                    Explore PYQ Sets
+                </a>
+
+            </div>
+
+        </section>
+     </div>
+    <!-- Main Wrapper End -->
+
+    <!-- Footer Start  -->
+   <footer class="bg-gray-900 text-gray-300">
+  <div class="max-w-7xl mx-auto px-6 py-12">
+
+    <!-- Top Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+
+      <!-- Brand / About -->
+      <div>
+        <h3 class="text-2xl font-bold text-orange-500 mb-3">Solved PYQs</h3>
+        <p class="text-sm leading-relaxed">
+          Master competitive exams with expertly solved Previous Year Questions,
+          smart filters, and video explanations.
+        </p>
+      </div>
+
+      <!-- Important Links -->
+      <div>
+        <h4 class="text-lg font-semibold mb-4 text-white">Important Links</h4>
+        <ul class="space-y-2 text-sm">
+          <li><a href="#" class="text-orange-500 transition">About Us</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Contact Us</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Privacy Policy</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Refund Policy</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Disclaimer</a></li>
+        </ul>
+      </div>
+
+      <!-- Important Pages -->
+      <div>
+        <h4 class="text-lg font-semibold mb-4 text-white">Important Pages</h4>
+        <ul class="space-y-2 text-sm">
+          <li><a href="#" class="hover:text-orange-500 transition">PYQs</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Blogs</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Courses</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Login</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Register</a></li>
+        </ul>
+      </div>
+
+      <!-- Social Media -->
+      <div>
+        <h4 class="text-lg font-semibold mb-4 text-white">Follow Us</h4>
+        <div class="flex space-x-4">
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-facebook-f"></i>
+          </a>
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-instagram"></i>
+          </a>
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-youtube"></i>
+          </a>
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-telegram"></i>
+          </a>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Divider -->
+    <div class="border-t border-gray-800 mt-10 pt-6 text-center text-sm">
+      © <span id="year"></span> Solved PYQs. All rights reserved.
+    </div>
+
+  </div>
+</footer>
+  <!-- Footer End  -->
+
+   <!-- Scroll to top button Start -->
+    <button
+      id="scrollTopBtn"
+      class="fixed bottom-8 right-8 z-50 hidden items-center justify-center w-8 h-8 rounded bg-orange-500 text-white shadow-lg transition-all duration-300 hover:bg-orange-600 hover:scale-110"
+      aria-label="Scroll to top"
+    ><i class="fas fa-arrow-up"></i></button>
+   <!-- Scroll to top button End -->
+
+  <!-- Javscripts -->
+   <script src="./assets/js/common.js"></script>
+</body>
+</html>

@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solved PYQs - PYQs Set Tool</title>
+    <link rel="stylesheet" href="./assets/css/output.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-gray-100 relative">
+
+  <!-- Navbar -->
+  <nav class="bg-orange-50 relative shadow-sm sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="flex justify-between items-center h-16">
+        
+        <!-- Left: Logo -->
+        <div class="text-xl font-bold cursor-pointer">
+          <span class="text-orange-500">Solved</span> PYQs
+        </div>
+
+        <!-- Right: Desktop Menu -->
+        <div class="hidden md:flex md:items-center space-x-6 font-medium">
+          <a href="./" class="hover:text-orange-500">Home</a>
+          <a href="./pyqs.html" class="hover:text-orange-500">PYQs</a>
+          <a href="./blogs.html" class="hover:text-orange-500">Blogs</a>
+          <a href="./courses.html" class="hover:text-orange-500">Courses</a>
+          <a href="./login.html" class="bg-orange-500 py-1 px-3 text-white hover:bg-orange-600 rounded">Login</a>
+        </div>
+
+        <!-- Mobile Hamburger -->
+        <button
+          id="menu-btn"
+          class="md:hidden focus:outline-none"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden bg-white shadow-md rounded-md fixed top-16 right-4 min-w-40">
+      <a href="./" class="block px-4 py-2 hover:bg-gray-100">Home</a>
+      <a href="./pyqs.html" class="block px-4 py-2 hover:bg-gray-100">PYQs</a>
+      <a href="./blogs.html" class="block px-4 py-2 hover:bg-gray-100">Blogs</a>
+      <a href="./courses.html" class="block px-4 py-2 hover:bg-gray-100">Courses</a>
+      <a href="./login.html" class="block px-4 py-2 hover:bg-gray-100">Login</a>
+    </div>
+  </nav>
+
+    <!-- Main Wrapper Start -->
+    <div id="main_wrapper_outer_layer" class="bg-white lg:bg-gray-100 z-10 absolute top-0 bottom-0 right-0 left-0 z-20">
+      <div id="main_wrapper" class="bg-white lg:aspect-video max-w-7xl mx-auto lg:my-10 lg:shadow-lg lg:border lg:border-orange-100">
+        <!-- Heading Start -->
+        <div class="bg-orange-100 py-12 relative">
+          <h1 class="text-xl font-semibold text-center">SSC GD Previous Year Questions</h1>
+          <button id="full_screen_toggle_btn" class="absolute lg:bottom-4 bottom-2 right-2 lg:right-4 hover:text-orange-500 lg:hover:scale-150 transition-all duration-300"><i class="fa-solid fa-maximize"></i></button>
+        </div>
+        <!-- Heading End -->
+
+        <!-- Filter, Search Section Start -->
+        <div class="bg-purple-500 relative p-4 flex items-center lg:justify-between flex-wrap gap-4 overflow-x-hidden">
+          <!-- Filter -->
+          <div class="flex items-center justify-start gap-2 flex-wrap">
+            <!-- Year -->
+            <select name="year" id="year_filter" class="px-4 py-1 outline-none">
+              <option value="year">Year</option>
+              <option value="all">All</option>
+              <option value="2026">2026</option>
+              <option value="2025">2025</option>
+              <option value="2024">2024</option>
+              <option value="2023">2023</option>
+              <option value="2022">2022</option>
+            </select>
+
+            <!-- Date -->
+            <select name="date" id="date_filter" class="px-4 py-1 outline-none">
+              <option value="date">Date</option>
+              <option value="all">All</option>
+              <option value="10 Jan 2026">10 Jan 2026</option>
+              <option value="08 Feb 2025">08 Feb 2025</option>
+              <option value="02 Sep 2024">02 Sep 2024</option>
+              <option value="07 Nov 2023">07 Nov 2023</option>
+            </select>
+
+            <!-- Shift -->
+            <select name="shift" id="shift_filter" class="px-4 py-1 outline-none">
+              <option value="shift">Shift</option>
+              <option value="all">All</option>
+              <option value="1">Shift 1</option>
+              <option value="2">Shift 2</option>
+              <option value="3">Shift 3</option>
+            </select>
+
+            <!-- Subject -->
+            <select name="subject" id="subject_filter" class="px-4 py-1 outline-none">
+              <option value="subject">Subject</option>
+              <option value="all">All</option>
+              <option value="maths">Maths</option>
+              <option value="reasoning">Reasoning</option>
+              <option value="gk_gs">GK-GS</option>
+              <option value="hindi">Hindi</option>
+              <option value="english">English</option>
+            </select>
+
+            <!-- Chapter -->
+            <select name="chapter" id="chapter_filter" class="px-4 py-1 outline-none">
+              <option value="chapter">Chapter</option>
+              <option value="all">All</option>
+              <option value="1">Percentage</option>
+              <option value="2">Profit & Loss</option>
+              <option value="3">Coding Decoding</option>
+              <option value="4">Dice</option>
+              <option value="5">Current Affair</option>
+              <option value="6">Bilam Sabd</option>
+              <option value="7">Gadyansh</option>
+              <option value="8">Antonyms</option>
+              <option value="9">Synonyms</option>
+              <option value="10">Fillups</option>
+            </select>
+
+            <!-- Level -->
+            <select name="select" id="select_filter" class="px-4 py-1 outline-none">
+              <option value="level">Level</option>
+              <option value="all">All</option>
+              <option value="hard">Hard</option>
+              <option value="moderate">Moderate</option>
+              <option value="easy">Easy</option>
+            </select>
+            
+          </div>
+          <!-- Search (only for desktop) -->
+          <div class="hidden lg:block">
+            <input type="text" name="search" id="search" class="px-6 py-1 outline-none" placeholder="Search : Question, Option, Date"/>
+            <button class="bg-orange-500 text-white hover:bg-orange-600 font-semibold transition-colors duration-300 py-1 px-4 rounded-sm"><i class="fa-solid fa-magnifying-glass"></i></button>
+          </div>
+          <!-- Search (only for mobile) -->
+          <div id="mobile-search" class="absolute top-0 -right-[92%] transition-all duration-300 w-full h-full flex lg:hidden">
+            <!-- Toogle Design Start -->
+            <div id="mobile-search-toggle-btn" class="bg-orange-500 cursor-pointer flex flex-col items-center justify-center gap-2 p-2">
+              <div class="w-3 h-3 rounded-full bg-white shadow-md"></div>
+              <div class="w-3 h-3 rounded-full bg-white shadow-md"></div>
+              <div class="w-3 h-3 rounded-full bg-white shadow-md"></div>
+            </div>
+            <!-- Toogle Design End -->
+            <!-- Search Section Start -->
+            <div class="bg-green-300 flex-1 flex h-full items-center justify-center">
+              <div>
+                <input type="text" name="search" id="search" class="px-6 py-1 outline-none" placeholder="Search : Question, Option, Date"/>
+                <button class="bg-orange-500 text-white hover:bg-orange-600 font-semibold transition-colors duration-300 py-1 px-4 rounded-sm"><i class="fa-solid fa-magnifying-glass"></i></button>
+              </div>
+            </div>
+            <!-- Search Section End -->
+          </div>
+        </div>
+        <!-- Filter, Search Section End -->
+
+        <!-- Message Start -->
+        <div class="bg-green-100 p-4">
+          <p class="text-center lg:text-left">Showing <strong>Q1</strong> to <strong>Q100</strong> out of 2000 Questions</p>
+        </div>
+        <!-- Message End -->
+
+        <!-- Show all Questins Container Start -->
+        <div class="bg-white h-[540px] overflow-y-auto p-3 lg:p-6 border-2 border-purple-200 flex gap-6 items-start justify-center flex-wrap">
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-red-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-red-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-red-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">Reasoning</span>
+              <span class="group-hover:text-slate-800"> - Sitting Arrangement</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+            
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q1. </strong>
+                <span>छह मित्र—अभिषेक, बिपिन, चंदन, दीपा, एकता और फहद—एक वृत्ताकार मेज के चारों ओर केंद्र की ओर मुख करके बैठे हैं। दीपा, फहद के बाईं ओर दूसरे स्थान पर बैठी है। बिपिन, एकता के दाईं ओर दूसरे स्थान पर बैठा है। फहद, बिपिन के ठीक बगल में बैठा है। चंदन, दीपा के ठीक बगल में नहीं बैठा है। दीपा और बिपिन के बीच में कौन बैठा है?</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">एकता</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">फहद</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">अभिषेक</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">चंदन</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-red-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="1" data-solution-end="5"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-red-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-red-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-red-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-red-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">Reasoning</span>
+              <span class="group-hover:text-slate-800"> - Coding Decoding</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q2. </strong>
+                <span>यदि एक निश्चित कूट भाषा में 'GLOVE' को '148' के रूप में कोडित किया जाता है और 'OBEY' को '100' के रूप में कोडित किया जाता है, तो उसी भाषा में 'JOKER' को कैसे कोडित किया जाएगा?</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">120</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">118</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">114</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">125</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-red-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="5" data-solution-end="10"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-green-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">E</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-green-500 top-[30px] group-hover:top-[2px] -right-[43px] text-xs px-2 text-white py-1 rounded ">Easy</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-red-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-red-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-red-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-red-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">Reasoning</span>
+              <span class="group-hover:text-slate-800"> - Syllogism</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q3. </strong>
+                <span>नीचे दिए गए कथनों और निष्कर्षों को ध्यान से पढ़ें और चुनें कि कौन सा निष्कर्ष तार्किक रूप से अनुसरण करता है।</span>
+                <br>
+                <b>कथन:</b>
+                <ul class="text-sm space-y-1">
+                  <li>सभी कुर्सियाँ (Chairs) मेज हैं।</li>
+                  <li>कुछ मेज (Tables) पेन हैं।</li>
+                </ul>
+                <br>
+                <b class="text-sm">निष्कर्ष:</b>
+                <ol class="text-sm space-y-1">
+                  <li>कुछ मेज कुर्सियाँ हैं।</li>
+                  <li>सभी पेन मेज हैं।</li>
+                </ol>
+                <br>
+                <b class="text-sm ">विकल्प:</b>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">केवल निष्कर्ष I अनुसरण करता है</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">केवल निष्कर्ष II अनुसरण करता है</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">निष्कर्ष I और II दोनों अनुसरण करते हैं</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">न तो निष्कर्ष I और न ही II अनुसरण करता है</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-red-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="10" data-solution-end="15"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-red-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-purple-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-purple-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-purple-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">GK-GS</span>
+              <span class="group-hover:text-slate-800"> - History</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q4. </strong>
+                <span>निम्नलिखित में से किस भारतीय स्वतंत्रता सेनानी को 'सीमांत गांधी' (Frontier Gandhi) के नाम से जाना जाता है?</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">खान अब्दुल गफ्फार खान</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">मौलाना अबुल कलाम आजाद</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">विनोबा भावे</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">सी. राजगोपालाचारी</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-purple-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="15" data-solution-end="20"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-green-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">E</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-green-500 top-[30px] group-hover:top-[2px] -right-[43px] text-xs px-2 text-white py-1 rounded ">Easy</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-purple-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-purple-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-purple-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-purple-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">GK-GS</span>
+              <span class="group-hover:text-slate-800"> - Geography</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q5. </strong>
+                <span>भारत की कौन सी नदी 'वृद्ध गंगा' (Vridha Ganga) के नाम से जानी जाती है?</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">कृष्णा</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">नर्मदा</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">कावेरी</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">गोदावरी</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-purple-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="20" data-solution-end="25"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-red-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">H</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-red-500 top-[30px] group-hover:top-[2px] -right-[45px] text-xs px-2 text-white py-1 rounded ">Hard</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-purple-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-purple-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-purple-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-purple-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">GK-GS</span>
+              <span class="group-hover:text-slate-800"> - Economy</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q6. </strong>
+                <span>'हरित क्रांति' (Green Revolution) का संबंध भारत में मुख्य रूप से किस फसल के उत्पादन से था?</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">कपास</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">तिलहन</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">गेहूँ और चावल</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">दाले</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-purple-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="25" data-solution-end="30"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-purple-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-blue-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-blue-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-blue-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">Maths</span>
+              <span class="group-hover:text-slate-800"> - Percentage</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+             <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q7. </strong>
+                <span>यदि A की आय, B की आय से 25% अधिक है, तो B की आय, A की आय से कितने प्रतिशत कम है?</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">25%</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">20%</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">15%</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">10%</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-blue-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="30" data-solution-end="35"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-blue-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-blue-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-blue-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-blue-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">Maths</span>
+              <span class="group-hover:text-slate-800"> - Profit & Loss</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q8. </strong>
+                <span>एक वस्तु को ₹840 में बेचने पर एक दुकानदार को 20% का लाभ होता है। वस्तु का क्रय मूल्य (Cost Price) ज्ञात कीजिए।</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">₹600</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">₹680</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">₹700</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">₹720</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-blue-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="35" data-solution-end="40"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-blue-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-blue-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-blue-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-blue-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">Maths</span>
+              <span class="group-hover:text-slate-800"> - Discount</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q9. </strong>
+                <span>₹2,000 अंकित मूल्य वाली एक वस्तु पर 20% और 10% की दो क्रमिक छूट (Successive Discounts) दी जाती हैं। वस्तु का विक्रय मूल्य (Selling Price) क्या होगा?</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">₹1,400</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">₹1,440</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">₹1,500</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">₹1,600</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-blue-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="40" data-solution-end="45"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-blue-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-orange-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-orange-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-orange-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">Hindi</span>
+              <span class="group-hover:text-slate-800"> - विलोम शब्द</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q10. </strong>
+                <span>'अल्पज्ञ' शब्द का सही विलोम शब्द क्या है?</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">अभिज्ञ</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">सर्वज्ञ</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">कृतज्ञ</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">विज्ञ</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-orange-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="45" data-solution-end="50"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-orange-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-orange-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-orange-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-orange-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">Hindi</span>
+              <span class="group-hover:text-slate-800"> - समानार्थी शब्द</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q11. </strong>
+                <span>दिए गए विकल्पों में से 'अमृत' का पर्यायवाची (समानार्थी) शब्द कौन सा है?</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">नीर</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">पीयूष</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">पावक</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">व्योम</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-orange-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="50" data-solution-end="55"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-orange-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+           <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-orange-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-orange-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-orange-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">Hindi</span>
+              <span class="group-hover:text-slate-800"> - मुहावरों</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+             <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q12. </strong>
+                <span>'अंधे की लाठी' मुहावरे का सही अर्थ क्या है?</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">बहुत कमजोर होना</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">असहाय होना</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">एकमात्र सहारा</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">रास्ता दिखाना</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-orange-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="55" data-solution-end="60"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-orange-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-green-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-green-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-green-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">English</span>
+              <span class="group-hover:text-slate-800"> - Synonyms</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q13. </strong>
+                <span>Select the most appropriate synonym of the given word.</span><br>
+                <span>ABANDON</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">Support</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">Forsake</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">Retain</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">Adopt</li>
+            </ol>
+            <!-- Options End -->
+
+             <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-green-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="60" data-solution-end="65"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-green-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-green-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-green-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-green-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">English</span>
+              <span class="group-hover:text-slate-800"> - Sentence Improvement</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q14. </strong>
+                <span>Select the most appropriate option to substitute the underlined segment in the given sentence.</span><br>
+                <span>He <span class="underline">is more taller</span> than his brother.</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">is more tall</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">is tallest</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">is taller</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">No Improvement required</li>
+            </ol>
+            <!-- Options End -->
+
+            <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-green-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="65" data-solution-end="70"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-green-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+
+          <!-- Question Card Start -->
+          <div class="overflow-y-hidden question-card relative bg-green-100 p-4 w-full lg:w-[32%] min-h-72 rounded-md shadow-md border border-green-200 overflow-x-hidden">
+            <!-- Bookmark, Subject & Chapter Badge Start -->
+            <div class="bookmark_badge bg-green-200 absolute top-0 right-0 py-1 px-4 text-sm rounded-bl-md shadow-sm cursor-pointer group">
+              <!-- <i class="fa-solid fa-star"></i> -->
+              <i class="fa-regular fa-star group-hover:text-slate-800"></i>
+              <span class="group-hover:text-slate-800">English</span>
+              <span class="group-hover:text-slate-800"> - Antonyms</span>
+            </div>
+            <!-- Bookmark, Subject & Chapter Badge End -->
+
+            <!-- Question Start -->
+            <div class="pt-5">
+              <p class="text-sm leading-6">
+                <strong class="font-semibold">Q15. </strong>
+                <span>Select the most appropriate antonym of the given word.</span><br>
+                <span>RIGID</span>
+              </p>
+            </div>
+            <!-- Question End -->
+
+            <!-- Options Start -->
+            <ol class="options_container list-decimal list-inside pt-3 pb-6 text-sm space-y-1">
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">Hard</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer" data-correct="true">Flexible</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">Strict</li>
+              <li class="transition-colors duration-300 rounded-sm px-4 cursor-pointer">Solid</li>
+            </ol>
+            <!-- Options End -->
+
+             <!-- Video Solution Icon & Correct Answeer Badge Start -->
+            <div class="flex items-center justify-center gap-2 text-slate-800 bg-green-200 absolute bottom-0 left-0 py-1 px-4 text-sm rounded-tr-md shadow-sm">
+              <button class="solution-btn group" data-solution="1IPScCTGZ_E" data-solution-start="65" data-solution-end="70"><i class="fa-brands fa-youtube group-hover:text-red-500"></i></button>
+              <button class="group refresh-options-icn"><i class="fa-solid fa-arrows-rotate group-hover:text-green-500"></i></button>
+              <!-- Hardness Level Start -->
+              <div class="group">
+                <!-- Badge -->
+                <div class="bg-yellow-500 w-5 h-5 flex items-center justify-center text-white cursor-pointer text-xs rounded-full">M</div>
+                <!-- Toast -->
+                <div class="shadow-sm absolute transition-all duration-500 bg-yellow-500 top-[30px] group-hover:top-[2px] -right-[70px] text-xs px-2 text-white py-1 rounded ">Moderate</div>
+              </div>
+              <!-- Hardness Level End -->
+            </div>
+            <!-- Video Solution Icon & Correct Answeer Badge End -->
+
+            <!-- Exam Date & Shift Details Section Start -->
+            <div class="text-green-400 font-semibold absolute bottom-2 right-2 text-sm">
+              <i class="fa-regular fa-clock"></i>
+              <span>12 Jan 2025</span>
+              <span>(Shift - 1)</span>
+            </div>
+            <!-- Exam Date & Shift Details Section End -->
+          </div>
+          <!-- Question Card End -->
+        </div>
+        <!-- Show all Questins Container End -->
+
+        <!-- Pagination Start -->
+        <div class="bg-purple-100 flex flex-wrap items-center justify-center md:justify-end gap-4 p-6 text-sm">
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-14 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          ><i class="fa fa-arrow-left"></i
+        ></a>
+        <a
+          href="#"
+          class="bg-orange-400 transition duration-300 w-8 h-8 rounded text-white font-bold flex items-center justify-center"
+          >1</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >2</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >3</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >4</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >5</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >6</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >7</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >8</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-14 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          ><i class="fa fa-arrow-right"></i
+        ></a>
+        </div>
+        <!-- Pagination End -->
+
+        <!-- Footer Start -->
+        <div class="pb-6 lg:pb-12 border-t border-t-orange-500 bg-slate-200">
+          <p class="text-center px-4 lg:px-0 pt-6 lg:pt-12">Created with <i class="fa-solid fa-heart text-red-600"></i> By Kartik Bhowmik | Powered By Solved PYQs</p>
+        </div>
+        <!-- Footer End -->
+      </div>
+    </div>
+    <!-- Main Wrapper End -->
+
+    <!-- Video Solution Popup Start -->
+    <div id="videoPopup" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <!-- Popup Container -->
+      <div class="relative w-full max-w-4xl">
+        <!-- Close Button -->
+        <button id="closePopup" class="absolute -top-10 right-0 text-white text-3xl hover:scale-110 transition">✕</button>
+        <!-- Video -->
+        <div class="relative w-full overflow-hidden rounded-xl bg-black" style="padding-top:56.25%;">
+          <iframe id="videoFrame" class="absolute top-0 left-0 w-full h-full" src="" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        </div>
+      </div>
+    </div>
+    <!-- Video Solution Popup End -->
+
+   <!-- Footer Start  -->
+   <footer class="bg-gray-900 text-gray-300">
+  <div class="max-w-7xl mx-auto px-6 py-12">
+
+    <!-- Top Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+
+      <!-- Brand / About -->
+      <div>
+        <h3 class="text-2xl font-bold text-orange-500 mb-3">Solved PYQs</h3>
+        <p class="text-sm leading-relaxed">
+          Master competitive exams with expertly solved Previous Year Questions,
+          smart filters, and video explanations.
+        </p>
+      </div>
+
+      <!-- Important Links -->
+      <div>
+        <h4 class="text-lg font-semibold mb-4 text-white">Important Links</h4>
+        <ul class="space-y-2 text-sm">
+          <li><a href="#" class="hover:text-orange-500 transition">About Us</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Contact Us</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Privacy Policy</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Refund Policy</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Disclaimer</a></li>
+        </ul>
+      </div>
+
+      <!-- Important Pages -->
+      <div>
+        <h4 class="text-lg font-semibold mb-4 text-white">Important Pages</h4>
+        <ul class="space-y-2 text-sm">
+          <li><a href="#" class="hover:text-orange-500 transition">PYQs</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Blogs</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Courses</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Login</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Register</a></li>
+        </ul>
+      </div>
+
+      <!-- Social Media -->
+      <div>
+        <h4 class="text-lg font-semibold mb-4 text-white">Follow Us</h4>
+        <div class="flex space-x-4">
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-facebook-f"></i>
+          </a>
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-instagram"></i>
+          </a>
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-youtube"></i>
+          </a>
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-telegram"></i>
+          </a>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Divider -->
+    <div class="border-t border-gray-800 mt-10 pt-6 text-center text-sm">
+      © <span id="year"></span> Solved PYQs. All rights reserved.
+    </div>
+
+  </div>
+   </footer>
+   <!-- Footer End  -->
+
+   <!-- Scroll to top button Start -->
+   <button id="scrollTopBtn" class="fixed bottom-8 right-8 z-50 hidden items-center justify-center w-8 h-8 rounded bg-orange-500 text-white shadow-lg transition-all duration-300 hover:bg-orange-600 hover:scale-110" aria-label="Scroll to top"><i class="fas fa-arrow-up"></i></button>
+   <!-- Scroll to top button End -->
+
+  <!-- Javscripts -->
+  <script src="./assets/js/common.js"></script>
+  <script src="./assets/js/pyqs-set-tool.js"></script>
+</body>
+</html>

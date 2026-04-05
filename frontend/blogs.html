@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solved PYQs - Blogs</title>
+    <link rel="stylesheet" href="./assets/css/output.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+  </head>
+  <body class="bg-gray-100">
+    <!-- Navbar -->
+    <nav class="bg-orange-50 relative shadow-sm sticky top-0">
+      <div class="max-w-7xl mx-auto px-4">
+        <div class="flex justify-between items-center h-16">
+          <!-- Left: Logo -->
+          <div class="text-xl font-bold cursor-pointer">
+            <span class="text-orange-500">Solved</span> PYQs
+          </div>
+
+          <!-- Right: Desktop Menu -->
+          <div class="hidden md:flex md:items-center space-x-6 font-medium">
+            <a href="./" class="hover:text-orange-500">Home</a>
+            <a href="./pyqs.html" class="hover:text-orange-500">PYQs</a>
+            <a href="./blogs.html" class="text-orange-500">Blogs</a>
+            <a href="./courses.html" class="hover:text-orange-500">Courses</a>
+            <a
+              href="./login.html"
+              class="bg-orange-500 py-1 px-3 text-white hover:bg-orange-600 rounded"
+              >Login</a
+            >
+          </div>
+
+          <!-- Mobile Hamburger -->
+          <button id="menu-btn" class="md:hidden focus:outline-none">
+            <svg
+              class="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div
+        id="mobile-menu"
+        class="hidden md:hidden bg-white shadow-md rounded-md fixed top-16 right-4 min-w-40"
+      >
+        <a href="./" class="block px-4 py-2 hover:bg-gray-100">Home</a>
+        <a href="./pyqs.html" class="block px-4 py-2 hover:bg-gray-100">PYQs</a>
+        <a
+          href="./blogs.html"
+          class="block px-4 py-2 hover:bg-gray-10 font-bold text-orange-500"
+          >Blogs</a
+        >
+        <a href="./courses.html" class="block px-4 py-2 hover:bg-gray-100"
+          >Courses</a
+        >
+        <a href="./login.html" class="block px-4 py-2 hover:bg-gray-100"
+          >Login</a
+        >
+      </div>
+    </nav>
+
+    <!-- Main Wrapper Start -->
+    <div class="max-w-7xl mx-auto px-6 py-12">
+      <!-- Blog Categories Links Start -->
+      <div class="flex flex-wrap gap-3 justify-center md:justify-start mb-8">
+        <a
+          href="#"
+          class="px-5 py-2 rounded-lg text-sm font-medium bg-orange-500 text-white shadow-md hover:bg-orange-600 transition duration-300"
+          >All</a
+        >
+        <a
+          href="#"
+          class="px-5 py-2 rounded-lg text-sm font-medium bg-orange-100 text-orange-700 border border-orange-200 hover:text-white hover:shadow-md hover:bg-orange-500 transition duration-300"
+          >Recruitments</a
+        >
+        <a
+          href="#"
+          class="px-5 py-2 rounded-lg text-sm font-medium bg-orange-100 text-orange-700 border border-orange-200 hover:text-white hover:shadow-md hover:bg-orange-500 transition duration-300"
+          >Admit Cards</a
+        >
+        <a
+          href="#"
+          class="px-5 py-2 rounded-lg text-sm font-medium bg-orange-100 text-orange-700 border border-orange-200 hover:text-white hover:shadow-md hover:bg-orange-500 transition duration-300"
+          >Answer Keys</a
+        >
+        <a
+          href="#"
+          class="px-5 py-2 rounded-lg text-sm font-medium bg-orange-100 text-orange-700 border border-orange-200 hover:text-white hover:shadow-md hover:bg-orange-500 transition duration-300"
+          >Results</a
+        >
+        <a
+          href="#"
+          class="px-5 py-2 rounded-lg text-sm font-medium bg-orange-100 text-orange-700 border border-orange-200 hover:text-white hover:shadow-md hover:bg-orange-500 transition duration-300"
+          >Tips & Tricks</a
+        >
+      </div>
+      <!-- Blog Categories Links End -->
+
+      <!-- Blogs Cards Section Start  -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        <!-- Card Start -->
+        <div
+          class="bg-white rounded-2xl shadow hover:shadow-lg transition overflow-hidden p-6"
+        >
+          <!-- Top Info -->
+          <div class="flex items-center justify-between mb-4">
+            <!-- Date -->
+            <div class="flex items-center text-sm text-gray-500">
+              <svg
+                class="w-4 h-4 mr-1 text-orange-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z"
+                />
+              </svg>
+              12 Dec 2025
+            </div>
+
+            <!-- Category -->
+            <a
+              href="./blogs.html?cat=ssc"
+              class="flex items-center text-xs font-medium bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-200 transition"
+            >
+              <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  d="M4 3a2 2 0 00-2 2v3a2 2 0 002 2h3l6 6a1 1 0 001.414 0l2.586-2.586a1 1 0 000-1.414l-6-6V5a2 2 0 00-2-2H4z"
+                />
+              </svg>
+              Tips & Tricks
+            </a>
+          </div>
+
+          <!-- Content -->
+          <h3 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">
+            How to Use Previous Year Questions for SSC GD
+          </h3>
+
+          <p class="text-gray-600 text-sm mb-4 line-clamp-3">
+            Learn the smart way to analyze PYQs and boost your SSC GD exam score
+            effectively.
+          </p>
+
+          <!-- Read More -->
+          <a
+            href="./blog.html?name=blog-1"
+            class="inline-flex items-center text-orange-500 font-medium hover:text-orange-600"
+          >
+            Read More
+            <svg
+              class="w-4 h-4 ml-1"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </a>
+        </div>
+        <!-- Card End -->
+        <!-- Card Start -->
+        <div
+          class="bg-white rounded-2xl shadow hover:shadow-lg transition overflow-hidden p-6"
+        >
+          <!-- Top Info -->
+          <div class="flex items-center justify-between mb-4">
+            <!-- Date -->
+            <div class="flex items-center text-sm text-gray-500">
+              <svg
+                class="w-4 h-4 mr-1 text-orange-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z"
+                />
+              </svg>
+              12 Dec 2025
+            </div>
+
+            <!-- Category -->
+            <a
+              href="./blogs.html?cat=ssc"
+              class="flex items-center text-xs font-medium bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-200 transition"
+            >
+              <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  d="M4 3a2 2 0 00-2 2v3a2 2 0 002 2h3l6 6a1 1 0 001.414 0l2.586-2.586a1 1 0 000-1.414l-6-6V5a2 2 0 00-2-2H4z"
+                />
+              </svg>
+              Admit Card
+            </a>
+          </div>
+
+          <!-- Content -->
+          <h3 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">
+            How to Use Previous Year Questions for SSC GD
+          </h3>
+
+          <p class="text-gray-600 text-sm mb-4 line-clamp-3">
+            Learn the smart way to analyze PYQs and boost your SSC GD exam score
+            effectively.
+          </p>
+
+          <!-- Read More -->
+          <a
+            href="./blog.html?name=blog-1"
+            class="inline-flex items-center text-orange-500 font-medium hover:text-orange-600"
+          >
+            Read More
+            <svg
+              class="w-4 h-4 ml-1"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </a>
+        </div>
+        <!-- Card End -->
+        <!-- Card Start -->
+        <div
+          class="bg-white rounded-2xl shadow hover:shadow-lg transition overflow-hidden p-6"
+        >
+          <!-- Top Info -->
+          <div class="flex items-center justify-between mb-4">
+            <!-- Date -->
+            <div class="flex items-center text-sm text-gray-500">
+              <svg
+                class="w-4 h-4 mr-1 text-orange-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z"
+                />
+              </svg>
+              12 Dec 2025
+            </div>
+
+            <!-- Category -->
+            <a
+              href="./blogs.html?cat=ssc"
+              class="flex items-center text-xs font-medium bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-200 transition"
+            >
+              <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  d="M4 3a2 2 0 00-2 2v3a2 2 0 002 2h3l6 6a1 1 0 001.414 0l2.586-2.586a1 1 0 000-1.414l-6-6V5a2 2 0 00-2-2H4z"
+                />
+              </svg>
+              Result
+            </a>
+          </div>
+
+          <!-- Content -->
+          <h3 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">
+            How to Use Previous Year Questions for SSC GD
+          </h3>
+
+          <p class="text-gray-600 text-sm mb-4 line-clamp-3">
+            Learn the smart way to analyze PYQs and boost your SSC GD exam score
+            effectively.
+          </p>
+
+          <!-- Read More -->
+          <a
+            href="./blog.html?name=blog-1"
+            class="inline-flex items-center text-orange-500 font-medium hover:text-orange-600"
+          >
+            Read More
+            <svg
+              class="w-4 h-4 ml-1"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </a>
+        </div>
+        <!-- Card End -->
+        <!-- Card Start -->
+        <div
+          class="bg-white rounded-2xl shadow hover:shadow-lg transition overflow-hidden p-6"
+        >
+          <!-- Top Info -->
+          <div class="flex items-center justify-between mb-4">
+            <!-- Date -->
+            <div class="flex items-center text-sm text-gray-500">
+              <svg
+                class="w-4 h-4 mr-1 text-orange-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z"
+                />
+              </svg>
+              12 Dec 2025
+            </div>
+
+            <!-- Category -->
+            <a
+              href="./blogs.html?cat=ssc"
+              class="flex items-center text-xs font-medium bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-200 transition"
+            >
+              <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  d="M4 3a2 2 0 00-2 2v3a2 2 0 002 2h3l6 6a1 1 0 001.414 0l2.586-2.586a1 1 0 000-1.414l-6-6V5a2 2 0 00-2-2H4z"
+                />
+              </svg>
+              Recruitment
+            </a>
+          </div>
+
+          <!-- Content -->
+          <h3 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">
+            How to Use Previous Year Questions for SSC GD
+          </h3>
+
+          <p class="text-gray-600 text-sm mb-4 line-clamp-3">
+            Learn the smart way to analyze PYQs and boost your SSC GD exam score
+            effectively.
+          </p>
+
+          <!-- Read More -->
+          <a
+            href="./blog.html?name=blog-1"
+            class="inline-flex items-center text-orange-500 font-medium hover:text-orange-600"
+          >
+            Read More
+            <svg
+              class="w-4 h-4 ml-1"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </a>
+        </div>
+        <!-- Card End -->
+        <!-- Card Start -->
+        <div
+          class="bg-white rounded-2xl shadow hover:shadow-lg transition overflow-hidden p-6"
+        >
+          <!-- Top Info -->
+          <div class="flex items-center justify-between mb-4">
+            <!-- Date -->
+            <div class="flex items-center text-sm text-gray-500">
+              <svg
+                class="w-4 h-4 mr-1 text-orange-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z"
+                />
+              </svg>
+              12 Dec 2025
+            </div>
+
+            <!-- Category -->
+            <a
+              href="./blogs.html?cat=ssc"
+              class="flex items-center text-xs font-medium bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-200 transition"
+            >
+              <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  d="M4 3a2 2 0 00-2 2v3a2 2 0 002 2h3l6 6a1 1 0 001.414 0l2.586-2.586a1 1 0 000-1.414l-6-6V5a2 2 0 00-2-2H4z"
+                />
+              </svg>
+              Answer Key
+            </a>
+          </div>
+
+          <!-- Content -->
+          <h3 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">
+            How to Use Previous Year Questions for SSC GD
+          </h3>
+
+          <p class="text-gray-600 text-sm mb-4 line-clamp-3">
+            Learn the smart way to analyze PYQs and boost your SSC GD exam score
+            effectively.
+          </p>
+
+          <!-- Read More -->
+          <a
+            href="./blog.html?name=blog-1"
+            class="inline-flex items-center text-orange-500 font-medium hover:text-orange-600"
+          >
+            Read More
+            <svg
+              class="w-4 h-4 ml-1"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </a>
+        </div>
+        <!-- Card End -->
+        <!-- Card Start -->
+        <div
+          class="bg-white rounded-2xl shadow hover:shadow-lg transition overflow-hidden p-6"
+        >
+          <!-- Top Info -->
+          <div class="flex items-center justify-between mb-4">
+            <!-- Date -->
+            <div class="flex items-center text-sm text-gray-500">
+              <svg
+                class="w-4 h-4 mr-1 text-orange-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z"
+                />
+              </svg>
+              12 Dec 2025
+            </div>
+
+            <!-- Category -->
+            <a
+              href="./blogs.html?cat=ssc"
+              class="flex items-center text-xs font-medium bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-200 transition"
+            >
+              <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  d="M4 3a2 2 0 00-2 2v3a2 2 0 002 2h3l6 6a1 1 0 001.414 0l2.586-2.586a1 1 0 000-1.414l-6-6V5a2 2 0 00-2-2H4z"
+                />
+              </svg>
+              Result
+            </a>
+          </div>
+
+          <!-- Content -->
+          <h3 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">
+            How to Use Previous Year Questions for SSC GD
+          </h3>
+
+          <p class="text-gray-600 text-sm mb-4 line-clamp-3">
+            Learn the smart way to analyze PYQs and boost your SSC GD exam score
+            effectively.
+          </p>
+
+          <!-- Read More -->
+          <a
+            href="./blog.html?name=blog-1"
+            class="inline-flex items-center text-orange-500 font-medium hover:text-orange-600"
+          >
+            Read More
+            <svg
+              class="w-4 h-4 ml-1"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </a>
+        </div>
+        <!-- Card End -->
+        <!-- Card Start -->
+        <div
+          class="bg-white rounded-2xl shadow hover:shadow-lg transition overflow-hidden p-6"
+        >
+          <!-- Top Info -->
+          <div class="flex items-center justify-between mb-4">
+            <!-- Date -->
+            <div class="flex items-center text-sm text-gray-500">
+              <svg
+                class="w-4 h-4 mr-1 text-orange-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z"
+                />
+              </svg>
+              12 Dec 2025
+            </div>
+
+            <!-- Category -->
+            <a
+              href="./blogs.html?cat=ssc"
+              class="flex items-center text-xs font-medium bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-200 transition"
+            >
+              <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  d="M4 3a2 2 0 00-2 2v3a2 2 0 002 2h3l6 6a1 1 0 001.414 0l2.586-2.586a1 1 0 000-1.414l-6-6V5a2 2 0 00-2-2H4z"
+                />
+              </svg>
+              Tips & Tricks
+            </a>
+          </div>
+
+          <!-- Content -->
+          <h3 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">
+            How to Use Previous Year Questions for SSC GD
+          </h3>
+
+          <p class="text-gray-600 text-sm mb-4 line-clamp-3">
+            Learn the smart way to analyze PYQs and boost your SSC GD exam score
+            effectively.
+          </p>
+
+          <!-- Read More -->
+          <a
+            href="./blog.html?name=blog-1"
+            class="inline-flex items-center text-orange-500 font-medium hover:text-orange-600"
+          >
+            Read More
+            <svg
+              class="w-4 h-4 ml-1"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </a>
+        </div>
+        <!-- Card End -->
+        <!-- Card Start -->
+        <div
+          class="bg-white rounded-2xl shadow hover:shadow-lg transition overflow-hidden p-6"
+        >
+          <!-- Top Info -->
+          <div class="flex items-center justify-between mb-4">
+            <!-- Date -->
+            <div class="flex items-center text-sm text-gray-500">
+              <svg
+                class="w-4 h-4 mr-1 text-orange-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z"
+                />
+              </svg>
+              12 Dec 2025
+            </div>
+
+            <!-- Category -->
+            <a
+              href="./blogs.html?cat=ssc"
+              class="flex items-center text-xs font-medium bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-200 transition"
+            >
+              <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  d="M4 3a2 2 0 00-2 2v3a2 2 0 002 2h3l6 6a1 1 0 001.414 0l2.586-2.586a1 1 0 000-1.414l-6-6V5a2 2 0 00-2-2H4z"
+                />
+              </svg>
+              Recruitment
+            </a>
+          </div>
+
+          <!-- Content -->
+          <h3 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">
+            How to Use Previous Year Questions for SSC GD
+          </h3>
+
+          <p class="text-gray-600 text-sm mb-4 line-clamp-3">
+            Learn the smart way to analyze PYQs and boost your SSC GD exam score
+            effectively.
+          </p>
+
+          <!-- Read More -->
+          <a
+            href="./blog.html?name=blog-1"
+            class="inline-flex items-center text-orange-500 font-medium hover:text-orange-600"
+          >
+            Read More
+            <svg
+              class="w-4 h-4 ml-1"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </a>
+        </div>
+        <!-- Card End -->
+        <!-- Card Start -->
+        <div
+          class="bg-white rounded-2xl shadow hover:shadow-lg transition overflow-hidden p-6"
+        >
+          <!-- Top Info -->
+          <div class="flex items-center justify-between mb-4">
+            <!-- Date -->
+            <div class="flex items-center text-sm text-gray-500">
+              <svg
+                class="w-4 h-4 mr-1 text-orange-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z"
+                />
+              </svg>
+              12 Dec 2025
+            </div>
+
+            <!-- Category -->
+            <a
+              href="./blogs.html?cat=ssc"
+              class="flex items-center text-xs font-medium bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-200 transition"
+            >
+              <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  d="M4 3a2 2 0 00-2 2v3a2 2 0 002 2h3l6 6a1 1 0 001.414 0l2.586-2.586a1 1 0 000-1.414l-6-6V5a2 2 0 00-2-2H4z"
+                />
+              </svg>
+              Answer Key
+            </a>
+          </div>
+
+          <!-- Content -->
+          <h3 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">
+            How to Use Previous Year Questions for SSC GD
+          </h3>
+
+          <p class="text-gray-600 text-sm mb-4 line-clamp-3">
+            Learn the smart way to analyze PYQs and boost your SSC GD exam score
+            effectively.
+          </p>
+
+          <!-- Read More -->
+          <a
+            href="./blog.html?name=blog-1"
+            class="inline-flex items-center text-orange-500 font-medium hover:text-orange-600"
+          >
+            Read More
+            <svg
+              class="w-4 h-4 ml-1"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </a>
+        </div>
+        <!-- Card End -->
+      </div>
+      <!-- Blogs Cards Section End  -->
+
+      <!-- Pagination Start -->
+      <div
+        class="mt-8 flex flex-wrap items-center justify-center md:justify-end gap-4"
+      >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-14 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          ><i class="fa fa-arrow-left"></i
+        ></a>
+        <a
+          href="#"
+          class="bg-orange-400 transition duration-300 w-8 h-8 rounded text-white font-bold flex items-center justify-center"
+          >1</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >2</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >3</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >4</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >5</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >6</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >7</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-8 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          >8</a
+        >
+        <a
+          href="#"
+          class="bg-orange-200 hover:bg-orange-400 transition duration-300 w-14 h-8 rounded text-orange-400 hover:text-white font-bold flex items-center justify-center"
+          ><i class="fa fa-arrow-right"></i
+        ></a>
+      </div>
+      <!-- Pagination End -->
+    </div>
+    <!-- Main Wrapper End -->
+
+    <!-- Footer Start  -->
+    <footer class="bg-gray-900 text-gray-300">
+      <div class="max-w-7xl mx-auto px-6 py-12">
+        <!-- Top Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+          <!-- Brand / About -->
+          <div>
+            <h3 class="text-2xl font-bold text-orange-500 mb-3">Solved PYQs</h3>
+            <p class="text-sm leading-relaxed">
+              Master competitive exams with expertly solved Previous Year
+              Questions, smart filters, and video explanations.
+            </p>
+          </div>
+
+          <!-- Important Links -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">
+              Important Links
+            </h4>
+            <ul class="space-y-2 text-sm">
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >About Us</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Contact Us</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Privacy Policy</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Refund Policy</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Disclaimer</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <!-- Important Pages -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">
+              Important Pages
+            </h4>
+            <ul class="space-y-2 text-sm">
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">PYQs</a>
+              </li>
+              <li><a href="#" class="text-orange-500 transition">Blogs</a></li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">Courses</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">Login</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Register</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <!-- Social Media -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">Follow Us</h4>
+            <div class="flex space-x-4">
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-facebook-f"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-instagram"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-youtube"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-telegram"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="border-t border-gray-800 mt-10 pt-6 text-center text-sm">
+          © <span id="year"></span> Solved PYQs. All rights reserved.
+        </div>
+      </div>
+    </footer>
+    <!-- Footer End  -->
+
+    <!-- Scroll to top button Start -->
+    <button
+      id="scrollTopBtn"
+      class="fixed bottom-8 right-8 z-50 hidden items-center justify-center w-8 h-8 rounded bg-orange-500 text-white shadow-lg transition-all duration-300 hover:bg-orange-600 hover:scale-110"
+      aria-label="Scroll to top"
+    >
+      <i class="fas fa-arrow-up"></i>
+    </button>
+    <!-- Scroll to top button End -->
+
+    <!-- Javscripts -->
+    <script src="./assets/js/common.js"></script>
+  </body>
+</html>

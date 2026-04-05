@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin - Blogs</title>
+  <link rel="stylesheet" href="../assets/css/output.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-gray-100">
+
+<div class="flex h-screen overflow-hidden">
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="bg-gray-900 text-white w-64 md:relative fixed z-40 md:z-auto h-full overflow-y-auto transition-all duration-300 flex flex-col justify-between -translate-x-full md:translate-x-0">
+    
+    <div>
+      <div class="flex items-center gap-3 px-4 py-4 border-b border-gray-700">
+        <div class="w-10 h-10 rounded-full overflow-hidden"><img src="../assets/imgs/logo.png" alt="logo" class="block w-full h-full"></div>
+        <span class="text-lg font-semibold sidebar-text">Solved PYQs</span>
+      </div>
+
+      <nav id="sidebarNav" class="mt-4 space-y-2 px-2">
+        <a href="./analytics.html" data-link="Analytics" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="bar-chart-3"></i>
+            <span class="sidebar-text">Analytics</span>
+          </div>
+        </a>
+
+        <a href="./blogs.html" data-link="Blogs" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="book"></i>
+            <span class="sidebar-text">Blogs</span>
+          </div>
+        </a>
+
+        <a href="./courses.html" data-link="Courses" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="graduation-cap"></i>
+            <span class="sidebar-text">Courses</span>
+          </div>
+        </a>
+
+        <a href="./comments.html" data-link="Comments" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="message-circle"></i>
+            <span class="sidebar-text">Comments</span>
+          </div>
+          <span class="bg-red-500 text-xs px-2 py-0.5 rounded-full">5</span>
+        </a>
+
+        <a href="./customizations.html" data-link="Customizations" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="sliders"></i>
+            <span class="sidebar-text">Customizations</span>
+          </div>
+        </a>
+
+        <a href="./messages.html" data-link="Messages" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="mail"></i>
+            <span class="sidebar-text">Messages</span>
+          </div>
+          <span class="bg-blue-500 text-xs px-2 py-0.5 rounded-full">3</span>
+        </a>
+
+        <a href="./pyqs.html" data-link="PYQs" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="file-text"></i>
+            <span class="sidebar-text">PYQs</span>
+          </div>
+        </a>
+
+        <a href="./pages.html" data-link="Pages" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="layout"></i>
+            <span class="sidebar-text">Pages</span>
+          </div>
+        </a>
+
+        <a href="./payments.html" data-link="Payments" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="credit-card"></i>
+            <span class="sidebar-text">Payments</span>
+          </div>
+        </a>
+
+        <a href="./settings.html" data-link="Settings" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="settings"></i>
+            <span class="sidebar-text">Settings</span>
+          </div>
+        </a>
+
+        <a href="./users.html" data-link="Users" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="users"></i>
+            <span class="sidebar-text">Users</span>
+          </div>
+        </a>
+
+        <a href="./uploads.html" data-link="Uploads" class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800">
+          <div class="flex items-center gap-3">
+            <i data-lucide="upload"></i>
+            <span class="sidebar-text">Uploads</span>
+          </div>
+        </a>
+      </nav>
+    </div>
+
+    <div class="p-4">
+      <button onclick="toggleSidebar()" class="w-full flex items-center justify-center gap-2 bg-gray-800 py-2 rounded-lg">
+        <i data-lucide="chevrons-left" id="toggleIcon"></i>
+        <span class="sidebar-text">Collapse</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Overlay (mobile) -->
+  <div id="overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/50 hidden z-30"></div>
+
+  <!-- Main -->
+  <div class="flex flex-col flex-1">
+
+    <!-- Header -->
+    <header class="bg-white shadow px-6 py-4 flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleMobileSidebar()" class="md:hidden">
+          <i data-lucide="menu"></i>
+        </button>
+        <i data-lucide="book"></i>
+        <h1 class="text-xl font-semibold">Blogs</h1>
+      </div>
+
+      <div class="flex items-center gap-4">
+
+        <!-- Notifications -->
+        <div class="relative">
+          <button onclick="toggleNotify()">
+            <i data-lucide="bell"></i>
+          </button>
+          <div id="notifyPanel" class="hidden absolute right-0 mt-2 w-72 bg-white shadow-lg rounded-lg">
+            <div class="p-4 border-b">
+              <p class="font-semibold">Notifications</p>
+            </div>
+            <div class="p-4 text-sm text-gray-600">No new notifications</div>
+          </div>
+        </div>
+
+        <!-- Admin -->
+        <div class="relative">
+          <img onclick="toggleDropdown()" src="../assets/imgs/users/kartik.jpg" class="rounded-full w-10 h-10 cursor-pointer border-2 border-black" />
+          <div id="dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white shadow-lg rounded-lg">
+            <div class="p-4 border-b">
+              <p class="font-semibold">Kartik Bhowmik</p>
+              <p class="text-sm text-gray-500">admin@solvedpyqs.com</p>
+            </div>
+            <a href="./change-pass.html" class="block px-4 py-2 hover:bg-gray-100">Change Password</a>
+            <a href="./logout.html" class="block px-4 py-2 text-red-500 hover:bg-gray-100">Logout</a>
+          </div>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- Content -->
+    <main class="flex-1 p-6">
+      <h2 class="text-2xl font-bold">Blogs</h2>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white text-center py-3 border-t">
+      <p class="text-sm text-gray-500">© 2026 Solved PYQs. All rights reserved.</p>
+    </footer>
+
+  </div>
+</div>
+<script src="../assets/js/admin/common.js"></script>
+</body>
+</html>

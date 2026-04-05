@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solved PYQs - Dashboard</title>
+    <link rel="stylesheet" href="../assets/css/output.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+  </head>
+  <body class="bg-gray-100">
+    <!-- Navbar -->
+    <nav class="bg-orange-50 relative shadow-sm sticky top-0 z-10">
+      <div class="max-w-7xl mx-auto px-4">
+        <div class="flex justify-between items-center h-16">
+          <!-- Left: Logo -->
+          <div class="text-xl font-bold cursor-pointer">
+            <span class="text-orange-500">Solved</span> PYQs
+          </div>
+
+          <!-- Right: Desktop Menu -->
+          <div class="hidden md:flex md:items-center space-x-6 font-medium">
+            <a href="./" class="hover:text-orange-500">Home</a>
+            <a href="./pyqs.html" class="hover:text-orange-500">PYQs</a>
+            <a href="./blogs.html" class="hover:text-orange-500">Blogs</a>
+            <a href="./courses.html" class="hover:text-orange-500">Courses</a>
+            <a
+              href="./dashboard.html"
+              class="bg-orange-500 py-1 px-3 text-white hover:bg-orange-600 rounded"
+              >Dashboard</a
+            >
+          </div>
+
+          <!-- Mobile Hamburger -->
+          <button id="menu-btn" class="md:hidden focus:outline-none">
+            <svg
+              class="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div
+        id="mobile-menu"
+        class="hidden md:hidden bg-white shadow-md rounded-md fixed top-16 right-4 min-w-40"
+      >
+        <a href="./" class="block px-4 py-2 hover:bg-gray-100">Home</a>
+        <a href="./pyqs.html" class="block px-4 py-2 hover:bg-gray-100">PYQs</a>
+        <a href="./blogs.html" class="block px-4 py-2 hover:bg-gray-100"
+          >Blogs</a
+        >
+        <a href="./courses.html" class="block px-4 py-2 hover:bg-gray-1000"
+          >Courses</a
+        >
+        <a
+          href="./dashboard.html"
+          class="block px-4 py-2 hover:bg-gray-100 font-bold text-orange-500"
+          >Dashboard</a
+        >
+      </div>
+    </nav>
+
+    <!-- Main Wrapper Start -->
+    <div class="max-w-7xl mx-auto flex min-h-96">
+      <!-- Sidebar Start -->
+      <aside
+        id="sidebar"
+        class="hidden overflow-y-auto fixed z-20 md:z-0 top-0 left-0 right-0 bottom-0 md:relative md:block min-w-80 py-6 bg-white border-r border-r-orange-500"
+      >
+        <button
+          id="sidebar-close-btn"
+          class="bg-gray-200 md:hidden hover:bg-gray-300 transition duration-300 absolute left-4 w-8 h-8 font-bold rounded-md"
+        >
+          <i class="fa fa-arrow-left"></i>
+        </button>
+        <!-- User image & Basic info Container Start -->
+        <div class="">
+          <div class="m-2 flex items-center justify-center">
+            <img
+              src="../assets/imgs/users/kartik.jpg"
+              alt="User Logo"
+              class="w-40 h-40 md:w-48 md:h-48 rounded-full border-2 border-orange-500"
+            />
+          </div>
+          <div class="text-center">
+            <h1 class="text-orange-500 font-bold text-lg">Kartik Bhowmik</h1>
+            <h2 class="text-gray-500">kartikbhowmik158@gmail.com</h2>
+          </div>
+          <!-- Logout Link -->
+          <div class="flex items-center justify-center my-4">
+            <a
+              href="#"
+              class="bg-red-500 hover:bg-red-400 py-1 px-4 text-white inline-block rounded-md font-semibold"
+              ><i class="fa fa-sign-out"></i> Logout</a
+            >
+          </div>
+        </div>
+        <!-- User image & Basic info Container End -->
+        <!-- Tabs Container Start -->
+        <div class="pt-5">
+          <a
+            href="./dashboard.html"
+            class="flex items-center justify-start gap-2 p-4 pl-10 bg-orange-300 font-medium text-white"
+            ><i class="fa-solid fa-home"></i> Overview</a
+          >
+          <a
+            href="./dashboard/my-activity.html"
+            class="flex items-center justify-start gap-2 p-4 pl-10 font-medium text-orange-400 hover:text-black hover:bg-slate-200 transition duration-300"
+            ><i class="fa fa-line-chart"></i> My Activities</a
+          >
+          <a
+            href="./dashboard/purchased-pyq-sets.html"
+            class="flex items-center justify-start gap-2 p-4 pl-10 font-medium text-orange-400 hover:text-black hover:bg-slate-200 transition duration-300"
+            ><i class="fa fa-cart-arrow-down"></i> Purchased PYQs</a
+          >
+          <a
+            href="./dashboard/payment-details.html"
+            class="flex items-center justify-start gap-2 p-4 pl-10 font-medium text-orange-400 hover:text-black hover:bg-slate-200 transition duration-300"
+            ><i class="fa fa-credit-card"></i> Payment Details</a
+          >
+          <a
+            href="./dashboard/bookmarked-pyqs.html"
+            class="flex items-center justify-start gap-2 p-4 pl-10 font-medium text-orange-400 hover:text-black hover:bg-slate-200 transition duration-300"
+            ><i class="fa fa-file-lines"></i> Bookmarked PYQs</a
+          >
+          <a
+            href="./dashboard/bookmarked-classes.html"
+            class="flex items-center justify-start gap-2 p-4 pl-10 font-medium text-orange-400 hover:text-black hover:bg-slate-200 transition duration-300"
+            ><i class="fa fa-chalkboard-user"></i> Bookmarked Classes</a
+          >
+          <a
+            href="./dashboard/bookmarked-blogs.html"
+            class="flex items-center justify-start gap-2 p-4 pl-10 font-medium text-orange-400 hover:text-black hover:bg-slate-200 transition duration-300"
+            ><i class="fa fa-blog"></i> Bookmarked Blogs</a
+          >
+          <a
+            href="./dashboard/your-comments.html"
+            class="flex items-center justify-start gap-2 p-4 pl-10 font-medium text-orange-400 hover:text-black hover:bg-slate-200 transition duration-300"
+            ><i class="fa fa-comments"></i> Your Comments</a
+          >
+          <a
+            href="./dashboard/you-liked.html"
+            class="flex items-center justify-start gap-2 p-4 pl-10 font-medium text-orange-400 hover:text-black hover:bg-slate-200 transition duration-300"
+            ><i class="fa fa-thumbs-up"></i> You Liked</a
+          >
+          <a
+            href="./dashboard/your-messages.html"
+            class="flex items-center justify-start gap-2 p-4 pl-10 font-medium text-orange-400 hover:text-black hover:bg-slate-200 transition duration-300"
+            ><i class="fa fa-envelope"></i> Your Messages</a
+          >
+          <a
+            href="./dashboard/settings.html"
+            class="flex items-center justify-start gap-2 p-4 pl-10 font-medium text-orange-400 hover:text-black hover:bg-slate-200 transition duration-300"
+            ><i class="fa fa-gear"></i> Settings</a
+          >
+        </div>
+        <!-- Tabs Container End -->
+      </aside>
+      <!-- Sidebar End -->
+      <!-- Main Start -->
+      <main class="flex-1 p-8">
+        <!-- Model popup start -->
+        <div
+          id="modal"
+          class="fixed inset-0 z-50 hidden items-center justify-center"
+        >
+          <!-- Backdrop -->
+          <div
+            onclick="closeModal()"
+            class="absolute inset-0 bg-black/40 backdrop-blur-md transition-opacity"
+          ></div>
+
+          <!-- Modal Box -->
+          <div
+            class="relative bg-white md:rounded-2xl shadow-2xl w-full h-full md:w-[70%] md:h-[70%] animate-scaleIn overflow-hidden"
+          >
+            <!-- Header -->
+            <div class="flex justify-between items-center p-5 border-b">
+              <h2 class="text-xl font-bold text-gray-800" id="modal_head">
+                <!-- Dynamic Head Title -->
+              </h2>
+              <button
+                onclick="closeModal()"
+                class="text-gray-500 hover:text-red-500 text-2xl"
+              >
+                &times;
+              </button>
+            </div>
+
+            <!-- Content -->
+            <div class="p-6 overflow-y-auto h-[calc(100%-70px)]">
+              <p class="text-gray-600 leading-relaxed">
+                This is a modern animated modal popup.
+                <br /><br />
+                ✔ Desktop: 70% width & height ✔ Mobile: Full screen ✔ Background
+                blur & disabled clicks ✔ Smooth animation
+              </p>
+            </div>
+          </div>
+        </div>
+        <!-- Model popup end -->
+
+        <!-- Alert Message Container (mobile only) -->
+        <div class="md:hidden text-base text-orange-600 mb-6">
+          <p>Good Morning, <b>Kartik Bhowmik</b>. Welcome to Solved PYQs.</p>
+        </div>
+        <!-- Head Start -->
+        <div class="mb-8 flex items-center justify-between">
+          <button
+            id="sidebar-show-btn"
+            class="md:hidden bg-gray-300 w-8 h-8 rounded-md transition duration-300 hover:text-orange-400"
+          >
+            <i class="fa fa-arrow-right"></i>
+          </button>
+          <!-- Alert Message Container (desktop only) -->
+          <div class="hidden md:block text-base text-orange-600">
+            <p>Good Morning, <b>Kartik Bhowmik</b>. Welcome to Solved PYQs.</p>
+          </div>
+          <h2 class="text-lg text-gray-700 font-bold text-right">
+            Overview <i class="fa fa-home"></i>
+          </h2>
+        </div>
+        <!-- Head End -->
+        <!-- Widgets Container Start -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Widget Start -->
+          <div
+            class="bg-white min-h-60 border border-orange-100 rounded-md overflow-hidden mb-4 md:mb-0"
+          >
+            <div
+              class="bg-orange-100 p-4 font-medium text-gray-700 flex items-center justify-between"
+            >
+              <h3><i class="fa fa-line-chart"></i> My Activities</h3>
+              <div class="">
+                <a
+                  href="./dashboard/my-activity.html"
+                  class="text-sm hover:text-blue-500"
+                  >View All</a
+                >
+              </div>
+            </div>
+            <table class="text-gray-600 w-full">
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="bookmarked_pyq" data-uid="17"
+              >
+                <td class="p-2 px-4">Bookmarked a PYQ</td>
+                <td class="text-right px-4">1min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="changed_prof_pic"
+              >
+                <td class="p-2 px-4">Changed Profile Image</td>
+                <td class="text-right px-4">4min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="liked_cmt" data-uid="10"
+              >
+                <td class="p-2 px-4">Liked a Comment</td>
+                <td class="text-right px-4">30min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="send_mess" data-uid="17"
+              >
+                <td class="p-2 px-4">Send a Message</td>
+                <td class="text-right px-4">1h</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="purchased_pyqs" data-uid="1"
+              >
+                <td class="p-2 px-4">Purchased a PYQ set</td>
+                <td class="text-right px-4">4d</td>
+              </tr>
+            </table>
+            <!-- Empty Widget Info Container Start -->
+            <div
+              class="h-full flex flex-col items-center pt-14 text-gray-600 hidden"
+            >
+              <i class="fa-regular fa-folder-open text-4xl"></i>
+              <span class="font-medium pt-1">Empty</span>
+            </div>
+            <!-- Empty Widget Info Container End -->
+            <div></div>
+          </div>
+          <!-- Widget End -->
+          <!-- Widget Start -->
+          <div
+            class="bg-white min-h-60 border border-orange-100 rounded-md overflow-hidden mb-4 md:mb-0"
+          >
+            <div
+              class="bg-orange-100 p-4 font-medium text-gray-700 flex items-center justify-between"
+            >
+              <h3><i class="fa fa-cart-arrow-down"></i> Purchased PYQ Sets</h3>
+              <div class="">
+                <a
+                  href="./dashboard/purchased-pyq-sets.html"
+                  class="text-sm hover:text-blue-500"
+                  >View All</a
+                >
+              </div>
+            </div>
+            <!-- Empty Widget Info Container Start -->
+            <div
+              class="hidden h-full flex flex-col items-center pt-14 text-gray-600"
+            >
+              <i class="fa-regular fa-folder-open text-4xl"></i>
+              <span class="font-medium pt-1">Empty</span>
+            </div>
+            <!-- Empty Widget Info Container End -->
+
+            <div
+              class="flex gap-2 md:gap-4 items-center justify-center pt-10 px-4"
+            >
+              <div
+                class="bg-gray-100 shadow-md border hover:border-gray-500 transition duration-300 p-4 rounded-md md:mt-2"
+              >
+                <a href="#">
+                  <div class="text-center text-3xl">📘</div>
+                  <h4 class="font-medium mt-2 text-sm md:text-base">SSC GD</h4>
+                </a>
+              </div>
+              <!-- card end -->
+              <div
+                class="bg-gray-100 shadow-md border hover:border-gray-500 transition duration-300 p-4 rounded-md md:mt-2"
+              >
+                <a href="#">
+                  <div class="text-center text-3xl">📘</div>
+                  <h4 class="font-medium mt-2 text-sm md:text-base">SSC GD</h4>
+                </a>
+              </div>
+              <!-- card end -->
+              <div
+                class="bg-gray-100 shadow-md border hover:border-gray-500 transition duration-300 p-4 rounded-md md:mt-2"
+              >
+                <a href="#">
+                  <div class="text-center text-3xl">📘</div>
+                  <h4 class="font-medium mt-2 text-sm md:text-base">SSC GD</h4>
+                </a>
+              </div>
+              <!-- card end -->
+            </div>
+          </div>
+          <!-- Widget End -->
+          <!-- Widget Start -->
+          <div
+            class="bg-white min-h-60 border border-orange-100 rounded-md overflow-hidden mb-4 md:mb-0"
+          >
+            <div
+              class="bg-orange-100 p-4 font-medium text-gray-700 flex items-center justify-between"
+            >
+              <h3><i class="fa fa-file-lines"></i> Bookmarked PYQs</h3>
+              <div class="">
+                <a href="#" class="text-sm hover:text-blue-500">View All</a>
+              </div>
+            </div>
+            <!-- Empty Widget Info Container Start -->
+            <div
+              class="hidden h-full flex flex-col items-center pt-14 text-gray-600"
+            >
+              <i class="fa-regular fa-folder-open text-4xl"></i>
+              <span class="font-medium pt-1">Empty</span>
+            </div>
+            <!-- Empty Widget Info Container End -->
+            <table class="text-gray-600 w-full">
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="bookmarked_pyq" data-uid="10"
+              >
+                <td class="p-2 px-4">Find the value of x if...</td>
+                <td class="text-right px-4">1min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="bookmarked_pyq" data-uid="1"
+              >
+                <td class="p-2 px-4">
+                  If in a pattern CANE is Written as REDH ...
+                </td>
+                <td class="text-right px-4">4min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="bookmarked_pyq" data-uid="6"
+              >
+                <td class="p-2 px-4">Who is the founder of marya...</td>
+                <td class="text-right px-4">30min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="bookmarked_pyq" data-uid="3"
+              >
+                <td class="p-2 px-4">Antonym of Pretencious...</td>
+                <td class="text-right px-4">1h</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="bookmarked_pyq" data-uid="9"
+              >
+                <td class="p-2 px-4">
+                  A dishonest shopkeeper sold a product...
+                </td>
+                <td class="text-right px-4">4d</td>
+              </tr>
+            </table>
+          </div>
+          <!-- Widget End -->
+          <!-- Widget Start -->
+          <div
+            class="bg-white min-h-60 border border-orange-100 rounded-md overflow-hidden mb-4 md:mb-0"
+          >
+            <div
+              class="bg-orange-100 p-4 font-medium text-gray-700 flex items-center justify-between"
+            >
+              <h3><i class="fa fa-chalkboard-user"></i> Bookmarked Classes</h3>
+              <div class="">
+                <a
+                  href="./dashboard/bookmarked-classes.html"
+                  class="text-sm hover:text-blue-500"
+                  >View All</a
+                >
+              </div>
+            </div>
+            <!-- Empty Widget Info Container Start -->
+            <div
+              class="hidden h-full flex flex-col items-center pt-14 text-gray-600"
+            >
+              <i class="fa-regular fa-folder-open text-4xl"></i>
+              <span class="font-medium pt-1">Empty</span>
+            </div>
+            <!-- Empty Widget Info Container End -->
+            <table class="text-gray-600 w-full">
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer"
+              >
+                <td class="p-2 px-4"><a href="/">Percentage Class 1</a></td>
+                <td class="text-right px-4">1min</td>
+              </tr>
+
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer"
+              >
+                <td class="p-2 px-4"><a href="/">Venn Diagram Class 1</a></td>
+                <td class="text-right px-4">4min</td>
+              </tr>
+
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer"
+              >
+                <td class="p-2 px-4"><a href="/">History Class 1</a></td>
+                <td class="text-right px-4">2hr</td>
+              </tr>
+
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer"
+              >
+                <td class="p-2 px-4"><a href="/">Tense Class 2</a></td>
+                <td class="text-right px-4">1d</td>
+              </tr>
+
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer"
+              >
+                <td class="p-2 px-4"><a href="/">Voice Class 1</a></td>
+                <td class="text-right px-4">4d</td>
+              </tr>
+            </table>
+          </div>
+          <!-- Widget End -->
+          <!-- Widget Start -->
+          <div
+            class="bg-white min-h-60 border border-orange-100 rounded-md overflow-hidden mb-4 md:mb-0"
+          >
+            <div
+              class="bg-orange-100 p-4 font-medium text-gray-700 flex items-center justify-between"
+            >
+              <h3><i class="fa fa-blog"></i> Bookmarked Blogs</h3>
+              <div class="">
+                <a
+                  href="./dashboard/bookmarked-blogs.html"
+                  class="text-sm hover:text-blue-500"
+                  >View All</a
+                >
+              </div>
+            </div>
+            <!-- Empty Widget Info Container Start -->
+            <div
+              class="hidden h-full flex flex-col items-center pt-14 text-gray-600"
+            >
+              <i class="fa-regular fa-folder-open text-4xl"></i>
+              <span class="font-medium pt-1">Empty</span>
+            </div>
+            <!-- Empty Widget Info Container End -->
+            <table class="text-gray-600 w-full">
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer"
+              >
+                <td class="p-2 px-4"><a href="/">Percentage Class 1</a></td>
+                <td class="text-right px-4">1min</td>
+              </tr>
+
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer"
+              >
+                <td class="p-2 px-4"><a href="/">Venn Diagram Class 1</a></td>
+                <td class="text-right px-4">4min</td>
+              </tr>
+
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer"
+              >
+                <td class="p-2 px-4"><a href="/">History Class 1</a></td>
+                <td class="text-right px-4">2hr</td>
+              </tr>
+
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer"
+              >
+                <td class="p-2 px-4"><a href="/">Tense Class 2</a></td>
+                <td class="text-right px-4">1d</td>
+              </tr>
+
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer"
+              >
+                <td class="p-2 px-4"><a href="/">Voice Class 1</a></td>
+                <td class="text-right px-4">4d</td>
+              </tr>
+            </table>
+          </div>
+          <!-- Widget End -->
+          <!-- Widget Start -->
+          <div
+            class="bg-white min-h-60 border border-orange-100 rounded-md overflow-hidden mb-4 md:mb-0"
+          >
+            <div
+              class="bg-orange-100 p-4 font-medium text-gray-700 flex items-center justify-between"
+            >
+              <h3><i class="fa fa-comments"></i> Your Comments</h3>
+              <div class="">
+                <a href="#" class="text-sm hover:text-blue-500">View All</a>
+              </div>
+            </div>
+            <!-- Empty Widget Info Container Start -->
+            <div class="h-full flex flex-col items-center pt-14 text-gray-600">
+              <i class="fa-regular fa-folder-open text-4xl"></i>
+              <span class="font-medium pt-1">Empty</span>
+            </div>
+            <!-- Empty Widget Info Container End -->
+            <table class="text-gray-600 w-full hidden">
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="send_cmt" data-uid="10"
+              >
+                <td class="p-2 px-4">How to Bookmark a class...</td>
+                <td class="text-right px-4">1min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="send_cmt" data-uid="10"
+              >
+                <td class="p-2 px-4">
+                  If in a pattern CANE is Written as REDH ...
+                </td>
+                <td class="text-right px-4">4min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="send_cmt" data-uid="10"
+              >
+                <td class="p-2 px-4">Who is the founder of marya...</td>
+                <td class="text-right px-4">30min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="send_cmt" data-uid="10"
+              >
+                <td class="p-2 px-4">Antonym of Pretencious...</td>
+                <td class="text-right px-4">1h</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="send_cmt" data-uid="10"
+              >
+                <td class="p-2 px-4">
+                  A dishonest shopkeeper sold a product...
+                </td>
+                <td class="text-right px-4">4d</td>
+              </tr>
+            </table>
+          </div>
+          <!-- Widget End -->
+          <!-- Widget Start -->
+          <div
+            class="bg-white min-h-60 border border-orange-100 rounded-md overflow-hidden mb-4 md:mb-0"
+          >
+            <div
+              class="bg-orange-100 p-4 font-medium text-gray-700 flex items-center justify-between"
+            >
+              <h3><i class="fa fa-thumbs-up"></i> You Liked</h3>
+              <div class="">
+                <a
+                  href="./dashboard/you-liked.html"
+                  class="text-sm hover:text-blue-500"
+                  >View All</a
+                >
+              </div>
+            </div>
+            <!-- Empty Widget Info Container Start -->
+            <div
+              class="hidden h-full flex flex-col items-center pt-14 text-gray-600"
+            >
+              <i class="fa-regular fa-folder-open text-4xl"></i>
+              <span class="font-medium pt-1">Empty</span>
+            </div>
+            <!-- Empty Widget Info Container End -->
+            <table class="text-gray-600 w-full">
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="liked_cmt" data-uid="10"
+              >
+                <td class="p-2 px-4">Find the value of x if...</td>
+                <td class="text-right px-4">1min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="liked_cmt" data-uid="10"
+              >
+                <td class="p-2 px-4">
+                  If in a pattern CANE is Written as REDH ...
+                </td>
+                <td class="text-right px-4">4min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="liked_cmt" data-uid="10"
+              >
+                <td class="p-2 px-4">Who is the founder of marya...</td>
+                <td class="text-right px-4">30min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="liked_cmt" data-uid="10"
+              >
+                <td class="p-2 px-4">Antonym of Pretencious...</td>
+                <td class="text-right px-4">1h</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="liked_cmt" data-uid="10"
+              >
+                <td class="p-2 px-4">
+                  A dishonest shopkeeper sold a product...
+                </td>
+                <td class="text-right px-4">4d</td>
+              </tr>
+            </table>
+          </div>
+          <!-- Widget End -->
+          <!-- Widget Start -->
+          <div
+            class="bg-white min-h-60 border border-orange-100 rounded-md overflow-hidden mb-4 md:mb-0"
+          >
+            <div
+              class="bg-orange-100 p-4 font-medium text-gray-700 flex items-center justify-between"
+            >
+              <h3><i class="fa fa-envelope"></i> Your Messages</h3>
+              <div class="">
+                <a
+                  href="./dashboard/your-messages.html"
+                  class="text-sm hover:text-blue-500"
+                  >View All</a
+                >
+              </div>
+            </div>
+            <!-- Empty Widget Info Container Start -->
+            <div class="h-full flex flex-col items-center pt-14 text-gray-600">
+              <i class="fa-regular fa-folder-open text-4xl"></i>
+              <span class="font-medium pt-1">Empty</span>
+            </div>
+            <!-- Empty Widget Info Container End -->
+            <table class="text-gray-600 w-full hidden">
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="send_mess" data-uid="10"
+              >
+                <td class="p-2 px-4">Find the value of x if...</td>
+                <td class="text-right px-4">1min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="send_mess" data-uid="10"
+              >
+                <td class="p-2 px-4">
+                  If in a pattern CANE is Written as REDH ...
+                </td>
+                <td class="text-right px-4">4min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="send_mess" data-uid="10"
+              >
+                <td class="p-2 px-4">Who is the founder of marya...</td>
+                <td class="text-right px-4">30min</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="send_mess" data-uid="10"
+              >
+                <td class="p-2 px-4">Antonym of Pretencious...</td>
+                <td class="text-right px-4">1h</td>
+              </tr>
+              <tr
+                class="hover:bg-gray-100 transition duration-200 cursor-pointer model_caller" data-type="send_mess" data-uid="10"
+              >
+                <td class="p-2 px-4">
+                  A dishonest shopkeeper sold a product...
+                </td>
+                <td class="text-right px-4">4d</td>
+              </tr>
+            </table>
+          </div>
+          <!-- Widget End -->
+        </div>
+        <!-- Widget Container End -->
+      </main>
+      <!-- Main End -->
+    </div>
+    <!-- Main Wrapper End -->
+
+    <!-- Footer Start  -->
+    <footer class="bg-gray-900 text-gray-300">
+      <div class="max-w-7xl mx-auto px-6 py-12">
+        <!-- Top Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+          <!-- Brand / About -->
+          <div>
+            <h3 class="text-2xl font-bold text-orange-500 mb-3">Solved PYQs</h3>
+            <p class="text-sm leading-relaxed">
+              Master competitive exams with expertly solved Previous Year
+              Questions, smart filters, and video explanations.
+            </p>
+          </div>
+
+          <!-- Important Links -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">
+              Important Links
+            </h4>
+            <ul class="space-y-2 text-sm">
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >About Us</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Contact Us</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Privacy Policy</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Refund Policy</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Disclaimer</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <!-- Important Pages -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">
+              Important Pages
+            </h4>
+            <ul class="space-y-2 text-sm">
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">PYQs</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">Blogs</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">Courses</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">Login</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Register</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <!-- Social Media -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">Follow Us</h4>
+            <div class="flex space-x-4">
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-facebook-f"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-instagram"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-youtube"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-telegram"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="border-t border-gray-800 mt-10 pt-6 text-center text-sm">
+          © <span id="year"></span> Solved PYQs. All rights reserved.
+        </div>
+      </div>
+    </footer>
+    <!-- Footer End  -->
+
+    <!-- Scroll to top button Start -->
+    <button
+      id="scrollTopBtn"
+      class="fixed bottom-8 right-8 z-50 hidden items-center justify-center w-8 h-8 rounded bg-orange-500 text-white shadow-lg transition-all duration-300 hover:bg-orange-600 hover:scale-110"
+      aria-label="Scroll to top"
+    >
+      <i class="fas fa-arrow-up"></i>
+    </button>
+    <!-- Scroll to top button End -->
+
+    <!-- Javscripts -->
+    <script src="../assets/js/common.js"></script>
+    <script>
+      const sidebarShowBtn = document.getElementById("sidebar-show-btn");
+      const sidebarCloseBtn = document.getElementById("sidebar-close-btn");
+      const sidebar = document.getElementById("sidebar");
+
+      sidebarShowBtn.addEventListener("click", () => {
+        sidebar.classList.remove("hidden");
+        sidebarCloseBtn.addEventListener("click", () => {
+          sidebar.classList.add("hidden");
+        });
+      });
+    </script>
+    <script>
+      // add click event listener to model caller text :
+      const model_callers = document.querySelectorAll(".model_caller");
+      model_callers.forEach((e) => {
+        e.addEventListener("click", () => {
+          // get meta data -
+          let dataType = e.getAttribute("data-type")
+          let dataUid = e.getAttribute("data-uid")
+
+          // TODO : Getting data from backend
+          let modalHeadTxt;
+          if(dataType == "bookmarked_pyq"){
+            modalHeadTxt = "Bookmarked a Previous Year Question"
+          }else if(dataType == "changed_prof_pic"){
+            modalHeadTxt = "Changed Profile Photo"
+          }else if(dataType == "liked_cmt"){
+            modalHeadTxt = "Liked a Comment"
+          }else if(dataType == "send_mess"){
+            modalHeadTxt = "Send a Message"
+          }else if(dataType == "send_cmt"){
+            modalHeadTxt = "Post a Comment"
+          }
+          else if(dataType == "purchased_pyqs"){
+            modalHeadTxt = "Purchased a Previous Year Question Set"
+          }else{
+            modalHeadTxt = "Modal Title"
+          }
+          document.querySelector("#modal_head").innerText = modalHeadTxt
+
+          openModal()
+        });
+      });
+
+      function openModal() {
+        document.getElementById("modal").classList.remove("hidden");
+        document.getElementById("modal").classList.add("flex");
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeModal() {
+        document.getElementById("modal").classList.add("hidden");
+        document.getElementById("modal").classList.remove("flex");
+        document.body.style.overflow = "auto";
+      }
+    </script>
+  </body>
+</html>

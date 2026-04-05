@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin - Analytics</title>
+    <link rel="stylesheet" href="../assets/css/output.css" />
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body class="bg-gray-100">
+    <div class="flex h-screen overflow-hidden">
+      <!-- Sidebar -->
+      <aside
+        id="sidebar"
+        class="bg-gray-900 text-white w-64 md:relative fixed z-40 md:z-auto h-full overflow-y-auto transition-all duration-300 flex flex-col justify-between -translate-x-full md:translate-x-0"
+      >
+        <div>
+          <div
+            class="flex items-center gap-3 px-4 py-4 border-b border-gray-700"
+          >
+            <div class="w-10 h-10 rounded-full overflow-hidden">
+              <img
+                src="../assets/imgs/logo.png"
+                alt="logo"
+                class="block w-full h-full"
+              />
+            </div>
+            <span class="text-lg font-semibold sidebar-text">Solved PYQs</span>
+          </div>
+
+          <nav id="sidebarNav" class="mt-4 space-y-2 px-2">
+            <a
+              href="./analytics.html"
+              data-link="Analytics"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="bar-chart-3"></i>
+                <span class="sidebar-text">Analytics</span>
+              </div>
+            </a>
+
+            <a
+              href="./blogs.html"
+              data-link="Blogs"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="book"></i>
+                <span class="sidebar-text">Blogs</span>
+              </div>
+            </a>
+
+            <a
+              href="./courses.html"
+              data-link="Courses"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="graduation-cap"></i>
+                <span class="sidebar-text">Courses</span>
+              </div>
+            </a>
+
+            <a
+              href="./comments.html"
+              data-link="Comments"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="message-circle"></i>
+                <span class="sidebar-text">Comments</span>
+              </div>
+              <span class="bg-red-500 text-xs px-2 py-0.5 rounded-full">5</span>
+            </a>
+
+            <a
+              href="./customizations.html"
+              data-link="Customizations"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="sliders"></i>
+                <span class="sidebar-text">Customizations</span>
+              </div>
+            </a>
+
+            <a
+              href="./messages.html"
+              data-link="Messages"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="mail"></i>
+                <span class="sidebar-text">Messages</span>
+              </div>
+              <span class="bg-blue-500 text-xs px-2 py-0.5 rounded-full"
+                >3</span
+              >
+            </a>
+
+            <a
+              href="./pyqs.html"
+              data-link="PYQs"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="file-text"></i>
+                <span class="sidebar-text">PYQs</span>
+              </div>
+            </a>
+
+            <a
+              href="./pages.html"
+              data-link="Pages"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="layout"></i>
+                <span class="sidebar-text">Pages</span>
+              </div>
+            </a>
+
+            <a
+              href="./payments.html"
+              data-link="Payments"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="credit-card"></i>
+                <span class="sidebar-text">Payments</span>
+              </div>
+            </a>
+
+            <a
+              href="./settings.html"
+              data-link="Settings"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="settings"></i>
+                <span class="sidebar-text">Settings</span>
+              </div>
+            </a>
+
+            <a
+              href="./users.html"
+              data-link="Users"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="users"></i>
+                <span class="sidebar-text">Users</span>
+              </div>
+            </a>
+
+            <a
+              href="./uploads.html"
+              data-link="Uploads"
+              class="nav-link flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800"
+            >
+              <div class="flex items-center gap-3">
+                <i data-lucide="upload"></i>
+                <span class="sidebar-text">Uploads</span>
+              </div>
+            </a>
+          </nav>
+        </div>
+
+        <div class="p-4">
+          <button
+            onclick="toggleSidebar()"
+            class="w-full flex items-center justify-center gap-2 bg-gray-800 py-2 rounded-lg"
+          >
+            <i data-lucide="chevrons-left" id="toggleIcon"></i>
+            <span class="sidebar-text">Collapse</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Overlay (mobile) -->
+      <div
+        id="overlay"
+        onclick="toggleMobileSidebar()"
+        class="fixed inset-0 bg-black/50 hidden z-30"
+      ></div>
+
+      <!-- Main -->
+      <div class="flex flex-col flex-1">
+        <!-- Header -->
+        <header
+          class="bg-white shadow px-6 py-4 flex justify-between items-center"
+        >
+          <div class="flex items-center gap-3">
+            <button onclick="toggleMobileSidebar()" class="md:hidden">
+              <i data-lucide="menu"></i>
+            </button>
+            <i data-lucide="bar-chart-3"></i>
+            <h1 class="text-xl font-semibold">Analytics</h1>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <!-- Notifications -->
+            <div class="relative">
+              <button onclick="toggleNotify()">
+                <i data-lucide="bell"></i>
+              </button>
+              <div
+                id="notifyPanel"
+                class="hidden absolute right-0 mt-2 w-72 bg-white shadow-lg rounded-lg"
+              >
+                <div class="p-4 border-b">
+                  <p class="font-semibold">Notifications</p>
+                </div>
+                <div class="p-4 text-sm text-gray-600">
+                  No new notifications
+                </div>
+              </div>
+            </div>
+
+            <!-- Admin -->
+            <div class="relative">
+              <img
+                onclick="toggleDropdown()"
+                src="../assets/imgs/users/kartik.jpg"
+                class="rounded-full w-10 h-10 cursor-pointer border-2 border-black"
+              />
+              <div
+                id="dropdown"
+                class="hidden absolute right-0 mt-2 w-56 bg-white shadow-lg rounded-lg"
+              >
+                <div class="p-4 border-b">
+                  <p class="font-semibold">Kartik Bhowmik</p>
+                  <p class="text-sm text-gray-500">admin@solvedpyqs.com</p>
+                </div>
+                <a
+                  href="./change-pass.html"
+                  class="block px-4 py-2 hover:bg-gray-100"
+                  >Change Password</a
+                >
+                <a
+                  href="./logout.html"
+                  class="block px-4 py-2 text-red-500 hover:bg-gray-100"
+                  >Logout</a
+                >
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Content -->
+        <main class="flex-1 p-6 overflow-y-auto">
+          <!-- Overview Cards Section Start -->
+          <div
+            class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5"
+          >
+            <!-- Blogs -->
+            <div
+              class="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-gray-200"
+            >
+              <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-gray-500">Blogs</p>
+                <div
+                  class="w-10 h-10 flex items-center justify-center rounded-xl bg-blue-100 text-blue-600 text-lg"
+                >
+                  <i data-lucide="book"></i>
+                </div>
+              </div>
+
+              <h2 class="mt-4 text-2xl font-bold text-gray-800">124</h2>
+
+              <div class="mt-2 flex items-center justify-between">
+                <p class="text-sm text-gray-500">+7 this week</p>
+                <span
+                  class="text-xs font-semibold text-green-600 bg-green-100 px-2 py-1 rounded-full"
+                >
+                  ↑ 12%
+                </span>
+              </div>
+            </div>
+
+            <!-- Classes -->
+            <div
+              class="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-gray-200"
+            >
+              <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-gray-500">Classes</p>
+                <div
+                  class="w-10 h-10 flex items-center justify-center rounded-xl bg-purple-100 text-purple-600 text-lg"
+                >
+                  <i data-lucide="monitor"></i>
+                </div>
+              </div>
+
+              <h2 class="mt-4 text-2xl font-bold text-gray-800">320</h2>
+
+              <div class="mt-2 flex items-center justify-between">
+                <p class="text-sm text-gray-500">+12 this week</p>
+                <span
+                  class="text-xs font-semibold text-red-600 bg-red-100 px-2 py-1 rounded-full"
+                >
+                  ↓ 8%
+                </span>
+              </div>
+            </div>
+
+            <!-- PYQs -->
+            <div
+              class="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-gray-200"
+            >
+              <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-gray-500">PYQs</p>
+                <div
+                  class="w-10 h-10 flex items-center justify-center rounded-xl bg-green-100 text-green-600 text-lg"
+                >
+                  <i data-lucide="file-text"></i>
+                </div>
+              </div>
+
+              <h2 class="mt-4 text-2xl font-bold text-gray-800">1,890</h2>
+
+              <div class="mt-2 flex items-center justify-between">
+                <p class="text-sm text-gray-500">+126 this week</p>
+                <span
+                  class="text-xs font-semibold text-red-600 bg-red-100 px-2 py-1 rounded-full"
+                >
+                  ↓ 15%
+                </span>
+              </div>
+            </div>
+
+            <!-- Users -->
+            <div
+              class="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-gray-200"
+            >
+              <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-gray-500">Users</p>
+                <div
+                  class="w-10 h-10 flex items-center justify-center rounded-xl bg-yellow-100 text-yellow-600 text-lg"
+                >
+                  <i data-lucide="users"></i>
+                </div>
+              </div>
+
+              <h2 class="mt-4 text-2xl font-bold text-gray-800">423</h2>
+
+              <div class="mt-2 flex items-center justify-between">
+                <p class="text-sm text-gray-500">+54 this week</p>
+                <span
+                  class="text-xs font-semibold text-green-600 bg-green-100 px-2 py-1 rounded-full"
+                >
+                  ↑ 22%
+                </span>
+              </div>
+            </div>
+
+            <!-- Payments -->
+            <div
+              class="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border border-gray-200"
+            >
+              <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-gray-500">Payments</p>
+                <div
+                  class="w-10 h-10 flex items-center justify-center rounded-xl bg-red-100 text-red-600 text-lg"
+                >
+                  <i data-lucide="wallet"></i>
+                </div>
+              </div>
+
+              <h2 class="mt-4 text-2xl font-bold text-gray-800">₹8,200</h2>
+
+              <div class="mt-2 flex items-center justify-between">
+                <p class="text-sm text-gray-500">+₹1,200 this week</p>
+                <span
+                  class="text-xs font-semibold text-red-600 bg-red-100 px-2 py-1 rounded-full"
+                >
+                  ↓ 10%
+                </span>
+              </div>
+            </div>
+          </div>
+          <!-- Overview Cards Section End -->
+
+          <!-- Blogs Analytics Start -->
+          <section class="bg-white mt-8 border-2 shadow-md">
+            <!-- Heading -->
+            <div class="p-4 bg-slate-200">
+              <h2 class="text-xl lg:text-2xl font-semibold text-gray-800">
+                <i data-lucide="book" class="inline-block"></i>
+                Analyzation of Blogs
+              </h2>
+              <p class="text-sm text-gray-600 lg:pl-8 mt-2">
+                Overview of user engagement on blogs
+              </p>
+            </div>
+
+            <!-- Tables Container -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 p-3 lg:p-6">
+              <!-- Bookmarked Blogs Table -->
+              <div class="bg-white border border-gray-200 overflow-hidden">
+                <div class="p-4 border-b border-gray-500 bg-gray-100">
+                  <h3
+                    class="text-base lg:text-lg font-medium text-gray-700 flex items-center justify-start gap-2"
+                  >
+                    <i
+                      data-lucide="pin"
+                      class="inline-block text-xs text-blue-500"
+                    ></i>
+                    Most Bookmarked Blogs
+                  </h3>
+                </div>
+
+                <div class="overflow-x-auto max-h-[400px]">
+                  <table class="w-full text-xs lg:text-sm text-left">
+                    <thead class="bg-green-100 sticky top-0">
+                      <tr>
+                        <th
+                          class="border border-slate-400 px-4 py-3 font-medium text-gray-600"
+                        >
+                          #
+                        </th>
+                        <th
+                          class="border border-slate-400 px-4 py-3 font-medium text-gray-600"
+                        >
+                          Title
+                        </th>
+                        <th
+                          class="border border-slate-400 px-4 py-3 font-medium text-gray-600"
+                        >
+                          Bookmarks
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                      <!-- Row -->
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">1</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >How to Crack SSC in First Attempt</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-blue-600"
+                        >
+                          120
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">2</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Top 50 PYQs Strategy for Exams</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-blue-600"
+                        >
+                          95
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">3</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Best Study Plan for SSC Beginners</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-blue-600"
+                        >
+                          140
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">4</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Daily Routine of SSC Toppers</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-blue-600"
+                        >
+                          110
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">5</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >How to Revise PYQs Effectively</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-blue-600"
+                        >
+                          85
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">6</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Mistakes to Avoid in SSC Preparation</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-blue-600"
+                        >
+                          132
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">7</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Best Books for SSC Exams 2026</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-blue-600"
+                        >
+                          170
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">8</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Time Management Tips for Students</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-blue-600"
+                        >
+                          102
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">9</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >How to Stay Consistent in Studies</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-blue-600"
+                        >
+                          88
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">10</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Complete Guide to SSC CGL Preparation</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-blue-600"
+                        >
+                          200
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Liked Blogs Table -->
+              <div class="bg-white border border-gray-200 overflow-hidden">
+                <div class="p-4 border-b border-gray-500 bg-gray-100">
+                  <h3
+                    class="text-base lg:text-lg font-medium text-gray-700 flex items-center justify-start gap-2"
+                  >
+                    <i
+                      data-lucide="thumbs-up"
+                      class="inline-block text-xs text-red-500"
+                    ></i>
+                    Most Liked Blogs
+                  </h3>
+                </div>
+
+                <div class="overflow-x-auto max-h-[400px]">
+                  <table class="w-full text-xs lg:text-sm text-left">
+                    <thead class="bg-green-100 sticky top-0">
+                      <tr>
+                        <th
+                          class="border border-slate-400 px-4 py-3 font-medium text-gray-600"
+                        >
+                          #
+                        </th>
+                        <th
+                          class="border border-slate-400 px-4 py-3 font-medium text-gray-600"
+                        >
+                          Title
+                        </th>
+                        <th
+                          class="border border-slate-400 px-4 py-3 font-medium text-gray-600"
+                        >
+                          Likes
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                      <!-- Row -->
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">1</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Complete Guide to SSC CGL Preparation</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-red-600"
+                        >
+                          200
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">2</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >How to Stay Consistent in Studies</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-red-600"
+                        >
+                          185
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">3</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Time Management Tips for Students</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-red-600"
+                        >
+                          170
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">4</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Best Books for SSC Exams 2026</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-red-600"
+                        >
+                          155
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">5</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Mistakes to Avoid in SSC Preparation</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-red-600"
+                        >
+                          140
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">6</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >How to Revise PYQs Effectively</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-red-600"
+                        >
+                          125
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">7</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Daily Routine of SSC Toppers</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-red-600"
+                        >
+                          110
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">8</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Best Study Plan for SSC Beginners</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-red-600"
+                        >
+                          95
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">9</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >Top 50 PYQs Strategy for Exams</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-red-600"
+                        >
+                          80
+                        </td>
+                      </tr>
+
+                      <tr class="hover:bg-gray-50 transition">
+                        <td class="border border-slate-400 px-4 py-3">10</td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 text-blue-700 hover:underline"
+                        >
+                          <a href="../blog.html" class="block"
+                            >How to Crack SSC in First Attempt</a
+                          >
+                        </td>
+                        <td
+                          class="border border-slate-400 px-4 py-3 font-semibold text-red-600"
+                        >
+                          65
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+          <!-- Blogs Analytics End -->
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white text-center py-3 border-t">
+          <p class="text-sm text-gray-500">
+            © 2026 Solved PYQs. All rights reserved.
+          </p>
+        </footer>
+      </div>
+    </div>
+    <script src="../assets/js/admin/common.js"></script>
+  </body>
+</html>
