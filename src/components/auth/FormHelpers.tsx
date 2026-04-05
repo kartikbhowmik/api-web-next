@@ -2,18 +2,16 @@ import type { ReactNode } from "react";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="block space-y-2">
-      <span className="text-sm font-medium text-slate-700">{label}</span>
+    <label className="relative block">
       {children}
+      <span className="pointer-events-none absolute -top-2 left-3 bg-white px-1 text-xs font-medium text-gray-500">{label}</span>
     </label>
   );
 }
 
 export function inputBaseClass(hasError?: boolean) {
-  return `w-full rounded-lg border bg-white px-4 py-3 text-sm text-slate-900 outline-none transition ${
-    hasError
-      ? "border-red-400 ring-2 ring-red-100"
-      : "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+  return `w-full rounded-lg border px-4 py-3 text-sm text-gray-900 transition outline-none focus:ring-2 focus:ring-blue-500 ${
+    hasError ? "border-red-400" : "border-gray-300"
   }`;
 }
 

@@ -47,6 +47,7 @@ export default function RegisterCreatePasswordPage() {
       footerText="Already have an account?"
       footerLinkText="Login"
       footerHref="/login"
+      reverseImage
     >
       <form className="space-y-4" onSubmit={onSubmit}>
         <Alert message={formError} />

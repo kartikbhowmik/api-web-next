@@ -47,10 +47,10 @@ export default function LoginPage() {
   return (
     <AuthShell
       badge="Login"
-      title="Welcome back"
-      description="Login with your email/username and password."
+      title="Welcome Back 👋"
+      description="Login to continue learning."
       footerText="Need a new account?"
-      footerLinkText="Register"
+      footerLinkText="Create Account"
       footerHref="/register"
     >
       <form className="space-y-4" onSubmit={onSubmit}>

@@ -48,6 +48,7 @@ export default function RegisterOtpVerifyPage() {
       footerText="Need to start over?"
       footerLinkText="Back to register"
       footerHref="/register"
+      reverseImage
     >
       <form className="space-y-4" onSubmit={onSubmit}>
         <Alert message={formError} />

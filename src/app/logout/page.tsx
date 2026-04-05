@@ -37,7 +37,11 @@ export default function LogoutPage() {
   }, [router]);
 
   return (
-    <AuthShell badge="Logout" title="Logging out" description="Please wait while we clear your session.">
+    <AuthShell
+      badge="Logout"
+      title="Logging out"
+      description="Please wait while we clear your session."
+    >
       <Alert message={message} type={hasError ? "error" : "success"} />
     </AuthShell>
   );

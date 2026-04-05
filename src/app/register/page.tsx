@@ -42,11 +42,12 @@ export default function RegisterPage() {
   return (
     <AuthShell
       badge="Register"
-      title="Create your account"
-      description="Enter your details and we will send an OTP to your email."
+      title="Join to Solved PYQs 👋"
+      description="Create your account now!"
       footerText="Already have an account?"
       footerLinkText="Login"
       footerHref="/login"
+      reverseImage
     >
       <form className="space-y-4" onSubmit={onSubmit}>
         <Alert message={formError} />
