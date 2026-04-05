@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "PYQs", // This will display as "PYQs | Solved PYQs" in the browser tab
+  description: "Download and practice Previous Year Questions for competitive exams.",
+};
+
+export default function PyqsPage() {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[70vh]">
+      <h1 className="text-4xl font-bold text-gray-800">
+        PYQs Page
+      </h1>
+      <p className="text-gray-600 mt-4">
+        Browse all Previous Year Questions here.
+      </p>
+    </div>
+  );
+}

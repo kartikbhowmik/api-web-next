@@ -5,8 +5,11 @@ import Footer from "@/components/Footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Solved PYQs",
-  description: "Previous Year Questiions, Blogs, courses for ssc, railway, banking exams",
+  title: {
+    default: "Solved PYQs",
+    template: "%s - Solved PYQs", // This adds the suffix automatically
+  },
+  description: "Previous Year Questions, Blogs, and courses for SSC, Railway, and Banking exams.",
 };
 
 export default function RootLayout({
