@@ -42,6 +42,8 @@ export default function ForgotPasswordPage() {
       badge="Forgot Password"
       title="Reset your password"
       description="Enter your email/username and we'll send you an OTP."
+      imageSrc="/assets/imgs/reset-pass.png"
+      imageAlt="Reset password illustration"
       footerText="Remember your password?"
       footerLinkText="Login"
       footerHref="/login"

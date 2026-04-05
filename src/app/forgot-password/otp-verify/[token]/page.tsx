@@ -46,6 +46,8 @@ export default function ForgotPasswordOtpVerifyPage() {
       badge="Forgot Password"
       title="Verify OTP"
       description="Enter the 6-digit OTP sent to your registered email."
+      imageSrc="/assets/imgs/otp-verify.png"
+      imageAlt="OTP verification illustration"
       footerText="Wrong flow?"
       footerLinkText="Restart reset"
       footerHref="/forgot-password"

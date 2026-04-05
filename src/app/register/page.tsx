@@ -44,6 +44,8 @@ export default function RegisterPage() {
       badge="Register"
       title="Join to Solved PYQs 👋"
       description="Create your account now!"
+      imageSrc="/assets/imgs/register.png"
+      imageAlt="Register illustration"
       footerText="Already have an account?"
       footerLinkText="Login"
       footerHref="/login"

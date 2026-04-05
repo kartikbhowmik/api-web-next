@@ -49,6 +49,8 @@ export default function LoginPage() {
       badge="Login"
       title="Welcome Back 👋"
       description="Login to continue learning."
+      imageSrc="/assets/imgs/login.png"
+      imageAlt="Login illustration"
       footerText="Need a new account?"
       footerLinkText="Create Account"
       footerHref="/register"

@@ -44,6 +44,8 @@ export default function ForgotPasswordCreatePasswordPage() {
       badge="Forgot Password"
       title="Create new password"
       description="Your OTP is verified. Set a new secure password."
+      imageSrc="/assets/imgs/my-password-pana.png"
+      imageAlt="Create password illustration"
       footerText="Back to"
       footerLinkText="Login"
       footerHref="/login"

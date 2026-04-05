@@ -45,6 +45,8 @@ export default function RegisterOtpVerifyPage() {
       badge="Register"
       title="Verify OTP"
       description="Enter the 6-digit OTP sent to your email to continue registration."
+      imageSrc="/assets/imgs/otp-verify.png"
+      imageAlt="OTP verification illustration"
       footerText="Need to start over?"
       footerLinkText="Back to register"
       footerHref="/register"

@@ -44,6 +44,8 @@ export default function RegisterCreatePasswordPage() {
       badge="Register"
       title="Create password"
       description="Set a strong password to activate your account."
+      imageSrc="/assets/imgs/my-password-pana.png"
+      imageAlt="Create password illustration"
       footerText="Already have an account?"
       footerLinkText="Login"
       footerHref="/login"
