@@ -60,8 +60,8 @@ const Footer = () => {
             <h4 className="text-lg font-semibold mb-4 text-white">Important Pages</h4>
             <ul className="space-y-2 text-sm">
               <li><Link href="/pyqs" className={getLinkStyle("/pyqs")}>PYQs</Link></li>
-              <li><Link href="/blogs" className={getLinkStyle("/blogs")}>Blogs</Link></li>
               <li><Link href="/courses" className={getLinkStyle("/courses")}>Courses</Link></li>
+              <li><Link href="/blogs" className={getLinkStyle("/blogs")}>Blogs</Link></li>
               <li><Link href="/login" className={getLinkStyle("/login")}>Login</Link></li>
               <li><Link href="/register" className={getLinkStyle("/register")}>Register</Link></li>
             </ul>

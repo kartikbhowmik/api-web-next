@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
+import { Suspense } from "react"; // 1. Import Suspense
+import LoginForm from "@/components/forms/LoginForm";
 
 export const metadata: Metadata = {
-  title: "Login", // This will display as "PYQs | Solved PYQs" in the browser tab
+  title: "Login",
   description: "Login Page Meta Description Download and practice Previous Year Questions for competitive exams.",
 };
 
-export default function CoursesPage() {
+export default function LoginPage() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[70vh]">
-      <h1 className="text-4xl font-bold text-gray-800">
-        Login Page
-      </h1>
-      <p className="text-gray-600 mt-4">
-        Login Form will be apeared here.
-      </p>
-    </div>
+    <>
+      {/* 2. Wrap LoginForm in Suspense */}
+      <Suspense fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orange-500"></div>
+        </div>
+      }>
+        <LoginForm />
+      </Suspense>
+    </>
   );
 }
