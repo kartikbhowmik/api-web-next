@@ -5,9 +5,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation"; // 1. Import hook
 import { FaGoogle } from "react-icons/fa";
+import { useRouter } from "next/navigation";
 
 const LoginForm = () => {
   const searchParams = useSearchParams();
+  const router = useRouter();
+
   // 2. Check for the 'registered' flag in the URL
   const isRegistered = searchParams.get("registered") === "true";
 
@@ -18,7 +21,12 @@ const LoginForm = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+
     console.log("Login Attempt:", formData);
+
+    // If successful:
+    router.push("/dashboard");
   };
 
   return (
