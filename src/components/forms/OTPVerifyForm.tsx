@@ -103,7 +103,7 @@ const OtpVerificationForm = ({ token }: OtpFormProps) => {
               </button>
 
               <div className="text-sm text-slate-500 mt-4 text-center hidden">
-                Didn't receive code?{" "}
+                Didn&apos;t receive code?{" "}
                 <button type="button" className="font-medium text-indigo-500 hover:text-indigo-600">
                   Resend
                 </button>

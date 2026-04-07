@@ -1,30 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
-
 interface MobileGreetingProps {
   userName: string;
 }
 
 export default function MobileGreeting({ userName }: MobileGreetingProps) {
-  const [greeting, setGreeting] = useState("");
-
-  useEffect(() => {
-    const hour = new Date().getHours();
-    
-    if (hour >= 5 && hour < 12) {
-      setGreeting("Good Morning");
-    } else if (hour >= 12 && hour < 17) {
-      setGreeting("Good Afternoon");
-    } else if (hour >= 17 && hour < 21) {
-      setGreeting("Good Evening");
-    } else {
-      setGreeting("Good Night");
-    }
-  }, []);
-
-  // Prevent flash of empty content during hydration
-  if (!greeting) return null;
+  const hour = new Date().getHours();
+  const greeting =
+    hour >= 5 && hour < 12
+      ? "Good Morning"
+      : hour >= 12 && hour < 17
+        ? "Good Afternoon"
+        : hour >= 17 && hour < 21
+          ? "Good Evening"
+          : "Good Night";
 
   return (
     <div className="md:hidden text-base text-orange-600 mb-6">

@@ -1,6 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
-import { useSidebar } from "@/context/SidebarContext";
+import { useSidebar } from "@/app/context/SidebarContext";
 import { FaArrowRight } from "react-icons/fa";
 
 interface PageHeadProps {
@@ -11,15 +10,15 @@ interface PageHeadProps {
 
 export default function PageHead({ userName, pageName, children }: PageHeadProps) {
   const { toggle } = useSidebar();
-  const [greeting, setGreeting] = useState("");
-
-  useEffect(() => {
-    const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) setGreeting("Good Morning");
-    else if (hour >= 12 && hour < 17) setGreeting("Good Afternoon");
-    else if (hour >= 17 && hour < 21) setGreeting("Good Evening");
-    else setGreeting("Good Night");
-  }, []);
+  const hour = new Date().getHours();
+  const greeting =
+    hour >= 5 && hour < 12
+      ? "Good Morning"
+      : hour >= 12 && hour < 17
+        ? "Good Afternoon"
+        : hour >= 17 && hour < 21
+          ? "Good Evening"
+          : "Good Night";
 
   return (
     <div className="mb-8 flex items-center justify-between">
