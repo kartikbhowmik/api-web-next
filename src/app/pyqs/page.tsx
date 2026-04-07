@@ -1,19 +1,23 @@
+import PYQsPageData from "@/components/pyqs/pyqsPageData";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "PYQs", // This will display as "PYQs | Solved PYQs" in the browser tab
+  title: "PYQs",
   description: "Download and practice Previous Year Questions for competitive exams.",
 };
 
-export default function PyqsPage() {
+interface PageProps {
+  searchParams: Promise<{ category?: string; page?: string }>;
+}
+
+export default async function PyqsPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  
+  // Provide defaults if the URL is just "/pyqs"
+  const category = params.category || "All";
+  const page = parseInt(params.page || "1", 10);
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-[70vh]">
-      <h1 className="text-4xl font-bold text-gray-800">
-        PYQs Page
-      </h1>
-      <p className="text-gray-600 mt-4">
-        Browse all Previous Year Questions here.
-      </p>
-    </div>
+    <PYQsPageData selectedCategory={category} currentPage={page} />
   );
 }
