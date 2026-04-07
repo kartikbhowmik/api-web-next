@@ -33,7 +33,7 @@ export default function ActivitiesWidget() {
         {/* Header */}
         <div className="bg-orange-100 p-4 font-medium text-gray-700 flex items-center justify-between">
           <h3 className="flex items-center gap-2"><FaChartLine /> My Activities</h3>
-          <Link href="/dashboard/my-activity" className="text-sm hover:text-blue-500">View All</Link>
+          <Link href="/dashboard/my-activities" className="text-sm hover:text-blue-500">View All</Link>
         </div>
 
         {/* Table */}

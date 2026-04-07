@@ -5,6 +5,13 @@ import { FaHome } from "react-icons/fa";
 
 // import widgrts components
 import ActivitiesWidget from "@/components/user/ActivitiesWidget";
+import PurchasedSetsWidget from "@/components/user/PurchasedSetsWidget";
+import BookmarkedPYQsWidget from "@/components/user/BookmarkedPYQsWidget";
+import BookmarkedClassesWidget from "@/components/user/BookmarkedClassesWidget";
+import BookmarkedBlogsWidget from "@/components/user/BookmarkedBlogsWidget";
+import YourCommentsWidget from "@/components/user/YourCommentsWidget";
+import YouLikedWidget from "@/components/user/YouLikedWidget";
+import YourMessagesWidget from "@/components/user/YourMessagesWidget";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -21,6 +28,13 @@ export default function UserDashboard() {
       {/* <!-- Widgets Container Start --> */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <ActivitiesWidget />
+        <PurchasedSetsWidget />
+        <BookmarkedPYQsWidget/>
+        <BookmarkedClassesWidget/>
+        <BookmarkedBlogsWidget />
+        <YourCommentsWidget/>
+        <YouLikedWidget/>
+        <YourMessagesWidget/>
       </div>
       {/* <!-- Widgets Container Start --> */}
     </>
