@@ -47,11 +47,11 @@ const Footer = () => {
           <div>
             <h4 className="text-lg font-semibold mb-4 text-white">Important Links</h4>
             <ul className="space-y-2 text-sm">
-              <li><Link href="/about-us" className={getLinkStyle("/about-us")}>About Us</Link></li>
+              <li><Link href="/page/about-us" className={getLinkStyle("/page/about-us")}>About Us</Link></li>
               <li><Link href="/contact-us" className={getLinkStyle("/contact-us")}>Contact Us</Link></li>
-              <li><Link href="/privacy-policy" className={getLinkStyle("/privacy-policy")}>Privacy Policy</Link></li>
-              <li><Link href="/refund-policy" className={getLinkStyle("/refund-policy")}>Refund Policy</Link></li>
-              <li><Link href="/disclaimer" className={getLinkStyle("/disclaimer")}>Disclaimer</Link></li>
+              <li><Link href="/page/privacy-policy" className={getLinkStyle("/page/privacy-policy")}>Privacy Policy</Link></li>
+              <li><Link href="/page/refund-policy" className={getLinkStyle("/page/refund-policy")}>Refund Policy</Link></li>
+              <li><Link href="/page/disclaimer" className={getLinkStyle("/page/disclaimer")}>Disclaimer</Link></li>
             </ul>
           </div>
 
