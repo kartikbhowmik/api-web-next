@@ -41,7 +41,7 @@ const Navbar = () => {
               </Link>
             ))}
             <Link
-              href="/login"
+              href="/user/login"
               className="bg-orange-500 py-1.5 px-4 text-white hover:bg-orange-600 rounded transition-colors"
             >
               Login
@@ -87,7 +87,7 @@ const Navbar = () => {
             </Link>
           ))}
           <Link
-            href="/login"
+            href="/user/login"
             onClick={() => setIsOpen(false)}
             className={`block px-4 py-2 hover:bg-gray-100 border-t border-gray-50 mt-1 ${
                 isActive("/login") ? "font-bold text-orange-500" : "text-gray-700"

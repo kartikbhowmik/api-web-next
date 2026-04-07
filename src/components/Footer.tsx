@@ -62,8 +62,8 @@ const Footer = () => {
               <li><Link href="/pyqs" className={getLinkStyle("/pyqs")}>PYQs</Link></li>
               <li><Link href="/courses" className={getLinkStyle("/courses")}>Courses</Link></li>
               <li><Link href="/blogs" className={getLinkStyle("/blogs")}>Blogs</Link></li>
-              <li><Link href="/login" className={getLinkStyle("/login")}>Login</Link></li>
-              <li><Link href="/register" className={getLinkStyle("/register")}>Register</Link></li>
+              <li><Link href="/user/login" className={getLinkStyle("/user/login")}>Login</Link></li>
+              <li><Link href="/user/register" className={getLinkStyle("/user/register")}>Register</Link></li>
             </ul>
           </div>
 
