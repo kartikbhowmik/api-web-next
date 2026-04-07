@@ -1,19 +1,25 @@
 import type { Metadata } from "next";
+import BlogsPageData from "@/components/blogs/BlogsPageData";
 
 export const metadata: Metadata = {
-  title: "Blogs", // This will display as "PYQs | Solved PYQs" in the browser tab
-  description: "Blogs Page Meta Description Download and practice Previous Year Questions for competitive exams.",
+  title: "Blogs",
+  description: "Read the latest educational blogs, recruitments, and exam tips.",
 };
 
-export default function BlogsPage() {
+export default async function BlogsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cat?: string; page?: string }>;
+}) {
+  const params = await searchParams;
+  
+  // Extract URL params or set defaults
+  const currentCategory = params.cat || "All";
+  const currentPage = parseInt(params.page || "1", 10);
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-[70vh]">
-      <h1 className="text-4xl font-bold text-gray-800">
-        Blogs Page
-      </h1>
-      <p className="text-gray-600 mt-4">
-        Browse all Blogs here.
-      </p>
-    </div>
+    <main className="min-h-screen bg-gray-50">
+      <BlogsPageData category={currentCategory} page={currentPage} />
+    </main>
   );
 }
