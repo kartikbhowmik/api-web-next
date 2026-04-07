@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
-import { 
-  FaBlog
-} from "react-icons/fa";
+import MobileGreeting from "@/components/alerts/MobileGreatingAlert";
+import PageHead from "@/components/user/pageHeadingandMessage";
+import { FaBlog } from "react-icons/fa";
 
 export const metadata: Metadata = {
-  title: "Bookmarked Blogs", // This will display as "PYQs | Solved PYQs" in the browser tab
-  description: "my Activities Page Meta Description Download and practice Previous Year Questions for competitive exams.",
+  title: "Bookmarked Blogs",
+  description: "Dashboard Page Meta Description",
 };
 
 export default function UserDashboardBookmarkedBlogs() {
   return (
     <>
-      <h2 className="text-lg text-gray-700 font-bold text-right flex items-center gap-2">
-        Bookmarked Blogs <FaBlog className="inline-block"/>
-      </h2>
+      <MobileGreeting userName="Kartik Bhowmik" />
+      <PageHead userName="Kartik Bhowmik" pageName="Bookmarked Blogs">
+        <FaBlog />
+      </PageHead>
     </>
   );
 }
