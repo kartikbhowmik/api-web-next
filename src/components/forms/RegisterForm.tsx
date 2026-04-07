@@ -18,7 +18,7 @@ const RegistrationForm = () => {
     console.log("Form Data:", formData);
     const token = "6ectg-e6ehrhh"
 
-    router.push(`/register/otp-verification/${token}`);
+    router.push(`/user/register/otp-verification/${token}`);
   };
 
   return (
@@ -120,7 +120,7 @@ const RegistrationForm = () => {
               <div className="flex justify-center text-sm mt-4">
                 <p className="text-gray-500">
                   Already have an account?{" "}
-                  <Link href="/login" className="text-blue-600 font-semibold hover:underline">
+                  <Link href="/user/login" className="text-blue-600 font-semibold hover:underline">
                     Login
                   </Link>
                 </p>

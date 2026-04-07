@@ -11,9 +11,10 @@ const ForgotPassForm= () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     console.log("Recovery Email:", identifier);
-    
+    const token = 'ed6yeujd-jdjg'
+
     // Redirect to OTP verification page
-    router.push("/forgot-password/otp-verification/token");
+    router.push(`/user/forgot-password/otp-verification/${token}`);
   };
 
   return (

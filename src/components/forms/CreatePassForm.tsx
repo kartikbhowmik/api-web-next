@@ -36,7 +36,7 @@ const CreatePasswordForm = ({ token }: CreatePasswordProps) => {
     console.log("Submitting for Token:", token);
     
     // If successful:
-    router.push("/login?registered=true");
+    router.push("/user/login?registered=true");
   };
 
   return (

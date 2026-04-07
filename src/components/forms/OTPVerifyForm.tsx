@@ -50,7 +50,7 @@ const OtpVerificationForm = ({ token }: OtpFormProps) => {
     const finalOtp = otp.join("");
     // Now using the 'token' passed from the parent page
     console.log("Verifying OTP:", finalOtp, "for Token:", token);
-    router.push(`/register/create-password/${token}`);
+    router.push(`/user/register/create-password/${token}`);
   };
 
   return (

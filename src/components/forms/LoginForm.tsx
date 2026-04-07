@@ -132,10 +132,10 @@ const LoginForm = () => {
               </button>
 
               <div className="flex justify-between text-sm mt-4">
-                <Link href="/register" className="text-blue-600 hover:underline font-medium">
+                <Link href="/user/register" className="text-blue-600 hover:underline font-medium">
                   Create Account
                 </Link>
-                <Link href="/forgot-password" className="text-blue-600 hover:underline font-medium">
+                <Link href="/user/forgot-password" className="text-blue-600 hover:underline font-medium">
                   Forgot Password?
                 </Link>
               </div>
