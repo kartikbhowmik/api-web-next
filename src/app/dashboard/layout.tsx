@@ -1,6 +1,6 @@
 import Sidebar from "@/components/user/sidebar";
 import DashboardMainLayout from "@/components/user/main";
-import { SidebarProvider } from "@/context/SidebarContext";
+import { SidebarProvider } from "@/app/context/SidebarContext";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (

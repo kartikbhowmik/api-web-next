@@ -4,7 +4,7 @@ import { createContext, useContext, useState, ReactNode } from "react";
 const SidebarContext = createContext({
   isOpen: false,
   toggle: () => {},
-  setOpen: (val: boolean) => {},
+  setOpen: (() => undefined) as (val: boolean) => void,
 });
 
 export const SidebarProvider = ({ children }: { children: ReactNode }) => {
