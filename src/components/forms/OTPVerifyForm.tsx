@@ -83,7 +83,9 @@ const OtpVerificationForm = ({ token }: OtpFormProps) => {
                     type="text"
                     maxLength={1}
                     value={digit}
-                    ref={(el) => (inputRefs.current[index] = el)}
+                    ref={(el) => {
+                      inputRefs.current[index] = el;
+                    }}
                     onChange={(e) => handleChange(e.target, index)}
                     onKeyDown={(e) => handleKeyDown(e, index)}
                     onPaste={handlePaste}
