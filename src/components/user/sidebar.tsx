@@ -49,7 +49,8 @@ const Sidebar = () => {
 
     try {
       await axios.post("/api/v1/user/logout");
-      router.push("/user/login?logged_out=true");
+      router.replace("/user/login?logged_out=true");
+      router.refresh();
     } catch (error) {
       const parsedError = extractApiError(error);
       setLogoutError(parsedError.message);
@@ -93,7 +94,7 @@ const Sidebar = () => {
           <button
             onClick={handleLogout}
             disabled={isLoggingOut}
-            className="mt-4 bg-red-500 hover:bg-red-600 disabled:bg-red-300 px-6 py-1.5 text-white rounded-md flex items-center gap-2 transition disabled:cursor-not-allowed"
+            className="cursor-pointer mt-4 bg-red-500 hover:bg-red-600 disabled:bg-red-300 px-6 py-1.5 text-white rounded-md flex items-center gap-2 transition disabled:cursor-not-allowed"
           >
             <FaSignOutAlt /> {isLoggingOut ? "Logging out..." : "Logout"}
           </button>

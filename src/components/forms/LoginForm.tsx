@@ -38,7 +38,8 @@ const LoginForm = () => {
 
     try {
       await axios.post("/api/v1/user/login", formData);
-      router.push("/dashboard");
+      router.replace("/dashboard");
+      router.refresh();
     } catch (error) {
       const parsedError = extractApiError(error);
       setErrorMessage(parsedError.message);
