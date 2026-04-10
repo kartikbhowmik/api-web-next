@@ -1,18 +1,33 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import axios from "axios";
+import { usePathname, useRouter } from "next/navigation";
 import { useSidebar } from "@/app/context/SidebarContext";
-import { 
-  FaArrowLeft, FaSignOutAlt, FaHome, FaChartLine,
-  FaCartArrowDown, FaCreditCard, FaFileAlt, 
-  FaChalkboardTeacher, FaBlog, FaComments, 
-  FaThumbsUp, FaEnvelope, FaCog 
+import { extractApiError } from "@/lib/api-client";
+import {
+  FaArrowLeft,
+  FaSignOutAlt,
+  FaHome,
+  FaChartLine,
+  FaCartArrowDown,
+  FaCreditCard,
+  FaFileAlt,
+  FaChalkboardTeacher,
+  FaBlog,
+  FaComments,
+  FaThumbsUp,
+  FaEnvelope,
+  FaCog,
 } from "react-icons/fa";
 
 const Sidebar = () => {
   const pathname = usePathname();
+  const router = useRouter();
   const { isOpen, setOpen } = useSidebar();
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const menuItems = [
     { name: "Overview", href: "/dashboard", icon: <FaHome /> },
@@ -28,35 +43,72 @@ const Sidebar = () => {
     { name: "Settings", href: "/dashboard/settings", icon: <FaCog /> },
   ];
 
+  const handleLogout = async () => {
+    setLogoutError(null);
+    setIsLoggingOut(true);
+
+    try {
+      await axios.post("/api/v1/user/logout");
+      router.push("/user/login?logged_out=true");
+    } catch (error) {
+      const parsedError = extractApiError(error);
+      setLogoutError(parsedError.message);
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
   return (
     <>
-      <aside className={`${
+      <aside
+        className={`${
           isOpen ? "translate-x-0" : "-translate-x-full"
-        } md:translate-x-0 transition-transform duration-300 fixed md:relative z-50 top-0 left-0 bottom-0 w-80 overflow-y-auto bg-white border-r border-orange-500 py-6`}>
-        
-        <button onClick={() => setOpen(false)} className="md:hidden absolute right-4 top-6 bg-gray-200 p-2 rounded-md">
+        } md:translate-x-0 transition-transform duration-300 fixed md:relative z-50 top-0 left-0 bottom-0 w-80 overflow-y-auto bg-white border-r border-orange-500 py-6`}
+      >
+        <button
+          onClick={() => setOpen(false)}
+          className="md:hidden absolute right-4 top-6 bg-gray-200 p-2 rounded-md"
+        >
           <FaArrowLeft />
         </button>
 
         <div className="flex flex-col items-center px-4">
           <div className="relative w-40 h-40 mb-4">
-            <Image src="/assets/uploads/users/kartik.jpg" alt="User" fill className="rounded-full border-2 border-orange-500 object-cover" />
+            <Image
+              src="/assets/uploads/users/kartik.jpg"
+              alt="User"
+              fill
+              className="rounded-full border-2 border-orange-500 object-cover"
+            />
           </div>
           <div className="text-center">
             <h1 className="text-orange-500 font-bold text-lg">Kartik Bhowmik</h1>
             <p className="text-gray-500 text-sm truncate w-64">kartikbhowmik158@gmail.com</p>
           </div>
-          <button className="mt-4 bg-red-500 hover:bg-red-600 px-6 py-1.5 text-white rounded-md flex items-center gap-2 transition">
-            <FaSignOutAlt /> Logout
+          {logoutError && (
+            <div className="mt-3 w-full rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              {logoutError}
+            </div>
+          )}
+          <button
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            className="mt-4 bg-red-500 hover:bg-red-600 disabled:bg-red-300 px-6 py-1.5 text-white rounded-md flex items-center gap-2 transition disabled:cursor-not-allowed"
+          >
+            <FaSignOutAlt /> {isLoggingOut ? "Logging out..." : "Logout"}
           </button>
         </div>
 
         <nav className="mt-8">
           {menuItems.map((item) => (
-            <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setOpen(false)}
               className={`flex items-center gap-3 p-4 pl-10 font-medium transition-all ${
                 pathname === item.href ? "bg-orange-400 text-white" : "text-orange-400 hover:bg-slate-100"
-              }`}>
+              }`}
+            >
               <span className="text-lg">{item.icon}</span> {item.name}
             </Link>
           ))}

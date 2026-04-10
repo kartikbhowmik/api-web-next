@@ -1,45 +1,66 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation"; // 1. Import hook
-import { FaGoogle } from "react-icons/fa";
-import { useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import axios from "axios";
+import { FaGoogle } from "react-icons/fa";
+import { extractApiError } from "@/lib/api-client";
 
 const LoginForm = () => {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // 2. Check for the 'registered' flag in the URL
   const isRegistered = searchParams.get("registered") === "true";
+  const isPasswordReset = searchParams.get("reset") === "true";
+  const isLoggedOut = searchParams.get("logged_out") === "true";
+  const isAuthRequired = searchParams.get("auth") === "required";
 
   const [formData, setFormData] = useState({
     emailOrUserid: "",
     password: "",
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const isDisabled = useMemo(
+    () => isSubmitting || !formData.emailOrUserid.trim() || !formData.password.trim(),
+    [formData.emailOrUserid, formData.password, isSubmitting]
+  );
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // call login api 
-    axios.post("/api/v1/user/login", formData).then((response) => {
-      console.log(response)
-    }).catch((error) => {
-      console.log(error)
-    })
+    setErrorMessage(null);
+    setFieldErrors({});
+    setIsSubmitting(true);
 
-    // If successful:
-    // router.push("/dashboard");
+    try {
+      await axios.post("/api/v1/user/login", formData);
+      router.push("/dashboard");
+    } catch (error) {
+      const parsedError = extractApiError(error);
+      setErrorMessage(parsedError.message);
+
+      if (parsedError.errors.length) {
+        const nextFieldErrors = parsedError.errors.reduce<Record<string, string>>((acc, item) => {
+          if (item.field) {
+            acc[item.field] = item.message;
+          }
+          return acc;
+        }, {});
+        setFieldErrors(nextFieldErrors);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
       <div className="flex items-center justify-center">
         <div className="w-full max-w-5xl bg-white rounded-2xl shadow-none md:shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 border border-gray-100 md:border-none">
-          
-          {/* Left Image Section */}
           <div className="hidden md:flex items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-600 p-10">
             <div className="relative w-full h-64 lg:h-80">
               <Image
@@ -53,23 +74,38 @@ const LoginForm = () => {
             </div>
           </div>
 
-          {/* Right Form Section */}
           <div className="p-8 sm:p-12">
-            {/* 3. Success Message UI */}
             {isRegistered && (
-              <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-500">
-                <div className="bg-green-500 text-white rounded-full min-w-[20px] h-5 flex items-center justify-center text-[10px] font-bold">
-                  ✓
-                </div>
-                <p className="text-green-700 text-sm font-medium">
-                  Registration completed! Please login to your account.
-                </p>
+              <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm font-medium">
+                Registration completed! Please login to your account.
               </div>
             )}
 
-            <h2 className="text-3xl font-bold text-gray-800 mb-2">
-              Welcome Back 👋
-            </h2>
+            {isPasswordReset && (
+              <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm font-medium">
+                Password updated successfully. Please login with your new password.
+              </div>
+            )}
+
+            {isLoggedOut && (
+              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm font-medium">
+                You have been logged out successfully.
+              </div>
+            )}
+
+            {isAuthRequired && (
+              <div className="mb-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm font-medium">
+                You have to Logged in
+              </div>
+            )}
+
+            {errorMessage && (
+              <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm font-medium">
+                {errorMessage}
+              </div>
+            )}
+
+            <h2 className="text-3xl font-bold text-gray-800 mb-2">Welcome Back 👋</h2>
             <p className="text-gray-500 mb-8">Login to continue learning</p>
 
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -91,6 +127,9 @@ const LoginForm = () => {
                 >
                   Email or User ID
                 </label>
+                {fieldErrors.emailOrUserid && (
+                  <p className="mt-2 text-xs text-red-600">{fieldErrors.emailOrUserid}</p>
+                )}
               </div>
 
               <div className="relative">
@@ -111,13 +150,15 @@ const LoginForm = () => {
                 >
                   Password
                 </label>
+                {fieldErrors.password && <p className="mt-2 text-xs text-red-600">{fieldErrors.password}</p>}
               </div>
 
               <button
                 type="submit"
-                className="cursor-pointer w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all shadow-md hover:shadow-lg active:scale-[0.98]"
+                disabled={isDisabled}
+                className="cursor-pointer w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-lg transition-all shadow-md hover:shadow-lg active:scale-[0.98]"
               >
-                Login
+                {isSubmitting ? "Logging in..." : "Login"}
               </button>
 
               <div className="flex items-center gap-3">
