@@ -1,19 +1,22 @@
 "use client";
 
 import { useState, useRef } from "react";
+import axios from "axios";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { extractApiError } from "@/lib/api-client";
 
-// 1. Define the Prop Type to receive the token
 interface OtpFormProps {
   token: string;
+  flow: "register" | "forgot-password";
 }
 
-const OtpVerificationForm = ({ token }: OtpFormProps) => {
-  // REMOVED: const { token } = use(token); <- Not needed for string props
-  
+const OtpVerificationForm = ({ token, flow }: OtpFormProps) => {
   const router = useRouter();
   const [otp, setOtp] = useState<string[]>(new Array(6).fill(""));
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const handleChange = (element: HTMLInputElement, index: number) => {
@@ -45,19 +48,54 @@ const OtpVerificationForm = ({ token }: OtpFormProps) => {
     inputRefs.current[nextIndex]?.focus();
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
+    setInfoMessage(null);
+
     const finalOtp = otp.join("");
-    // Now using the 'token' passed from the parent page
-    console.log("Verifying OTP:", finalOtp, "for Token:", token);
-    router.push(`/user/register/create-password/${token}`);
+    if (finalOtp.length !== 6) {
+      setErrorMessage("Please enter a valid 6-digit OTP.");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const endpoint =
+        flow === "register" ? "/api/v1/user/register/otp-verify" : "/api/v1/user/forgot-password/otp-verify";
+
+      const response = await axios.post(endpoint, {
+        token,
+        otp: finalOtp,
+      });
+
+      const nextToken = response.data?.data?.token || token;
+      const nextRoute =
+        flow === "register"
+          ? `/user/register/create-password/${nextToken}`
+          : `/user/forgot-password/create-password/${nextToken}`;
+
+      router.push(nextRoute);
+    } catch (error) {
+      const parsedError = extractApiError(error);
+      setErrorMessage(parsedError.message);
+
+      if (axios.isAxiosError(error)) {
+        const attemptsLeft = error.response?.data?.data?.attemptsLeft;
+        if (typeof attemptsLeft === "number") {
+          setInfoMessage(`Attempts remaining: ${attemptsLeft}`);
+        }
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
       <div className="flex items-center justify-center">
         <div className="w-full max-w-5xl bg-white rounded-2xl shadow-none md:shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 border border-gray-100 md:border-none">
-          
           <div className="hidden md:flex flex-row-reverse items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-600 p-10">
             <div className="relative w-full h-64 lg:h-80">
               <Image
@@ -72,8 +110,19 @@ const OtpVerificationForm = ({ token }: OtpFormProps) => {
           </div>
 
           <div className="p-8 sm:p-12">
-            <h2 className="text-3xl font-bold text-gray-800 mb-2">Verify Your Email</h2>
-            <p className="text-gray-500 mb-8">We sent a code for token: <span className="font-mono text-xs">{token}</span></p>
+            <h2 className="text-3xl font-bold text-gray-800 mb-2">Verify Your OTP</h2>
+            <p className="text-gray-500 mb-8">We sent a 6-digit code to your registered email.</p>
+
+            {errorMessage && (
+              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {errorMessage}
+              </div>
+            )}
+            {infoMessage && (
+              <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
+                {infoMessage}
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="flex flex-wrap items-center justify-center md:justify-between gap-2">
@@ -97,17 +146,11 @@ const OtpVerificationForm = ({ token }: OtpFormProps) => {
 
               <button
                 type="submit"
-                className="cursor-pointer w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all shadow-md hover:shadow-lg active:scale-[0.98]"
+                disabled={isSubmitting}
+                className="cursor-pointer w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-lg transition-all shadow-md hover:shadow-lg active:scale-[0.98]"
               >
-                Verify
+                {isSubmitting ? "Verifying..." : "Verify"}
               </button>
-
-              <div className="text-sm text-slate-500 mt-4 text-center hidden">
-                Didn&apos;t receive code?{" "}
-                <button type="button" className="font-medium text-indigo-500 hover:text-indigo-600">
-                  Resend
-                </button>
-              </div>
             </form>
           </div>
         </div>

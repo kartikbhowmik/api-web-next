@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 import { FaGoogle } from "react-icons/fa";
+import { extractApiError } from "@/lib/api-client";
 
 const RegistrationForm = () => {
   const router = useRouter();
@@ -12,29 +14,65 @@ const RegistrationForm = () => {
     fullName: "",
     email: "",
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const isDisabled = useMemo(
+    () => isSubmitting || !formData.fullName.trim() || !formData.email.trim(),
+    [formData.email, formData.fullName, isSubmitting]
+  );
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Form Data:", formData);
-    const token = "6ectg-e6ehrhh"
+    setErrorMessage(null);
+    setFieldErrors({});
+    setIsSubmitting(true);
 
-    router.push(`/user/register/otp-verification/${token}`);
+    try {
+      const response = await axios.post("/api/v1/user/register", {
+        fullname: formData.fullName,
+        email: formData.email,
+      });
+
+      const token = response.data?.data?.token;
+
+      if (!token) {
+        setErrorMessage("Unable to continue registration. Please request OTP again.");
+        return;
+      }
+
+      router.push(`/user/register/otp-verification/${token}`);
+    } catch (error) {
+      const parsedError = extractApiError(error);
+      setErrorMessage(parsedError.message);
+
+      if (parsedError.errors.length) {
+        const nextFieldErrors = parsedError.errors.reduce<Record<string, string>>((acc, item) => {
+          if (item.field) {
+            acc[item.field] = item.message;
+          }
+          return acc;
+        }, {});
+
+        setFieldErrors(nextFieldErrors);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
       <div className="flex items-center justify-center">
         <div className="w-full max-w-5xl bg-white rounded-2xl shadow-none md:shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 border border-gray-100 md:border-none">
-          
-          {/* Left Image Section */}
           <div className="hidden md:flex flex-col items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-600 p-10">
             <div className="relative w-full h-64 lg:h-80">
               <Image
-                src="/assets/imgs/dev/register.png" 
+                src="/assets/imgs/dev/register.png"
                 alt="Registration Illustration"
                 fill
                 className="object-contain drop-shadow-2xl"
-                // FIXED: Added proper sizes attribute
                 sizes="(max-width: 768px) 100vw, 50vw"
                 priority
               />
@@ -44,15 +82,17 @@ const RegistrationForm = () => {
             </p>
           </div>
 
-          {/* Right Form Section */}
           <div className="p-8 sm:p-12">
-            <h2 className="text-3xl font-bold text-gray-800 mb-2">
-              Join Solved PYQs 👋
-            </h2>
+            <h2 className="text-3xl font-bold text-gray-800 mb-2">Join Solved PYQs 👋</h2>
             <p className="text-gray-500 mb-8">Create your account now!</p>
 
+            {errorMessage && (
+              <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {errorMessage}
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Full Name */}
               <div className="relative">
                 <input
                   type="text"
@@ -72,9 +112,9 @@ const RegistrationForm = () => {
                 >
                   Full Name
                 </label>
+                {fieldErrors.fullname && <p className="mt-2 text-xs text-red-600">{fieldErrors.fullname}</p>}
               </div>
 
-              {/* Email ID */}
               <div className="relative">
                 <input
                   type="email"
@@ -94,13 +134,15 @@ const RegistrationForm = () => {
                 >
                   Email ID
                 </label>
+                {fieldErrors.email && <p className="mt-2 text-xs text-red-600">{fieldErrors.email}</p>}
               </div>
 
               <button
                 type="submit"
-                className="cursor-pointer w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all shadow-md hover:shadow-lg active:scale-[0.98]"
+                disabled={isDisabled}
+                className="cursor-pointer w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-lg transition-all shadow-md hover:shadow-lg active:scale-[0.98]"
               >
-                GET OTP
+                {isSubmitting ? "Sending OTP..." : "GET OTP"}
               </button>
 
               <div className="flex items-center gap-3">
