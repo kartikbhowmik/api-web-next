@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation"; // 1. Import hook
 import { FaGoogle } from "react-icons/fa";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 
 const LoginForm = () => {
   const searchParams = useSearchParams();
@@ -15,18 +16,22 @@ const LoginForm = () => {
   const isRegistered = searchParams.get("registered") === "true";
 
   const [formData, setFormData] = useState({
-    identifier: "",
+    emailOrUserid: "",
     password: "",
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
-
-    console.log("Login Attempt:", formData);
+    
+    // call login api 
+    axios.post("/api/v1/user/login", formData).then((response) => {
+      console.log(response)
+    }).catch((error) => {
+      console.log(error)
+    })
 
     // If successful:
-    router.push("/dashboard");
+    // router.push("/dashboard");
   };
 
   return (
@@ -71,15 +76,14 @@ const LoginForm = () => {
               <div className="relative">
                 <input
                   type="text"
-                  id="identifier"
+                  id="emailOrUserid"
                   placeholder=" "
-                  value={formData.identifier}
-                  onChange={(e) => setFormData({ ...formData, identifier: e.target.value })}
+                  value={formData.emailOrUserid}
+                  onChange={(e) => setFormData({ ...formData, emailOrUserid: e.target.value })}
                   className="peer w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-                  required
                 />
                 <label
-                  htmlFor="identifier"
+                  htmlFor="emailOrUserid"
                   suppressHydrationWarning
                   className="absolute left-4 top-3 text-gray-400 transition-all pointer-events-none bg-white px-1
                   peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600
@@ -97,7 +101,6 @@ const LoginForm = () => {
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   className="peer w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-                  required
                 />
                 <label
                   htmlFor="password"
