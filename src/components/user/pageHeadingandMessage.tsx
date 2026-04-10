@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useSidebar } from "@/app/context/SidebarContext";
 import { FaArrowRight } from "react-icons/fa";
 
@@ -10,6 +11,9 @@ interface PageHeadProps {
 
 export default function PageHead({ userName, pageName, children }: PageHeadProps) {
   const { toggle } = useSidebar();
+  const searchParams = useSearchParams();
+  const isAlreadyLoggedIn = searchParams.get("already_logged_in") === "true";
+
   const hour = new Date().getHours();
   const greeting =
     hour >= 5 && hour < 12
@@ -27,7 +31,17 @@ export default function PageHead({ userName, pageName, children }: PageHeadProps
       </button>
 
       <div className="hidden md:block text-base text-orange-600">
-        <p>{greeting || "Hello"}, <b>{userName}</b>. Welcome to Solved PYQs.</p>
+        <p>
+          {isAlreadyLoggedIn ? (
+            <>
+              You already logged in, <b>{userName}</b>.
+            </>
+          ) : (
+            <>
+              {greeting || "Hello"}, <b>{userName}</b>. Welcome to Solved PYQs.
+            </>
+          )}
+        </p>
       </div>
 
       <h2 className="text-lg text-gray-700 font-bold flex items-center gap-2">

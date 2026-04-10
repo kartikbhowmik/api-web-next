@@ -15,6 +15,7 @@ const LoginForm = () => {
   const isRegistered = searchParams.get("registered") === "true";
   const isPasswordReset = searchParams.get("reset") === "true";
   const isLoggedOut = searchParams.get("logged_out") === "true";
+  const isAuthRequired = searchParams.get("auth") === "required";
 
   const [formData, setFormData] = useState({
     emailOrUserid: "",
@@ -89,6 +90,12 @@ const LoginForm = () => {
             {isLoggedOut && (
               <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm font-medium">
                 You have been logged out successfully.
+              </div>
+            )}
+
+            {isAuthRequired && (
+              <div className="mb-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm font-medium">
+                You have to Logged in
               </div>
             )}
 
