@@ -7,16 +7,38 @@ export async function GET() {
         getEnv();
         const redis = await getRedisClient();
 
-        const cachedValue = await redis.get("home:all");
+        const [allRaw, pyqsRaw, blogsRaw, coursesRaw] = await Promise.all([
+            redis.get("home:all"),
+            redis.get("home:pyqs"),
+            redis.get("home:blogs"),
+            redis.get("home:courses"),
+        ]);
 
-        if(!cachedValue){}
+        const parseJSON = (value: string | null) => {
+            if (!value) return null;
+            try {
+                return JSON.parse(value);
+            } catch {
+                return null;
+            }
+        };
 
+        const allData = parseJSON(allRaw);
+        const pyqs = parseJSON(pyqsRaw);
+        const blogs = parseJSON(blogsRaw);
+        const courses = parseJSON(coursesRaw);
 
-        const parsedCacheValue = JSON.parse(cachedValue);
+        const parsedCacheValue = {
+            ...(allData && typeof allData === "object" ? allData : {}),
+            ...(Array.isArray(pyqs) ? { pyqs } : {}),
+            ...(Array.isArray(blogs) ? { blogs } : {}),
+            ...(Array.isArray(courses) ? { courses } : {}),
+        };
+
         return NextResponse.json(
             {
                 success: true,
-                message: "Home data facthed",
+                message: "Home data fetched",
                 data: parsedCacheValue
             }, { status: 200 }
         )

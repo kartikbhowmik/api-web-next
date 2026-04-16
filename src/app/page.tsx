@@ -133,7 +133,71 @@ function normalizeHomeData(raw: unknown): HomePageData {
     return fallbackData;
   }
 
-  const payload = raw as Partial<HomePageData>;
+  const payload = raw as Partial<HomePageData> & {
+    pyqs?: Array<{
+      id: number | string;
+      icon: string;
+      name?: string;
+      title?: string;
+      description: string;
+      slug: string;
+    }>;
+    blogs?: Array<{
+      id: number | string;
+      date: string;
+      category: string;
+      title: string;
+      excerpt: string;
+      slug: string;
+    }>;
+    courses?: Array<{
+      id: number | string;
+      title: string;
+      category: string;
+      categorySlug?: string;
+      cat_slug?: string;
+      thumbnail: string;
+      classesCount: number;
+      description: string;
+      slug: string;
+    }>;
+  };
+
+  const pyqSetsFromApi =
+    Array.isArray(payload.pyqSets) && payload.pyqSets.length > 0
+      ? payload.pyqSets
+      : Array.isArray(payload.pyqs) && payload.pyqs.length > 0
+      ? payload.pyqs.map((item) => ({
+          id: item.id,
+          icon: item.icon,
+          title: item.title ?? item.name ?? "",
+          description: item.description,
+          slug: item.slug,
+        }))
+      : null;
+
+  const blogsFromApi =
+    Array.isArray(payload.latestBlogs) && payload.latestBlogs.length > 0
+      ? payload.latestBlogs
+      : Array.isArray(payload.blogs) && payload.blogs.length > 0
+      ? payload.blogs
+      : null;
+
+  const coursesFromApi =
+    Array.isArray(payload.popularCourses) && payload.popularCourses.length > 0
+      ? payload.popularCourses
+      : Array.isArray(payload.courses) && payload.courses.length > 0
+      ? payload.courses.map((item) => ({
+          id: item.id,
+          title: item.title,
+          category: item.category,
+          categorySlug: item.categorySlug ?? item.cat_slug ?? "",
+          thumbnail: item.thumbnail,
+          classesCount: item.classesCount,
+          description: item.description,
+          slug: item.slug,
+        }))
+      : null;
 
   return {
     hero: { ...fallbackData.hero, ...(payload.hero ?? {}) },
@@ -141,18 +205,9 @@ function normalizeHomeData(raw: unknown): HomePageData {
       Array.isArray(payload.whyChooseUs) && payload.whyChooseUs.length > 0
         ? payload.whyChooseUs
         : fallbackData.whyChooseUs,
-    pyqSets:
-      Array.isArray(payload.pyqSets) && payload.pyqSets.length > 0
-        ? payload.pyqSets
-        : fallbackData.pyqSets,
-    latestBlogs:
-      Array.isArray(payload.latestBlogs) && payload.latestBlogs.length > 0
-        ? payload.latestBlogs
-        : fallbackData.latestBlogs,
-    popularCourses:
-      Array.isArray(payload.popularCourses) && payload.popularCourses.length > 0
-        ? payload.popularCourses
-        : fallbackData.popularCourses,
+    pyqSets: pyqSetsFromApi ?? fallbackData.pyqSets,
+    latestBlogs: blogsFromApi ?? fallbackData.latestBlogs,
+    popularCourses: coursesFromApi ?? fallbackData.popularCourses,
   };
 }
 
