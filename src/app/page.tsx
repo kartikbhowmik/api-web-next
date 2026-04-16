@@ -1,35 +1,47 @@
-import Hero from "@/components/home/Hero";
-import WhyChooseUs from "@/components/home/WhyChooseUs";
-import ExplorePYQSets from "@/components/home/PYQCards";
-import LatestBlogs from "@/components/home/LatestBlogs";
-import BookmarkedCourses from "@/components/home/BookmarkedCourses";
-import axios from "axios";
-import { getEnv } from "@/lib/env";
+import BookmarkedCourses from '@/components/home/BookmarkedCourses';
+import Hero from '@/components/home/Hero';
+import LatestBlogs from '@/components/home/LatestBlogs';
+import ExplorePYQSets from '@/components/home/PYQCards';
+import WhyChooseUs from '@/components/home/WhyChooseUs';
+import { getEnv } from '@/lib/env';
+import type { HomePayload } from '@/lib/home-types';
 
-export default async function Home() {
+async function getHomePageData(): Promise<HomePayload> {
   const { BASE_URL } = getEnv();
-  const response = await axios.get(`${BASE_URL}/api/v1/home`);
-  // console.log(response.data);
-  const responseData = response.data;
-  if(!responseData.success){
-    // unable to get success from api
+  const response = await fetch(`${BASE_URL}/api/v1/home`, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+    },
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch home API. Status: ${response.status}`);
   }
 
-  const pyqsData = responseData.data.pyqs;
-  const blogsData = responseData.data.blogs;
-  const coursesData = responseData.data.courses;
+  const responseData = (await response.json()) as {
+    success?: boolean;
+    data?: HomePayload;
+  };
 
-  // console.log(pyqsData)
-  // console.log(blogsData)
-  // console.log(coursesData)
+  if (!responseData.success || !responseData.data) {
+    throw new Error('Home API returned an invalid response payload.');
+  }
+
+  return responseData.data;
+}
+
+export default async function Home() {
+  const homeData = await getHomePageData();
 
   return (
     <>
       <Hero />
       <WhyChooseUs />
-      <ExplorePYQSets data={pyqsData}/>
-      <LatestBlogs data={blogsData} />
-      <BookmarkedCourses data={coursesData} />
+      <ExplorePYQSets data={homeData.pyqs} />
+      <LatestBlogs data={homeData.blogs} />
+      <BookmarkedCourses data={homeData.courses} />
     </>
   );
 }

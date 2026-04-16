@@ -1,15 +1,21 @@
-import Link from "next/link";
-import Image from "next/image";
+import type { HomeCourse } from '@/lib/home-types';
+import Image from 'next/image';
+import Link from 'next/link';
 
-const BookmarkedCourses = ({data}) => {
+type BookmarkedCoursesProps = {
+  data: HomeCourse[];
+};
+
+const BookmarkedCourses = ({ data }: BookmarkedCoursesProps) => {
   const courses = data;
+
   return (
     <section className="py-16 bg-gray-50">
       <div className="max-w-7xl mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-gray-800">Popular Courses</h2>
           <p className="mt-3 text-gray-600">
-            Learn with structured courses designed for SSC & competitive exams
+            Learn with structured courses designed for SSC &amp; competitive exams
           </p>
         </div>
 
@@ -31,7 +37,6 @@ const BookmarkedCourses = ({data}) => {
 
               <div className="p-5">
                 <div className="flex items-center justify-between mb-3">
-                  {/* Category as a Link */}
                   <Link
                     href={`/courses/category/${course.categorySlug}`}
                     className="inline-flex items-center gap-1 text-sm font-medium text-orange-600 bg-orange-100 px-3 py-1 rounded-full hover:bg-orange-200 transition-colors"
@@ -45,9 +50,7 @@ const BookmarkedCourses = ({data}) => {
                   {course.title}
                 </h3>
 
-                <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-                  {course.description}
-                </p>
+                <p className="text-gray-600 text-sm mb-4 line-clamp-2">{course.description}</p>
 
                 <Link
                   href={`/courses/${course.slug}`}
