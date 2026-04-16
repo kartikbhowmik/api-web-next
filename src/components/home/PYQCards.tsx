@@ -1,6 +1,11 @@
-import Link from "next/link";
+import type { HomePyq } from '@/lib/home-types';
+import Link from 'next/link';
 
-const ExplorePYQSets = ({data}) => {
+type ExplorePYQSetsProps = {
+  data: HomePyq[];
+};
+
+const ExplorePYQSets = ({ data }: ExplorePYQSetsProps) => {
   const pyqSets = data;
 
   return (
@@ -30,9 +35,7 @@ const ExplorePYQSets = ({data}) => {
               <h3 className="text-xl font-semibold text-gray-800 mb-3">
                 {set.name}
               </h3>
-              <p className="text-gray-600 mb-6 min-h-[3rem]">
-                {set.description}
-              </p>
+              <p className="text-gray-600 mb-6 min-h-[3rem]">{set.description}</p>
               <Link
                 href={`/pyq-set/${set.slug}`}
                 className="inline-block px-6 py-2 rounded-lg bg-orange-500 text-white font-medium hover:bg-orange-600 transition-colors shadow-sm hover:shadow-orange-200"

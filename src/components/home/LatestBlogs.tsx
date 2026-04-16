@@ -1,9 +1,13 @@
-import Link from "next/link";
-import { HiOutlineClock, HiTag, HiChevronRight } from "react-icons/hi"; // Using react-icons for cleaner code
+import type { HomeBlog } from '@/lib/home-types';
+import Link from 'next/link';
+import { HiChevronRight, HiOutlineClock, HiTag } from 'react-icons/hi';
 
-const LatestBlogs = ({data}) => {
+type LatestBlogsProps = {
+  data: HomeBlog[];
+};
+
+const LatestBlogs = ({ data }: LatestBlogsProps) => {
   const blogs = data;
-  // console.log(blogs)
 
   return (
     <section className="py-16 bg-gray-50">
