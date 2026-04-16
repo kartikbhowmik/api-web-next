@@ -1,40 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 
-const BookmarkedCourses = () => {
-  const courses = [
-    {
-      id: 1,
-      title: "SSC GD Complete Course",
-      category: "SSC GD",
-      categorySlug: "ssc-gd", // Added for linking
-      thumbnail: "/assets/uploads/courses/course1.jpg",
-      classesCount: 45,
-      description: "Complete syllabus coverage with PYQs, practice sets, and expert explanations.",
-      slug: "ssc-gd-complete-course",
-    },
-    {
-      id: 2,
-      title: "SSC MTS Target Batch",
-      category: "SSC MTS",
-      categorySlug: "ssc-mts",
-      thumbnail: "/assets/uploads/courses/course2.jpg",
-      classesCount: 38,
-      description: "Strategic preparation focused on previous year patterns for maximum marks.",
-      slug: "ssc-mts-target-batch",
-    },
-    {
-      id: 3,
-      title: "SSC CHSL Success Pack",
-      category: "SSC CHSL",
-      categorySlug: "ssc-chsl",
-      thumbnail: "/assets/uploads/courses/course3.jpg",
-      classesCount: 52,
-      description: "In-depth video solutions and topic-wise mastery for Tier 1 and Tier 2.",
-      slug: "ssc-chsl-success-pack",
-    },
-  ];
-
+const BookmarkedCourses = ({data}) => {
+  const courses = data;
   return (
     <section className="py-16 bg-gray-50">
       <div className="max-w-7xl mx-auto px-4">

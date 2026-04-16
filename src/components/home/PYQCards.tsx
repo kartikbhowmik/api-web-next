@@ -1,30 +1,7 @@
 import Link from "next/link";
 
-const ExplorePYQSets = () => {
-  // Dummy data - replace this with your API response later
-  const pyqSets = [
-    {
-      id: 1,
-      title: "SSC GD",
-      icon: "📘",
-      description: "Practice SSC GD previous year questions with exam-wise and topic-wise solutions.",
-      slug: "ssc-gd",
-    },
-    {
-      id: 2,
-      title: "SSC MTS",
-      icon: "📝",
-      description: "Improve your speed and accuracy with solved SSC MTS PYQs from all years.",
-      slug: "ssc-mts",
-    },
-    {
-      id: 3,
-      title: "SSC CHSL",
-      icon: "🎓",
-      description: "Master SSC CHSL with topic-wise and exam-wise PYQs along with video explanations.",
-      slug: "ssc-chsl",
-    },
-  ];
+const ExplorePYQSets = ({data}) => {
+  const pyqSets = data;
 
   return (
     <section className="py-16 bg-gray-50">
@@ -51,7 +28,7 @@ const ExplorePYQSets = () => {
                 {set.icon}
               </div>
               <h3 className="text-xl font-semibold text-gray-800 mb-3">
-                {set.title}
+                {set.name}
               </h3>
               <p className="text-gray-600 mb-6 min-h-[3rem]">
                 {set.description}

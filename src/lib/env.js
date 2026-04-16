@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const envSchema = z.object({
+  BASE_URL: z.string().min(10, "BASE_URL is required"),
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
   REDIS_URL: z.string().min(1, "REDIS_URL is required"),
   SMTP_HOST: z.string().min(1, "SMTP_HOST is required"),
