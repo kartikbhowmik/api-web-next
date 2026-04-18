@@ -5,6 +5,7 @@ import { getEnv } from '@/lib/env';
 import { getRedisClient } from '@/lib/redis';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 const routeParamsSchema = z.object({
   catname: z.string().min(1).regex(/^[a-z0-9-]+$/),
