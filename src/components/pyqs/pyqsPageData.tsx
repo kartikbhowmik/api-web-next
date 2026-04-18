@@ -29,13 +29,18 @@ type PYQsPageDataProps = {
   errorMessage?: string | null;
 };
 
-function getQueryString(category: string, page: number) {
-  const query = new URLSearchParams({
-    category,
-    page: page.toString(),
-  });
+function getPyqsPath(category: string, page: number) {
+  const safePage = Math.max(1, page);
 
-  return `/pyqs?${query.toString()}`;
+  if (category === 'all' && safePage === 1) {
+    return '/pyqs';
+  }
+
+  if (safePage === 1) {
+    return `/pyqs/${category}`;
+  }
+
+  return `/pyqs/${category}/${safePage}`;
 }
 
 export default function PYQsPageData({
@@ -62,7 +67,7 @@ export default function PYQsPageData({
         {categories.map((category) => (
           <Link
             key={category.slug}
-            href={getQueryString(category.slug, 1)}
+            href={getPyqsPath(category.slug, 1)}
             className={`px-5 py-2 rounded-lg text-sm font-medium transition duration-300 ${
               selectedCategory === category.slug
                 ? 'bg-orange-500 text-white shadow-md'
@@ -98,7 +103,7 @@ export default function PYQsPageData({
       {totalPages > 1 && (
         <div className="mt-12 flex flex-wrap items-center justify-center md:justify-end gap-2">
           <Link
-            href={getQueryString(selectedCategory, Math.max(1, safeCurrentPage - 1))}
+            href={getPyqsPath(selectedCategory, Math.max(1, safeCurrentPage - 1))}
             className={`bg-orange-200 hover:bg-orange-400 transition w-14 h-8 rounded text-orange-600 hover:text-white flex items-center justify-center ${
               safeCurrentPage === 1 ? 'pointer-events-none opacity-50' : ''
             }`}
@@ -111,7 +116,7 @@ export default function PYQsPageData({
           {pageNumbers.map((num) => (
             <Link
               key={num}
-              href={getQueryString(selectedCategory, num)}
+              href={getPyqsPath(selectedCategory, num)}
               className={`w-8 h-8 rounded font-bold transition flex items-center justify-center ${
                 safeCurrentPage === num
                   ? 'bg-orange-400 text-white'
@@ -124,7 +129,7 @@ export default function PYQsPageData({
           ))}
 
           <Link
-            href={getQueryString(selectedCategory, Math.min(totalPages, safeCurrentPage + 1))}
+            href={getPyqsPath(selectedCategory, Math.min(totalPages, safeCurrentPage + 1))}
             className={`bg-orange-200 hover:bg-orange-400 transition w-14 h-8 rounded text-orange-600 hover:text-white flex items-center justify-center ${
               safeCurrentPage === totalPages ? 'pointer-events-none opacity-50' : ''
             }`}
