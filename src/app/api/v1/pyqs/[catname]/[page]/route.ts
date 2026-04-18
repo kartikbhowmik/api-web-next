@@ -1,63 +1,111 @@
+import { z } from 'zod';
+import { NextResponse } from 'next/server';
+
 import { getEnv } from '@/lib/env';
 import { getRedisClient } from '@/lib/redis';
-import { NextResponse } from 'next/server';
-// import { connectToDatabase } from '@/lib/mongodb'; // Hypothetical DB helper
 
-export async function GET(request: Request, { params }: { params: Promise<{ catname: string; page: string }> }) {
+export const dynamic = 'force-dynamic';
+
+const routeParamsSchema = z.object({
+  catname: z.string().min(1).regex(/^[a-z0-9-]+$/),
+  page: z.coerce.number().int().positive(),
+});
+
+const categorySchema = z.object({
+  name: z.string().min(1),
+  slug: z.string().min(1).regex(/^[a-z0-9-]+$/),
+});
+
+const pyqSetSchema = z.object({
+  id: z.union([z.number(), z.string()]),
+  icon: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string().min(1),
+  slug: z.string().min(1),
+});
+
+const pyqListSchema = z.object({
+  pyqSets: z.array(pyqSetSchema),
+  pagination: z.object({
+    totalCount: z.number().int().nonnegative(),
+    totalPage: z.number().int().positive(),
+    currentPage: z.number().int().positive(),
+  }),
+});
+
+export async function GET(_request: Request, { params }: { params: Promise<{ catname: string; page: string }> }) {
   try {
     getEnv();
-    const { catname, page } = await params;
-    const pageNum = parseInt(page) || 1;
-    const limit = 6;
-    const skip = (pageNum - 1) * limit;
-
-    const cacheKey = `pyqs:category:${catname}:page:${pageNum}`;
     const redis = await getRedisClient();
-    
-    // 1. Try to get from Redis
-    const cachedValue = await redis.get(cacheKey);
 
-    if (cachedValue) {
-      return NextResponse.json({
-        success: true,
-        message: "PYQ sets fetched from cache",
-        data: JSON.parse(cachedValue)
-      });
+    const parsedParams = routeParamsSchema.safeParse(await params);
+    if (!parsedParams.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Invalid category or page parameter',
+        },
+        { status: 400 }
+      );
     }
 
-    // 2. Cache Miss: Fallback to MongoDB
-    // const db = await connectToDatabase();
-    // const query = catname === 'all' ? {} : { category: catname };
-    
-    // const [pyqSets, totalCount] = await Promise.all([
-    //   db.collection('pyq_sets').find(query).skip(skip).limit(limit).toArray(),
-    //   db.collection('pyq_sets').countDocuments(query)
-    // ]);
+    const { catname, page } = parsedParams.data;
 
-    // Dummy data for structure example
-    const mockData = {
-      pyqSets: [], // Replace with real DB data
-      pagination: {
-        totalCount: 12, // Replace with totalCount
-        totalPage: Math.ceil(12 / limit),
-        currentPage: pageNum
-      }
-    };
+    const categoriesValue = await redis.get('pyqs:categories');
+    if (!categoriesValue) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'PYQs categories are currently unavailable',
+        },
+        { status: 503 }
+      );
+    }
 
-    // 3. Save to Redis with an Expiry (TTL) - e.g., 3600 seconds (1 hour)
-    // This is crucial so the cache doesn't stay stale forever
-    await redis.set(cacheKey, JSON.stringify(mockData), 'EX', 3600);
+    const categories = z.array(categorySchema).parse(JSON.parse(categoriesValue));
+    const allowedCategories = new Set(categories.map((category) => category.slug));
 
-    return NextResponse.json({
-      success: true,
-      message: "PYQ sets fetched from DB and cached",
-      data: mockData
-    });
+    if (!allowedCategories.has(catname)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Invalid category',
+        },
+        { status: 400 }
+      );
+    }
 
-  } catch (error) {
-    console.error(error);
+    const cacheKey = `pyqs:category:${catname}:page:${page}`;
+    const cachedValue = await redis.get(cacheKey);
+
+    if (!cachedValue) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'PYQ sets not found for this category and page',
+        },
+        { status: 404 }
+      );
+    }
+
+    const parsedValue = pyqListSchema.parse(JSON.parse(cachedValue));
+
     return NextResponse.json(
-      { success: false, message: 'Internal server error' },
+      {
+        success: true,
+        message: 'PYQ sets fetched successfully',
+        data: parsedValue,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error('GET /api/v1/pyqs/[catname]/[page] failed', error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Unable to fetch PYQ sets at the moment',
+      },
       { status: 500 }
     );
   }
