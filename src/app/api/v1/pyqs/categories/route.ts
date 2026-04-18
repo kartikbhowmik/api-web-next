@@ -5,6 +5,7 @@ import { getEnv } from '@/lib/env';
 import { getRedisClient } from '@/lib/redis';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 const categorySchema = z.object({
   name: z.string().min(1),
