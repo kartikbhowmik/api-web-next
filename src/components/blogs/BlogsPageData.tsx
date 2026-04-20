@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import SmartNavLink from '@/components/loading/SmartNavLink';
 import { FaArrowLeft, FaArrowRight, FaRegClock, FaTag } from 'react-icons/fa6';
 
 type Category = {
@@ -68,7 +68,7 @@ export default function BlogsPageData({
 
       <div className="flex flex-wrap gap-3 justify-center md:justify-start mb-8">
         {categories.map((category) => (
-          <Link
+          <SmartNavLink
             key={category.slug}
             href={getBlogsPath(category.slug, 1)}
             className={`px-5 py-2 rounded-lg text-sm font-medium transition duration-300 ${
@@ -78,7 +78,7 @@ export default function BlogsPageData({
             }`}
           >
             {category.name}
-          </Link>
+          </SmartNavLink>
         ))}
       </div>
 
@@ -94,21 +94,21 @@ export default function BlogsPageData({
                 </div>
 
                 {blog.cat_slug && blog.category && (
-                  <Link
+                  <SmartNavLink
                     href={getBlogsPath(blog.cat_slug, 1)}
                     className="flex items-center text-[10px] uppercase font-bold bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-500 hover:text-white transition duration-200"
                   >
                     <FaTag className="mr-1 text-[8px]" /> {blog.category}
-                  </Link>
+                  </SmartNavLink>
                 )}
               </div>
 
               <h3 className="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">{blog.title}</h3>
               <p className="text-gray-600 text-sm mb-4 line-clamp-3">{blog.excerpt ?? blog.description ?? 'No summary available.'}</p>
 
-              <Link href={`/blog/${blog.slug}`} className="mt-auto inline-flex items-center text-orange-500 font-medium hover:text-orange-600 group">
+              <SmartNavLink href={`/blog/${blog.slug}`} className="mt-auto inline-flex items-center text-orange-500 font-medium hover:text-orange-600 group">
                 Read More <FaArrowRight className="ml-1 text-xs transition-transform group-hover:translate-x-1" />
-              </Link>
+              </SmartNavLink>
             </div>
           ))
         ) : (
@@ -118,7 +118,7 @@ export default function BlogsPageData({
 
       {totalPages > 1 && (
         <div className="mt-12 flex flex-wrap items-center justify-center md:justify-end gap-2">
-          <Link
+          <SmartNavLink
             href={getBlogsPath(selectedCategory, Math.max(1, safeCurrentPage - 1))}
             className={`bg-orange-200 hover:bg-orange-400 transition w-14 h-8 rounded text-orange-600 hover:text-white flex items-center justify-center ${
               safeCurrentPage === 1 ? 'pointer-events-none opacity-50' : ''
@@ -127,10 +127,10 @@ export default function BlogsPageData({
             tabIndex={safeCurrentPage === 1 ? -1 : undefined}
           >
             <FaArrowLeft />
-          </Link>
+          </SmartNavLink>
 
           {pageNumbers.map((num) => (
-            <Link
+            <SmartNavLink
               key={num}
               href={getBlogsPath(selectedCategory, num)}
               className={`w-8 h-8 rounded font-bold transition flex items-center justify-center ${
@@ -141,10 +141,10 @@ export default function BlogsPageData({
               aria-current={safeCurrentPage === num ? 'page' : undefined}
             >
               {num}
-            </Link>
+            </SmartNavLink>
           ))}
 
-          <Link
+          <SmartNavLink
             href={getBlogsPath(selectedCategory, Math.min(totalPages, safeCurrentPage + 1))}
             className={`bg-orange-200 hover:bg-orange-400 transition w-14 h-8 rounded text-orange-600 hover:text-white flex items-center justify-center ${
               safeCurrentPage === totalPages ? 'pointer-events-none opacity-50' : ''
@@ -153,7 +153,7 @@ export default function BlogsPageData({
             tabIndex={safeCurrentPage === totalPages ? -1 : undefined}
           >
             <FaArrowRight />
-          </Link>
+          </SmartNavLink>
         </div>
       )}
     </div>

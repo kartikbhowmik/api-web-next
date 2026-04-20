@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Navbar from "@/components/Navber";
 import Footer from "@/components/Footer";
+import { RouteLoadingProvider } from "@/components/loading/RouteLoadingProvider";
 
 import "./globals.css";
 
@@ -24,9 +25,11 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body>
-        <Navbar isLoggedIn={isLoggedIn} />
-        {children}
-        <Footer />
+        <RouteLoadingProvider>
+          <Navbar isLoggedIn={isLoggedIn} />
+          {children}
+          <Footer />
+        </RouteLoadingProvider>
       </body>
     </html>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import SmartNavLink from "@/components/loading/SmartNavLink";
 import { usePathname } from "next/navigation";
 
 interface NavbarProps {
@@ -28,26 +28,26 @@ const Navbar = ({ isLoggedIn }: NavbarProps) => {
     <nav className="bg-orange-50 shadow-sm sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex justify-between items-center h-16">
-          <Link href="/" className="text-xl font-bold cursor-pointer">
+          <SmartNavLink href="/" className="text-xl font-bold cursor-pointer">
             <span className="text-orange-500">Solved</span> PYQs
-          </Link>
+          </SmartNavLink>
 
           <div className="hidden md:flex md:items-center space-x-6 font-medium">
             {navLinks.map((link) => (
-              <Link
+              <SmartNavLink
                 key={link.name}
                 href={link.href}
                 className={`${isActive(link.href) ? "text-orange-500" : "hover:text-orange-500"} transition-colors`}
               >
                 {link.name}
-              </Link>
+              </SmartNavLink>
             ))}
-            <Link
+            <SmartNavLink
               href={ctaHref}
               className="bg-orange-500 py-1.5 px-4 text-white hover:bg-orange-600 rounded transition-colors"
             >
               {ctaLabel}
-            </Link>
+            </SmartNavLink>
           </div>
 
           <button
@@ -69,7 +69,7 @@ const Navbar = ({ isLoggedIn }: NavbarProps) => {
       {isOpen && (
         <div className="md:hidden bg-white shadow-md rounded-md fixed top-16 right-4 min-w-[160px] py-2 border border-gray-100">
           {navLinks.map((link) => (
-            <Link
+            <SmartNavLink
               key={link.name}
               href={link.href}
               onClick={() => setIsOpen(false)}
@@ -78,15 +78,15 @@ const Navbar = ({ isLoggedIn }: NavbarProps) => {
               }`}
             >
               {link.name}
-            </Link>
+            </SmartNavLink>
           ))}
-          <Link
+          <SmartNavLink
             href={ctaHref}
             onClick={() => setIsOpen(false)}
             className="block px-4 py-2 hover:bg-gray-100 border-t border-gray-50 mt-1 text-gray-700"
           >
             {ctaLabel}
-          </Link>
+          </SmartNavLink>
         </div>
       )}
     </nav>

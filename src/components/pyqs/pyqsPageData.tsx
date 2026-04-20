@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import SmartNavLink from '@/components/loading/SmartNavLink';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa6';
 
 type Category = {
@@ -65,7 +65,7 @@ export default function PYQsPageData({
 
       <div className="flex flex-wrap gap-3 justify-center md:justify-start mb-8">
         {categories.map((category) => (
-          <Link
+          <SmartNavLink
             key={category.slug}
             href={getPyqsPath(category.slug, 1)}
             className={`px-5 py-2 rounded-lg text-sm font-medium transition duration-300 ${
@@ -75,7 +75,7 @@ export default function PYQsPageData({
             }`}
           >
             {category.name}
-          </Link>
+          </SmartNavLink>
         ))}
       </div>
 
@@ -90,9 +90,9 @@ export default function PYQsPageData({
               </div>
               <h3 className="text-xl font-semibold text-gray-800 mb-3">{exam.name}</h3>
               <p className="text-gray-600 mb-6">{exam.description}</p>
-              <Link href="/pyq-set-info" className="inline-block px-6 py-2 rounded-lg bg-orange-500 text-white font-medium hover:bg-orange-600 transition">
+              <SmartNavLink href="/pyq-set-info" className="inline-block px-6 py-2 rounded-lg bg-orange-500 text-white font-medium hover:bg-orange-600 transition">
                 View PYQs
-              </Link>
+              </SmartNavLink>
             </div>
           ))
         ) : (
@@ -102,7 +102,7 @@ export default function PYQsPageData({
 
       {totalPages > 1 && (
         <div className="mt-12 flex flex-wrap items-center justify-center md:justify-end gap-2">
-          <Link
+          <SmartNavLink
             href={getPyqsPath(selectedCategory, Math.max(1, safeCurrentPage - 1))}
             className={`bg-orange-200 hover:bg-orange-400 transition w-14 h-8 rounded text-orange-600 hover:text-white flex items-center justify-center ${
               safeCurrentPage === 1 ? 'pointer-events-none opacity-50' : ''
@@ -111,10 +111,10 @@ export default function PYQsPageData({
             tabIndex={safeCurrentPage === 1 ? -1 : undefined}
           >
             <FaArrowLeft />
-          </Link>
+          </SmartNavLink>
 
           {pageNumbers.map((num) => (
-            <Link
+            <SmartNavLink
               key={num}
               href={getPyqsPath(selectedCategory, num)}
               className={`w-8 h-8 rounded font-bold transition flex items-center justify-center ${
@@ -125,10 +125,10 @@ export default function PYQsPageData({
               aria-current={safeCurrentPage === num ? 'page' : undefined}
             >
               {num}
-            </Link>
+            </SmartNavLink>
           ))}
 
-          <Link
+          <SmartNavLink
             href={getPyqsPath(selectedCategory, Math.min(totalPages, safeCurrentPage + 1))}
             className={`bg-orange-200 hover:bg-orange-400 transition w-14 h-8 rounded text-orange-600 hover:text-white flex items-center justify-center ${
               safeCurrentPage === totalPages ? 'pointer-events-none opacity-50' : ''
@@ -137,7 +137,7 @@ export default function PYQsPageData({
             tabIndex={safeCurrentPage === totalPages ? -1 : undefined}
           >
             <FaArrowRight />
-          </Link>
+          </SmartNavLink>
         </div>
       )}
     </div>
