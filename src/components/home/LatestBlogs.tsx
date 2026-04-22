@@ -38,7 +38,7 @@ const LatestBlogs = ({ data }: LatestBlogsProps) => {
                 </div>
 
                 <Link
-                  href={`/blogs?category=${blog.cat_slug}`}
+                  href={`/blogs/${blog.cat_slug}`}
                   className="flex items-center text-xs font-medium bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-200 transition"
                 >
                   <HiTag className="w-3 h-3 mr-1" />
