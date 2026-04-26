@@ -30,9 +30,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     const primaryKey = `page:${slug}`;
     const fallbackKey = slug;
 
-    const cachedHtml = (await redis.get(primaryKey)) ?? (await redis.get(fallbackKey));
+    const cachedValue = (await redis.get(primaryKey)) ?? (await redis.get(fallbackKey));
 
-    if (!cachedHtml) {
+    if (!cachedValue) {
       return NextResponse.json(
         {
           success: false,
@@ -42,14 +42,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
       );
     }
 
+    const parsedValue = JSON.parse(cachedValue);
+
     return NextResponse.json(
       {
         success: true,
         message: 'Policy page fetched successfully',
-        data: {
-          slug,
-          html: cachedHtml,
-        },
+        data: parsedValue
       },
       { status: 200 }
     );
