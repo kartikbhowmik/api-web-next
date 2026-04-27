@@ -72,14 +72,9 @@ export default async function PolicyPage({
   const policyPage = await getPolicyPage(slug);
 
   return (
-    <section className="mx-auto min-h-[70vh] w-full max-w-4xl px-4 py-12">
-      <h1 className="mb-6 text-4xl font-bold text-gray-800">
-        {policyPage.metaData?.title ?? slug}
-      </h1>
-      <div
-        className="prose max-w-none text-gray-700"
+    <div
+        className="prose max-w-7xl mx-auto px-6 py-12"
         dangerouslySetInnerHTML={{ __html: policyPage.content ?? '' }}
       />
-    </section>
   );
 }
