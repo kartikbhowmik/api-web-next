@@ -38,10 +38,10 @@ const BookmarkedCourses = ({ data }: BookmarkedCoursesProps) => {
               <div className="p-5">
                 <div className="flex items-center justify-between mb-3">
                   <Link
-                    href={`/courses/category/${course.categorySlug}`}
+                    href={`/courses/${course.categorySlug}`}
                     className="inline-flex items-center gap-1 text-sm font-medium text-orange-600 bg-orange-100 px-3 py-1 rounded-full hover:bg-orange-200 transition-colors"
                   >
-                    📘 {course.category}
+                    {course.category}
                   </Link>
                   <span className="text-sm text-gray-500">{course.classesCount} Classes</span>
                 </div>
@@ -53,7 +53,7 @@ const BookmarkedCourses = ({ data }: BookmarkedCoursesProps) => {
                 <p className="text-gray-600 text-sm mb-4 line-clamp-2">{course.description}</p>
 
                 <Link
-                  href={`/courses/${course.slug}`}
+                  href={`/course/${course.slug}`}
                   className="inline-flex items-center text-orange-600 font-semibold hover:gap-2 transition-all"
                 >
                   View Course <span className="ml-1">→</span>
