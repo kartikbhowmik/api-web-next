@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { FaArrowLeft, FaArrowRight, FaBookOpen, FaLayerGroup } from 'react-icons/fa6';
+import { FaArrowLeft, FaArrowRight } from 'react-icons/fa6';
 
 type Category = {
   name: string;
@@ -89,14 +89,12 @@ export default function CoursesPageData({ categories, courses, pagination, selec
                   <div className="flex items-center justify-between mb-3">
                     <Link
                       href={getCoursesPath(categorySlug, 1)}
-                      className="inline-flex items-center gap-1 text-sm font-medium text-orange-600 bg-orange-100 px-3 py-1 rounded-full"
+                      className="text-sm font-medium text-orange-600 bg-orange-100 px-3 py-1 rounded-full"
                     >
-                      <FaLayerGroup className="text-xs" />
                       {course.category}
                     </Link>
 
-                    <div className="text-xs text-gray-500 inline-flex items-center gap-1">
-                      <FaBookOpen className="text-[11px]" />
+                    <div className="text-xs text-gray-500">
                       {classesCount} classes
                     </div>
                   </div>
