@@ -1,19 +1,15 @@
 import type { Metadata } from "next";
+import ContactUsForm from "@/components/forms/ContactUsForm";
 
 export const metadata: Metadata = {
-  title: "Contact Us", // This will display as "PYQs | Solved PYQs" in the browser tab
-  description: "Contact Us Page and practice Previous Year Questions for competitive exams.",
+  title: "Contact Us",
+  description: "Reach out to Solved PYQs for support, feedback, and collaboration opportunities.",
 };
 
 export default function ContactUsPage() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[70vh]">
-      <h1 className="text-4xl font-bold text-gray-800">
-        Contact Us Page
-      </h1>
-      <p className="text-gray-600 mt-4">
-        Contact Form will be appeared here.
-      </p>
-    </div>
+    <main className="min-h-[70vh] bg-gray-100 py-6 lg:py-10">
+      <ContactUsForm />
+    </main>
   );
 }
