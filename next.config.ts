@@ -5,9 +5,10 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       {
-        protocol: "https",
-        hostname: "**.amazonaws.com",
-        pathname: "/**",
+        protocol: 'https',
+        hostname: `${process.env.S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com`,
+        port: '',
+        pathname: '/**',
       },
     ],
   },
