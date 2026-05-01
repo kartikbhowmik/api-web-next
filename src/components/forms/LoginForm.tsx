@@ -65,7 +65,7 @@ const LoginForm = () => {
           <div className="hidden md:flex items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-600 p-10">
             <div className="relative w-full h-64 lg:h-80">
               <Image
-                src="/assets/imgs/dev/login.png"
+                src="https://solvedpyqs.s3.ap-south-1.amazonaws.com/public/imgs/development/login.png"
                 alt="Login Illustration"
                 fill
                 className="object-contain drop-shadow-2xl"

@@ -99,7 +99,7 @@ const OtpVerificationForm = ({ token, flow }: OtpFormProps) => {
           <div className="hidden md:flex flex-row-reverse items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-600 p-10">
             <div className="relative w-full h-64 lg:h-80">
               <Image
-                src="/assets/imgs/dev/otp-verify.png"
+                src="https://solvedpyqs.s3.ap-south-1.amazonaws.com/public/imgs/development/otp-verify.png"
                 alt="OTP Verification"
                 fill
                 className="object-contain drop-shadow-xl"
