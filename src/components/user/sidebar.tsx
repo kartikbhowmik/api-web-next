@@ -76,7 +76,7 @@ const Sidebar = () => {
         <div className="flex flex-col items-center px-4">
           <div className="relative w-40 h-40 mb-4">
             <Image
-              src="/assets/uploads/users/kartik.jpg"
+              src="https://solvedpyqs.s3.ap-south-1.amazonaws.com/public/imgs/users/kartik.jpg"
               alt="User"
               fill
               className="rounded-full border-2 border-orange-500 object-cover"
