@@ -17,8 +17,8 @@ export async function GET(request: NextRequest) {
       Key: fileKey,
     });
 
-    // URL expires in 60 minutes
-    const url = await getSignedUrl(s3Client, command, { expiresIn: 30 });
+    // URL expires in 1 minutes
+    const url = await getSignedUrl(s3Client, command, { expiresIn: 60 });
 
     return NextResponse.json({ url });
   } catch (error) {
