@@ -6,105 +6,116 @@ import { getEnv } from "@/lib/env";
 import Storage from "@/models/Storage";
 import ContactForm from "@/models/ContactForm";
 
-// 1. Define the Schema
-const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
+export const runtime = "nodejs";
+
+const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpg", "image/jpeg", "image/png", "application/pdf"];
 
 const ContactSchema = z.object({
-  fullname: z.string().min(2, "Full name is required"),
-  email: z.string().email("Invalid email address"),
-  subject: z.string().min(5, "Subject must be at least 5 characters"),
-  message: z.string().min(10, "Message must be at least 10 characters"),
+  fullname: z.string().trim().min(2, "Full name must be at least 2 characters"),
+  email: z.string().trim().email("Enter a valid email address"),
+  subject: z.string().trim().min(5, "Subject must be at least 5 characters"),
+  message: z.string().trim().min(10, "Message must be at least 10 characters"),
   file: z
     .instanceof(File)
     .refine((file) => file.size <= MAX_FILE_SIZE, "Max file size is 2MB")
     .refine((file) => ACCEPTED_TYPES.includes(file.type), "Unsupported file type")
-    .optional()
-    .nullable(),
+    .optional(),
 });
 
-// 2. The POST Handler
+function formatValidationErrors(error: z.ZodError) {
+  return error.issues.map((issue) => ({
+    field: issue.path.join("."),
+    message: issue.message,
+  }));
+}
+
+function getOptionalFile(formData: FormData) {
+  const file = formData.get("file");
+
+  if (!(file instanceof File) || file.size === 0) {
+    return undefined;
+  }
+
+  return file;
+}
+
+async function uploadAttachment(file: File) {
+  const { BASE_URL } = getEnv();
+  const presignedResponse = await axios.post(`${BASE_URL}/api/v1/s3/upload-file`, {
+    fileName: file.name,
+    folder: "private/imgs/contact-us",
+    contentType: file.type,
+  });
+
+  const signedUrl = presignedResponse.data?.signedUrl;
+  const fileKey = presignedResponse.data?.fileKey;
+
+  if (!signedUrl || !fileKey) {
+    throw new Error("Could not prepare attachment upload");
+  }
+
+  const uploadResponse = await axios.put(signedUrl, file, {
+    headers: {
+      "Content-Type": file.type,
+    },
+  });
+
+  if (uploadResponse.status !== 200) {
+    throw new Error("Attachment upload failed");
+  }
+
+  return Storage.create({
+    name: file.name,
+    key: fileKey,
+    size: file.size,
+    type: file.type,
+    category: "contact-form",
+  });
+}
+
 export async function POST(req: Request) {
   try {
     const formData = await req.formData();
-
-    // Extract values
-    const data = {
+    const parsed = ContactSchema.safeParse({
       fullname: formData.get("fullname"),
       email: formData.get("email"),
       subject: formData.get("subject"),
       message: formData.get("message"),
-      file: formData.get("file"),
-    };
+      file: getOptionalFile(formData),
+    });
 
-    // Handle empty file case (Next.js FormData returns an empty File object if no file is uploaded)
-    if (data.file instanceof File && data.file.size === 0) {
-      data.file = null;
-    }
-
-    // Validate
-    const validatedData = ContactSchema.parse(data);
-
-    // Upload the file in s3 (if available)
-    let fileUploadResult;
-    if(validatedData.file){
-      const res = await axios.post(`${process.env.BASE_URL}/api/v1/s3/upload-file`, {
-        fileName: validatedData.file.name,
-        folder: "private/imgs/contact-us",
-        contentType: validatedData.file.type
-      })
-
-      if(res.data.signedUrl){
-        const signedUrl = res.data.signedUrl;
-        const fileKey = res.data.fileKey;
-
-        const upload_res = await axios.put(signedUrl, validatedData.file, {
-          headers: {
-            // Must match the Content-Type used to generate the presigned URL
-            'Content-Type': validatedData.file.type, 
-          },
-        });
-
-        // save file metadata in db :
-        if(upload_res.status === 200){
-          getEnv()
-          await connectToDatabase()
-          fileUploadResult = await Storage.create({
-            name: validatedData.file.name,
-            key: fileKey,
-            size: validatedData.file.size,
-            type: validatedData.file.type,
-            category: "contact-form"
-          })
-        }
-      }
-    }
-
-    // Save the form data in db (with file id or without file id)
-    const uploadedFileId = fileUploadResult?._id;
-    
-    await ContactForm.create({
-      fullname: validatedData.fullname,
-      email: validatedData.email,
-      subject: validatedData.subject,
-      file: uploadedFileId,
-      message: validatedData.message
-    })
-
-    return NextResponse.json(
-      { message: "Form submitted successfully" },
-      { status: 201 }
-    );
-  } catch (error) {
-    if (error instanceof z.ZodError) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { message: "Validation failed", errors: error.flatten().fieldErrors },
+        {
+          message: "Please review the highlighted fields and try again.",
+          errors: formatValidationErrors(parsed.error),
+        },
         { status: 400 }
       );
     }
 
+    await connectToDatabase();
+
+    const fileUploadResult = parsed.data.file ? await uploadAttachment(parsed.data.file) : null;
+
+    await ContactForm.create({
+      fullname: parsed.data.fullname,
+      email: parsed.data.email,
+      subject: parsed.data.subject,
+      file: fileUploadResult?._id,
+      message: parsed.data.message,
+    });
+
     return NextResponse.json(
-      { message: "Internal Server Error", error },
+      { message: "Thanks for contacting us. We will get back to you soon." },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("Contact form submission failed", error);
+
+    return NextResponse.json(
+      { message: "We could not submit your message right now. Please try again later." },
       { status: 500 }
     );
   }
