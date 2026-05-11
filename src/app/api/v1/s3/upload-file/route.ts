@@ -17,7 +17,7 @@ export async function POST(request: Request) {
 
     // URL valid for 60 seconds
     const signedUrl = await getSignedUrl(s3Client, command, { expiresIn: 60 });
-    return NextResponse.json({ signedUrl });
+    return NextResponse.json({ signedUrl, fileKey });
   } catch (error) {
     return NextResponse.json({ error: (error as Error).message }, { status: 500 });
   }
