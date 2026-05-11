@@ -394,7 +394,7 @@ export default function ContactUsForm() {
               <button
                 type="submit"
                 disabled={isSubmitting || Boolean(fieldErrors.file)}
-                className="w-full rounded-2xl bg-indigo-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700 hover:shadow-xl active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-indigo-300 disabled:shadow-none sm:text-base"
+                className="cursor-pointer w-full rounded-2xl bg-indigo-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700 hover:shadow-xl active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-indigo-300 disabled:shadow-none sm:text-base"
               >
                 {isSubmitting ? "Sending message..." : "Send Message"}
               </button>
