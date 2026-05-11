@@ -4,20 +4,13 @@ import { useMemo, useState } from "react";
 import { z } from "zod";
 
 const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024;
-const allowedFileTypes = [
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "image/jpeg",
-  "image/png",
-];
+const allowedFileTypes = ["image/jpg", "image/jpeg", "image/png", "application/pdf"];
 
 const contactSchema = z.object({
   fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(80, "Full name is too long"),
   email: z.string().trim().email("Enter a valid email address"),
   subject: z.string().trim().min(3, "Subject must be at least 3 characters").max(120, "Subject is too long"),
-  message: z.string().trim().min(10, "Message must be at least 10 characters").max(2000, "Message is too long"),
-  website: z.string().max(0, "Spam detected"),
+  message: z.string().trim().min(10, "Message must be at least 10 characters").max(2000, "Message is too long")
 });
 
 type ContactFormValues = z.infer<typeof contactSchema>;
@@ -26,8 +19,7 @@ const initialFormValues: ContactFormValues = {
   fullName: "",
   email: "",
   subject: "",
-  message: "",
-  website: "",
+  message: ""
 };
 
 export default function ContactUsForm() {
@@ -56,7 +48,7 @@ export default function ContactUsForm() {
     if (!nextFile) return null;
 
     if (!allowedFileTypes.includes(nextFile.type)) {
-      return "Only PDF, DOC, DOCX, JPG, and PNG files are allowed.";
+      return "Only JPG, JPEG, PNG and PDF files are allowed.";
     }
 
     if (nextFile.size > MAX_FILE_SIZE_BYTES) {
@@ -140,17 +132,6 @@ export default function ContactUsForm() {
           <h2 className="text-xl lg:text-2xl font-semibold mb-6 text-gray-800">Contact Form</h2>
 
           <form className="space-y-6" onSubmit={handleSubmit} noValidate>
-            <input
-              type="text"
-              autoComplete="off"
-              tabIndex={-1}
-              aria-hidden="true"
-              className="hidden"
-              value={formData.website}
-              onChange={(e) => handleInputChange("website", e.target.value)}
-              name="website"
-            />
-
             {submitMessage && (
               <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-700">{submitMessage}</div>
             )}
@@ -180,7 +161,7 @@ export default function ContactUsForm() {
               <input
                 type="file"
                 id="file"
-                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                accept=".pdf,.jpg,.jpeg,.png"
                 className="w-full border-b-2 border-gray-300 focus:border-indigo-600 outline-none py-2 bg-transparent text-xs lg:text-base text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-indigo-600 file:text-white file:text-xs lg:file:text-base hover:file:bg-indigo-700 cursor-pointer"
                 onChange={(e) => {
                   const nextFile = e.target.files?.[0] ?? null;
@@ -188,7 +169,7 @@ export default function ContactUsForm() {
                   setFieldErrors((prev) => ({ ...prev, file: validateFile(nextFile) ?? undefined }));
                 }}
               />
-              <p className="text-xs text-gray-500">Allowed: PDF, DOC, DOCX, JPG, PNG | Max size: 2MB</p>
+              <p className="text-xs text-gray-500">Allowed: JPG, JPEG, PNG and PDF | Max size: 2MB</p>
               {fieldErrors.file && <p className="text-xs text-red-500">{fieldErrors.file}</p>}
             </div>
 

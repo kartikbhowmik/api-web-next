@@ -8,7 +8,7 @@ import ContactForm from "@/models/ContactForm";
 
 // 1. Define the Schema
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "application/pdf"];
+const ACCEPTED_TYPES = ["image/jpg", "image/jpeg", "image/png", "application/pdf"];
 
 const ContactSchema = z.object({
   fullname: z.string().min(2, "Full name is required"),
