@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blog 1</title>
+    <link rel="stylesheet" href="./assets/css/output.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+  </head>
+  <body class="bg-gray-100">
+    <!-- Navbar -->
+    <nav class="bg-orange-50 relative shadow-sm sticky top-0">
+      <div class="max-w-7xl mx-auto px-4">
+        <div class="flex justify-between items-center h-16">
+          <!-- Left: Logo -->
+          <div class="text-xl font-bold cursor-pointer">
+            <span class="text-orange-500">Solved</span> PYQs
+          </div>
+
+          <!-- Right: Desktop Menu -->
+          <div class="hidden md:flex md:items-center space-x-6 font-medium">
+            <a href="./" class="hover:text-orange-500">Home</a>
+            <a href="./pyqs.html" class="hover:text-orange-500">PYQs</a>
+            <a href="./blogs.html" class="hover:text-orange-500">Blogs</a>
+            <a href="./courses.html" class="hover:text-orange-500">Courses</a>
+            <a
+              href="./login.html"
+              class="bg-orange-500 py-1 px-3 text-white hover:bg-orange-600 rounded"
+              >Login</a
+            >
+          </div>
+
+          <!-- Mobile Hamburger -->
+          <button id="menu-btn" class="md:hidden focus:outline-none">
+            <svg
+              class="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div
+        id="mobile-menu"
+        class="hidden md:hidden bg-white shadow-md rounded-md fixed top-16 right-4 min-w-40"
+      >
+        <a href="./" class="block px-4 py-2 hover:bg-gray-100">Home</a>
+        <a href="./pyqs.html" class="block px-4 py-2 hover:bg-gray-100">PYQs</a>
+        <a href="./blogs.html" class="block px-4 py-2 hover:bg-gray-100"
+          >Blogs</a
+        >
+        <a href="./courses.html" class="block px-4 py-2 hover:bg-gray-100"
+          >Courses</a
+        >
+        <a href="./login.html" class="block px-4 py-2 hover:bg-gray-100"
+          >Login</a
+        >
+      </div>
+    </nav>
+
+    <!-- Main Wrapper Start -->
+    <div class="flex flex-col lg:flex-row gap-4 max-w-7xl mx-auto lg:px-6 px-2 lg:py-12 py-2">
+      
+      <!-- Main Container Start -->
+      <main class="lg:basis-[70%]">
+        
+        <!-- Blog Section Start -->
+        <div class="bg-white p-4 mb-8 shadow-sm border bg-slate-200 rounded-sm min-h-[603px]">
+          <h1 class="lg:text-2xl text-slate-700 font-bold my-6">SBI CBO Recruitment 2026 - Circle Based Officer (CBO) 2273 Vacancy</h1>
+
+          <!-- Author, Date, Category, Like, Comments & Share Section Start -->
+          <div class="flex flex-col gap-6 lg:gap-0 lg:flex-row items-center justify-between border-b border-b-slate-400 pb-2 text-sm lg:text-base">
+            <div class="lg:w-2/3 w-full flex flex-wrap items-center gap-2 lg:gap-6">
+
+              <!-- Author -->
+              <div class="flex items-center justify-between gap-1">
+                <div class="w-8 h-8 lg:w-10 lg:h-10 rounded-full border border-red-500 overflow-hidden">
+                  <img src="./assets/imgs/logo.png" alt="Author" class="block w-full h-full">
+                </div>
+                <span>Kartik Bhowmik</span>
+              </div>
+
+              <!-- Published Date -->
+              <div>
+                <i class="fa-solid fa-calendar"></i>
+                <span>12 Dec 2025</span>
+              </div>
+
+              <!-- Category -->
+              <div>
+               <a
+                  href="./blogs.html?cat=ssc"
+                  class="flex items-center text-xs font-medium bg-orange-100 text-orange-600 px-3 py-1 rounded-full hover:bg-orange-200 transition"
+                >
+                  <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                    <path
+                      d="M4 3a2 2 0 00-2 2v3a2 2 0 002 2h3l6 6a1 1 0 001.414 0l2.586-2.586a1 1 0 000-1.414l-6-6V5a2 2 0 00-2-2H4z"
+                    />
+                  </svg>
+                  Recruitments
+                </a>
+              </div>
+
+            </div>
+            <div class="lg:w-1/3 w-full flex flex-wrap items-center justify-start lg:justify-end gap-2 text-sm lg:text-base">
+              <button class="bg-slate-200 hover:bg-slate-300 w-7 h-7 rounded-full shadow-md">
+                <i class="fa-regular fa-star"></i>
+                <!-- <i class="fa-solid fa-star"></i> -->
+              </button>
+              <button class="bg-slate-200 hover:bg-slate-300 px-4 py-0.5 rounded-full shadow-md">
+                <i class="fa-regular fa-thumbs-up"></i>
+                <span>1.1k</span>
+                <!-- <i class="fa-solid fa-thumbs-up"></i> -->
+              </button>
+              <button class="bg-slate-200 hover:bg-slate-300 px-4 py-0.5 rounded-full shadow-md">
+                <i class="fa-solid fa-comments"></i>
+                <span>200</span>
+              </button>
+              <button id="openShare" class="bg-slate-200 hover:bg-slate-300 w-7 h-7 rounded-full shadow-md">
+                <i class="fa-solid fa-share-nodes"></i>
+              </button>
+            </div>
+          </div>
+          <!-- Author, Date, Category, Like, Comments & Share Section End -->
+          
+          <!-- Share Model Start -->
+          <!-- Overlay -->
+          <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+
+              <!-- Blurred Background -->
+              <div id="overlayBg" class="absolute inset-0 bg-black/40 backdrop-blur-sm opacity-0 transition-opacity duration-300"></div>
+
+              <!-- Modal Box -->
+              <div id="modalContent" class="relative bg-white w-[95%] sm:w-[420px] rounded-2xl shadow-2xl p-6 scale-95 opacity-0 transition-all duration-300">
+
+                  <!-- Close Button -->
+                  <button id="closeShare" class="absolute top-3 right-3 text-gray-500 hover:text-gray-800 text-xl"> ✕ </button>
+
+                  <!-- Share Options -->
+                  <div class="grid grid-cols-3 gap-4 text-center">
+
+                      <!-- Facebook -->
+                      <a href="#" target="_blank" class="flex flex-col items-center p-3 rounded-xl hover:bg-blue-50 transition">
+                          <div class="bg-blue-600 text-white p-3 rounded-full w-10 h-10 flex items-center justify-center">
+                              <i class="fab fa-facebook-f"></i>
+                          </div>
+                          <span class="text-sm mt-2">Facebook</span>
+                      </a>
+
+                      <!-- Instagram -->
+                      <a href="#" class="flex flex-col items-center p-3 rounded-xl hover:bg-pink-50 transition">
+                          <div class="bg-gradient-to-r from-pink-500 to-yellow-500 text-white p-3 rounded-full w-10 h-10 flex items-center justify-center">
+                              <i class="fab fa-instagram"></i>
+                          </div>
+                          <span class="text-sm mt-2">Instagram</span>
+                      </a>
+
+                      <!-- WhatsApp -->
+                      <a id="whatsappShare" class="flex flex-col items-center p-3 rounded-xl hover:bg-green-50 transition cursor-pointer">
+                          <div class="bg-green-500 text-white p-3 rounded-full w-10 h-10 flex items-center justify-center">
+                              <i class="fab fa-whatsapp"></i>
+                          </div>
+                          <span class="text-sm mt-2">WhatsApp</span>
+                      </a>
+
+                      <!-- Copy Link -->
+                      <button id="copyLink" class="flex flex-col items-center p-3 rounded-xl hover:bg-gray-100 transition">
+                          <div class="bg-gray-700 text-white p-3 rounded-full w-10 h-10 flex items-center justify-center">
+                              🔗
+                          </div>
+                          <span class="text-sm mt-2">Copy</span>
+                      </button>
+
+                      <!-- More -->
+                      <button id="nativeShare" class="flex flex-col items-center p-3 rounded-xl hover:bg-indigo-50 transition">
+                          <div class="bg-indigo-600 text-white p-3 rounded-full w-10 h-10 flex items-center justify-center">
+                              ⋯
+                          </div>
+                          <span class="text-sm mt-2">More</span>
+                      </button>
+
+                  </div>
+
+              </div>
+          </div>
+          <!-- Share Model End -->
+
+          <p class="py-6 lg:text-justify text-slate-700 text-sm lg:text-base leading-6">
+            <span class="font-semibold">SBI CBO Recruitment 2026:</span> The State Bank of India (SBI) has Released the Latest Notification for the Post of <span class="font-semibold">Circle Based Officer (CBO)</span> 2273 Vacancy. Eligible Candidates Can Apply for the SBI CBO Recruitment 2026-27 From the Official Website @sbi.co.in Starting From <span class="font-semibold">29th January 2026</span>. All Details Related to SBI CBO Recruitment 2026 are Given Below
+          </p>
+
+          <!-- Thumbnail & Video Section Start -->
+          <div class="flex flex-col lg:flex-row gap-4">
+            <!-- Thumbnail -->
+            <div class="bg-slate-100 aspect-video w-full lg:w-1/2 border-2 border-black rounded-md overflow-hidden">
+              <img src="./assets/imgs/pyqs-thumbnail/ssc-gd.png" alt="Thumbnail" class="w-full h-full">
+            </div>
+            <!-- Video -->
+            <div class="bg-slate-100 aspect-video w-full lg:w-1/2 border-2 border-black rounded-md overflow-hidden">
+              <iframe
+                class="w-full h-full"
+                src="https://www.youtube.com/embed/jO7lMXe3Uas"
+                frameborder="0"
+                allowfullscreen
+              ></iframe>
+            </div>
+          </div>
+          <!-- Thumbnail & Video Section End -->
+
+          <h2 id="overview" class="lg:text-lg text-slate-700 font-bold my-6">SBI CBO Recruitment 2026 - Overview</h2>
+          <table class="text-slate-800 w-full border-collapse border border-slate-500 text-sm lg:text-base">
+            <tbody>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Name of Organization</td>
+                <td class="border border-slate-500 py-1 px-2">State Bank of India (SBI)</td>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Last Date</td>
+                <td class="border border-slate-500 py-1 px-2">25 Feb 2026</td>
+              </tr>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Total Vacancies</td>
+                <td class="border border-slate-500 py-1 px-2">2273 Posts</td>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Name of Post</td>
+                <td class="border border-slate-500 py-1 px-2">Circle Based Officer (CBO)</td>
+              </tr>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Mode of Application</td>
+                <td class="border border-slate-500 py-1 px-2">Online</td>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Category</td>
+                <td class="border border-slate-500 py-1 px-2">Bank Job</tr>
+              </tr>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Job Location</td>
+                <td class="border border-slate-500 py-1 px-2">All India</td>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Official Website</td>
+                <td class="border border-slate-500 py-1 px-2"><a href="https://www.sbi.co.in" target="_blank">www.sbi.co.in</a></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h2 id="eligibility-criteria" class="lg:text-lg text-slate-700 font-bold mt-6 mb-2">Eligibility Criteria</h2>
+          <h3 id="age-limit" class="text-sm text-slate-700 font-bold mt-6 mb-2">Age Limit : </h3>
+          <p class="text-slate-700 lg:text-justify text-sm lg:text-base">The Candidates Should Not be less Than 21 Years of Age and Not more than 30 Years. As on 31st December 2025.</p>
+          <h4 id="age-relaxation" class="text-sm text-slate-700 font-bold mt-6 mb-2">Upper Age Relaxation :</h4>
+          <ul class="list-disc pb-4 pl-6 lg:pl-8 text-slate-700 text-sm lg:text-base">
+            <li class="my-1">For <span class="font-semibold">SC/ST</span> Candidates : 5 Years</li>
+            <li class="my-1">For <span class="font-semibold">OBC</span> Candidates : 3 Years</li>
+            <li class="my-1">For <span class="font-semibold">PwBD/UR-EWS</span> Candidates : 10 Years</li>
+            <li class="my-1">For <span class="font-semibold">PwBD (OBC)</span> Candidates : 13 Years</li>
+            <li class="my-1">For <span class="font-semibold">PwBD (SC/ST)</span> Candidates : 15 Years</li>
+          </ul>
+          <a href="/tools/age-calculator" target="_blank" class="text-red-400 hover:text-blue-400 underline font-semibold text-sm lg:text-base">Use age Calculator (Click Here)</a>
+
+          <h3 id="educational-qualification" class="text-sm text-slate-700 font-bold mt-6 mb-2">Educational Qualification</h3>
+          <p class="text-slate-700 lg:text-justify text-sm lg:text-base leading-6">Candidates must have a graduation degree in any discipline from a recognized university or possess an equivalent qualification recognized by the Central Government as of <span class="font-semibold">31st December 2025</span>.</p>
+          <p class="text-slate-700 lg:text-justify text-sm lg:text-base mt-4 leading-6"><span class="font-semibold underline">Local Language: </span> The candidates applying for vacancies of a perticular Circle should be proficient (reading, writing and understanding) in any one of the specified opted local language of the Circle (mentioned against each circle) the test of knowledge of specified opted language of the applied circle..</p>
+          <p class="text-slate-700 text-sm lg:text-base mt-4 leading-6"><span class="font-semibold">Exam Centers (Assam):</span> Dibrugarh, Guwahati, Jorhat, Silchar and Tezpur</p>
+
+          <h2 id="application-fee" class="lg:text-lg text-slate-700 font-bold mt-6 mb-2">Application Fee:</h2>
+          <ul class="list-disc pb-4 pl-6 lg:pl-8 text-sm lg:text-base text-slate-700">
+            <li class="my-1">General Candidates: Rs. 750/- Rupees.</li>
+            <li class="my-1">OBC Candidates: Rs. 750/- Rupees.</li>
+            <li class="my-1">EWS Candidates: Rs. 750/- Rupees.</li>
+            <li class="my-1">ST Candidates: Free.</li>
+            <li class="my-1">SC Candidates: Free.</li>
+            <li class="my-1">PwBD Candidates: Free.</li>
+          </ul>
+          <p class="text-slate-700 lg:text-justify text-sm leading-6"><span class="font-semibold underline text-blue-400">Payment Mode: </span>  Candidates can pay their examination fees through an online payment gateway. Candidates should have any one of the following options to make the online payment – ​​Debit Card, Credit Card, Net Banking or UPI.</p>
+
+          <h2 id="selection-process" class="lg:text-lg text-slate-700 font-bold mt-6 mb-2">Selection Process</h2>
+          <ul class="list-disc pb-4 pl-6 lg:pl-8 text-sm lg:text-base text-slate-700">
+            <li class="my-1">Selection on the basis of Online Test, Screening and Interview.</li>
+            <li class="my-1">The Duration of Objective test is 2 Hours and it Consists of 4 Sections of Total 120 Marks.</li>
+            <li class="my-1">There will be no Penalty for Wrong Answer Marked in Objective Tests.</li>
+            <li class="my-1">There will be Separate timing for Every Section.</li>
+          </ul>
+
+          <div class="w-full overflow-auto">
+            <table class="w-full border-collapse border border-slate-500 text-sm lg:text-base text-slate-700">
+            <thead>
+              <tr class="bg-slate-500 font-bold text-white">
+                <td class="border border-slate-500 py-1 px-2">Test&nbsp;Name</td>
+                <td class="border border-slate-500 py-1 px-2">No.&nbsp;of&nbsp;MCQ</td>
+                <td class="border border-slate-500 py-1 px-2">Max&nbsp;Marks</td>
+                <td class="border border-slate-500 py-1 px-2">Duration</td>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">English Language</td>
+                <td class="border border-slate-500 py-1 px-2">30</td>
+                <td class="border border-slate-500 py-1 px-2">30</td>
+                <td class="border border-slate-500 py-1 px-2">30 Minutes</td>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Banking Knowledge</td>
+                <td class="border border-slate-500 py-1 px-2">40</td>
+                <td class="border border-slate-500 py-1 px-2">40</td>
+                <td class="border border-slate-500 py-1 px-2">40 Minutes</td>
+              </tr>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">General Awerness/Economy</td>
+                <td class="border border-slate-500 py-1 px-2">30</td>
+                <td class="border border-slate-500 py-1 px-2">30</td>
+                <td class="border border-slate-500 py-1 px-2">30 Minutes</td>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Computer Aptitude</td>
+                <td class="border border-slate-500 py-1 px-2">20</td>
+                <td class="border border-slate-500 py-1 px-2">20</td>
+                <td class="border border-slate-500 py-1 px-2">20 Minutes</td>
+              </tr>
+              <tr class="bg-slate-500 font-bold text-white">
+                <td class="border border-slate-500 py-1 px-2">Total</td>
+                <td class="border border-slate-500 py-1 px-2">120</td>
+                <td class="border border-slate-500 py-1 px-2">120</td>
+                <td class="border border-slate-500 py-1 px-2">02 Hours</td>
+              </tr>
+            </tbody>
+            </table>
+          </div>
+          
+
+          <h2 id="how-to-apply" class="lg:text-lg text-slate-700 font-bold mt-6 mb-1">How To Apply For SBI CBO Recruitment ?</h2>
+          <p class="text-slate-700 lg:text-justify text-sm lg:text-base leading-6">Interested and Eligible Candidates can apply online for SBI CBO Recruitment 2026 by visiting the official recruitment portal. They can follow the Steps given below.</p>
+          <ul class="list-disc pl-6 lg:pl-8 text-slate-700 text-sm lg:text-base">
+            <li class="my-2"><strong>Step 1: </strong> Scroll Down, go to the Important Web-Links Section.</li>
+            <li class="my-2"><strong>Step 2: </strong> Click on the ‘Online Application Link’ form Link.</li>
+            <li class="my-2"><strong>Step 3: </strong> A New Web Page will Open.</li>
+            <li class="my-2"><strong>Step 4: </strong> Upload your Passport Size Photograph and Signature and Other required Documents.</li>
+            <li class="my-2"><strong>Step 5: </strong> Pay the Application fee as per your Category and finally click on the submit button.</li>
+            <li class="my-2"><strong>Step 6: </strong> Don’t forget to take the Print of the submitted Application form.</li>
+          </ul>
+
+          <h2 id="important-dates" class="lg:text-lg text-slate-700 font-bold mt-6 mb-2">Important Dates of SBI CBO Recruitment 2026</h2>
+          <p class="text-slate-700 mb-4 lg:text-justify text-sm lg:text-base leading-6">The State Bank of India CBO Exam Notification will be released on 28th January 2026, and the dates for the Online Application forms Start from 29th January 2026, and the Last Date for the Online Application form is 25th February 2026. In recruitment, it is also very important to check the Number of Vacancies, and it is 2273 Posts.</p>
+          <table class="text-slate-700 w-full border-collapse border border-slate-500 text-sm lg:text-base">
+            <tbody>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Starting Date of Apply Online</td>
+                <td class="border border-slate-500 py-1 px-2">29 Jan 2026</tr>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Closing Date of Apply Online</td>
+                <td class="border border-slate-500 py-1 px-2">25 Feb 2026</td>
+              </tr>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Admit Card Release Dates</td>
+                <td class="border border-slate-500 py-1 px-2">March 2026</td>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Exam Dates</td>
+                <td class="border border-slate-500 py-1 px-2">March 2026</td>
+              </tr>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Result Release Date</td>
+                <td class="border border-slate-500 py-1 px-2">Update Soon</td>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Final Result</td>
+                <td class="border border-slate-500 py-1 px-2">Update Soon</tr>
+              </tr>
+            </tbody>
+          </table>
+
+          <h2 id="important-links-n-notice" class="lg:text-lg text-slate-700 font-bold mt-6 mb-2">Apply Online for SBI CBO Recruitment 2026</h2>
+          <p class="text-slate-700 lg:text-justify mb-4 text-sm lg:text-base leading-6">
+            The Online application procedure has been implemented from 28th January 2026 and will last till 25th February 2026. To avoid any minute obstacles, candidates should register themselves quickly from the Official Website. You Can also prefer the Direct link for SBI CBO Recruitment 2026 Given in this section to ease out your application process.
+          </p>
+          <table class="text-slate-800 w-full border-collapse border border-slate-500 text-sm lg:text-base">
+            <tbody>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Official Website</td>
+                <td class="border border-slate-500 py-1 px-2 text-center"><a href="#" class="text-blue-600" target="_blank">Click Here</a></tr>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Full Notification</td>
+                <td class="border border-slate-500 py-1 px-2 text-center"><a href="#" class="text-blue-600" target="_blank">Click Here</a></td>
+              </tr>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Reopen Notification</td>
+                <td class="border border-slate-500 py-1 px-2 text-center"><a href="#" class="text-blue-600" target="_blank">Click Here</a></tr>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">Online Apply link</td>
+                <td class="border border-slate-500 py-1 px-2 text-center"><a href="#" class="text-blue-600" target="_blank">Click Here</a></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Tags Section Start -->
+          <div id="tags-section" class="mt-6 flex flex-wrap items-center justify-start gap-2 text-sm lg:text-base">
+            <span class="bg-black py-1 px-4 text-white font-semibold inline-block text-sm"><i class="fa-solid fa-tags"></i> Tags</span>
+            <a href="./tags.html?name=sbi" class="bg-slate-300 py-1 px-4 inline-block hover:bg-orange-500 hover:text-white transition-all duration-200 text-sm">SBI</a>
+            <a href="./tags.html?name=cbo" class="bg-slate-300 py-1 px-4 inline-block hover:bg-orange-500 hover:text-white transition-all duration-200 text-sm">CBO</a>
+            <a href="./tags.html?name=banking" class="bg-slate-300 py-1 px-4 inline-block hover:bg-orange-500 hover:text-white transition-all duration-200 text-sm">Banking</a>
+          </div>
+          <!-- Tags Section End -->
+
+          <!-- Previous & Next Blog Navigation Section Start -->
+          <div class="flex items-center justify-between mt-6 border-t border-t-slate-500 pt-4 text-sm lg:text-base">
+            <!-- Previous -->
+            <div class="w-1/2 border-r border-r-slate-200">
+              <a href="#" class="group block flex flex-col items-start justify-center gap-2">
+                <button class="font-semibold"><i class="fa-solid fa-arrow-left"></i> Previous</button>
+                <span class="text-blue-600 group-hover:underline pr-4">SSC GD 2026-2027 Apply Notification Out</span>
+              </a>
+            </div>
+            <!-- Next -->
+            <div class="w-1/2">
+              <a href="#" class="group block flex flex-col items-end justify-center gap-2">
+                <button class="font-semibold">Next <i class="fa-solid fa-arrow-right"></i></button>
+                <span class="text-blue-600 group-hover:underline pl-4 text-right">Assam ADRE 3.0 Apply Notification Out</span>
+              </a>
+            </div>
+          </div>
+          <!-- Previous & Next Blog Navigation Section End -->
+
+        </div>
+        <!-- Blog Section End -->
+
+        <!-- Comments Section Start -->
+        <div class="bg-white p-4 shadow-sm border border-slate-200 rounded-sm min-h-80">
+          <section class="max-w-4xl mx-auto">
+            <!-- Heading -->
+            <div class="mb-4 px-4 pt-4">
+                <h2 class="text-lg md:text-xl font-bold text-gray-800">
+                    Comments (3)
+                </h2>
+                <p class="text-gray-500 mt-1 text-sm">
+                    Join the discussion and share your thoughts.
+                </p>
+            </div>
+
+            <!-- Comment Form -->
+            <div class="bg-white shadow-md rounded-md p-6 mb-10 border border-gray-100">
+                <form class="space-y-4">
+                    <div>
+                        <textarea rows="4" placeholder="Write your comment..."
+                            class="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-orange-500 focus:outline-none resize-none"></textarea>
+                    </div>
+
+                    <button type="submit"
+                        class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2 rounded-md font-medium transition duration-200">
+                        Post Comment
+                    </button>
+                </form>
+            </div>
+
+            <!-- Login Required Alert -->
+            <div class="max-w-4xl mx-auto px-4 my-6 hidden">
+                <div class="flex items-start gap-4 p-5 rounded-2xl border border-amber-200 bg-amber-50 shadow-sm">
+
+                    <!-- Icon -->
+                    <div class="flex-shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" 
+                            class="w-6 h-6 text-amber-600 mt-1" 
+                            fill="none" 
+                            viewBox="0 0 24 24" 
+                            stroke="currentColor">
+                            <path stroke-linecap="round" 
+                                  stroke-linejoin="round" 
+                                  stroke-width="2" 
+                                  d="M12 11c1.657 0 3-1.343 3-3S13.657 5 12 5 
+                                    9 6.343 9 8s1.343 3 3 3zm0 2c-2.761 0-5 
+                                    1.343-5 3v1h10v-1c0-1.657-2.239-3-5-3z"/>
+                        </svg>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="flex-1">
+                        <h4 class="text-sm md:text-base font-semibold text-amber-800">
+                            Login Required
+                        </h4>
+                        <p class="text-sm text-amber-700 mt-1">
+                            You must be logged in to post a comment. 
+                            Please sign in to join the discussion.
+                        </p>
+
+                        <div class="mt-4">
+                            <a href="/login.php"
+                              class="inline-flex items-center gap-2 px-4 py-2 
+                                      bg-amber-600 hover:bg-amber-700 
+                                      text-white text-sm font-medium 
+                                      rounded-xl transition duration-200">
+
+                                <!-- Lock Icon -->
+                                <svg xmlns="http://www.w3.org/2000/svg" 
+                                    class="w-4 h-4" 
+                                    fill="none" 
+                                    viewBox="0 0 24 24" 
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" 
+                                          stroke-linejoin="round" 
+                                          stroke-width="2" 
+                                          d="M12 11V8a4 4 0 10-8 0v3m16 0h-4m-8 
+                                            0H4m8 0v4m0 0H8m4 0h4"/>
+                                </svg>
+
+                                Login Now
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comment List -->
+            <div class="space-y-8">
+              <!-- Single Comment -->
+              <div class="flex items-start space-x-4">
+                  <img src="./assets/imgs/users/kartik.jpg"
+                      class="w-12 h-12 rounded-full object-cover border-2 border-orange-500" alt="user">
+
+                  <div class="flex-1 bg-orange-50 p-5 rounded-2xl border border-gray-100">
+                      <div class="flex justify-between items-center">
+                          <h4 class="font-semibold text-gray-800">Kartik Bhowmik</h4>
+                          <span class="text-xs text-gray-400">
+                              2 hours ago
+                          </span>
+                      </div>
+
+                      <p class="text-gray-600 mt-2 text-sm leading-relaxed">
+                          This article helped me understand the topic clearly.
+                          Please upload more previous year question solutions!
+                      </p>
+
+                      <div class="flex items-center space-x-6 mt-4 text-sm text-gray-500">
+                          <button class="hover:text-orange-600 transition">
+                            <i class="fa-regular fa-thumbs-up"></i>
+                            <!-- <i class="fa-solid fa-thumbs-up"></i> -->
+                            <span>25</span>
+                          </button>
+                          <button class="hover:text-orange-600 transition"><i class="fa-regular fa-message"></i> Reply</button>
+                          <button class="hover:text-orange-600 transition"><i class="fa-regular fa-edit"></i> Edit</button>
+                          <button class="hover:text-orange-600 transition"><i class="fa-solid fa-trash"></i> Delete</button>
+                      </div>
+                  </div>
+              </div>
+
+              <!-- Single Comment -->
+              <div class="flex items-start space-x-4">
+                  <img src="./assets/imgs/users/kartik.jpg"
+                      class="w-12 h-12 rounded-full object-cover border-2 border-orange-500" alt="user">
+
+                  <div class="flex-1 bg-orange-50 p-5 rounded-2xl border border-gray-100">
+                      <div class="flex justify-between items-center">
+                          <h4 class="font-semibold text-gray-800">Kartik Bhowmik</h4>
+                          <span class="text-xs text-gray-400">
+                              2 hours ago
+                          </span>
+                      </div>
+
+                      <p class="text-gray-600 mt-2 text-sm leading-relaxed">
+                          This article helped me understand the topic clearly.
+                          Please upload more previous year question solutions!
+                      </p>
+
+                      <div class="flex items-center space-x-6 mt-4 text-sm text-gray-500">
+                          <button class="hover:text-orange-600 transition">
+                            <i class="fa-regular fa-thumbs-up"></i>
+                            <!-- <i class="fa-solid fa-thumbs-up"></i> -->
+                            <span>1.1k</span>
+                          </button>
+                          <button class="hover:text-orange-600 transition"><i class="fa-regular fa-message"></i> Reply</button>
+                      </div>
+
+                      <!-- Reply Section -->
+                      <div class="mt-6 pl-6 border-l border-orange-500 space-y-6">
+
+                          <div class="flex items-start space-x-3">
+                              <img src="./assets/imgs/logo.png"
+                                  class="w-10 h-10 rounded-full border-2 border-orange-500" alt="admin">
+
+                              <div class="flex-1 bg-white p-4 rounded-xl border border-gray-100">
+                                  <div class="flex justify-between items-center">
+                                      <h5 class="font-medium text-gray-800">
+                                          Admin
+                                      </h5>
+                                      <span class="text-xs text-gray-400">
+                                          1 hour ago
+                                      </span>
+                                  </div>
+
+                                  <p class="text-gray-600 text-sm mt-2">
+                                      Thank you Rahul! More PYQs are coming soon 🚀
+                                  </p>
+                              </div>
+                          </div>
+
+                      </div>
+                  </div>
+              </div>
+
+              <!-- Single Comment -->
+              <div class="flex items-start space-x-4">
+                  <img src="./assets/imgs/users/kartik.jpg"
+                      class="w-12 h-12 rounded-full object-cover border-2 border-orange-500" alt="user">
+
+                  <div class="flex-1 bg-orange-50 p-5 rounded-2xl border border-gray-100">
+                      <div class="flex justify-between items-center">
+                          <h4 class="font-semibold text-gray-800">Kartik Bhowmik</h4>
+                          <span class="text-xs text-gray-400">
+                              2 hours ago
+                          </span>
+                      </div>
+
+                      <p class="text-gray-600 mt-2 text-sm leading-relaxed">
+                          This article helped me understand the topic clearly.
+                          Please upload more previous year question solutions!
+                      </p>
+
+                      <div class="flex items-center space-x-6 mt-4 text-sm text-gray-500">
+                          <button class="hover:text-orange-600 transition">
+                            <i class="fa-regular fa-thumbs-up"></i>
+                            <!-- <i class="fa-solid fa-thumbs-up"></i> -->
+                            <span>1.1k</span>
+                          </button>
+                          <button class="hover:text-orange-600 transition"><i class="fa-regular fa-message"></i> Reply</button>
+                      </div>
+
+                      <!-- Reply Section -->
+                      <div class="mt-6 pl-6 border-l border-blue-500 space-y-6">
+
+                          <div class="flex items-start space-x-3">
+                              <img src="./assets/imgs/logo.png"
+                                  class="w-10 h-10 rounded-full border-2 border-blue-500" alt="profile">
+
+                              <div class="flex-1 bg-white p-4 rounded-xl border border-gray-100">
+                                  <div class="flex justify-between items-center">
+                                      <h5 class="font-medium text-gray-800">
+                                          Rahul Sarkar
+                                      </h5>
+                                      <span class="text-xs text-gray-400">
+                                          1 hour ago
+                                      </span>
+                                  </div>
+
+                                  <p class="text-gray-600 text-sm mt-2">
+                                      Thank you Rahul! More PYQs are coming soon 🚀
+                                  </p>
+                              </div>
+                          </div>
+
+                      </div>
+                  </div>
+              </div>
+
+              <!-- Single Comment -->
+              <div class="flex items-start space-x-4">
+                  <img src="./assets/imgs/users/kartik.jpg"
+                      class="w-12 h-12 rounded-full object-cover border-2 border-orange-500" alt="user">
+
+                  <div class="flex-1 bg-orange-50 p-5 rounded-2xl border border-gray-100">
+                      <div class="flex justify-between items-center">
+                          <h4 class="font-semibold text-gray-800">Kartik Bhowmik</h4>
+                          <span class="text-xs text-gray-400">
+                              2 hours ago
+                          </span>
+                      </div>
+
+                      <p class="text-gray-600 mt-2 text-sm leading-relaxed">
+                          This article helped me understand the topic clearly.
+                          Please upload more previous year question solutions!
+                      </p>
+
+                      <div class="flex items-center space-x-6 mt-4 text-sm text-gray-500">
+                          <button class="hover:text-orange-600 transition">
+                            <i class="fa-regular fa-thumbs-up"></i>
+                            <!-- <i class="fa-solid fa-thumbs-up"></i> -->
+                            <span>1.1k</span>
+                          </button>
+                          <button class="hover:text-orange-600 transition"><i class="fa-regular fa-message"></i> Reply</button>
+                      </div>
+
+                      <!-- Reply Section -->
+                      <div class="mt-6 pl-6 border-l border-orange-500 space-y-6">
+
+                          <div class="flex items-start space-x-3">
+                              <img src="./assets/imgs/logo.png"
+                                  class="w-10 h-10 rounded-full border-2 border-orange-500" alt="admin">
+
+                              <div class="flex-1 bg-white p-4 rounded-xl border border-gray-100">
+                                  <div class="flex justify-between items-center">
+                                      <h5 class="font-medium text-gray-800">Admin</h5>
+                                      <span class="text-xs text-gray-400">
+                                          1 hour ago
+                                      </span>
+                                  </div>
+
+                                  <p class="text-gray-600 text-sm mt-2">
+                                      Thank you Rahul! More PYQs are coming soon 🚀
+                                  </p>
+                              </div>
+                          </div>
+
+                      </div>
+
+                      <!-- Reply Section -->
+                      <div class="mt-6 pl-6 border-l border-blue-500 space-y-6">
+
+                          <div class="flex items-start space-x-3">
+                              <img src="./assets/imgs/logo.png"
+                                  class="w-10 h-10 rounded-full border-2 border-blue-500" alt="profile">
+
+                              <div class="flex-1 bg-white p-4 rounded-xl border border-gray-100">
+                                  <div class="flex justify-between items-center">
+                                      <h5 class="font-medium text-gray-800">
+                                          Rahul Sarkar
+                                      </h5>
+                                      <span class="text-xs text-gray-400">
+                                          1 hour ago
+                                      </span>
+                                  </div>
+
+                                  <p class="text-gray-600 text-sm mt-2">
+                                      Thank you Rahul! More PYQs are coming soon 🚀
+                                  </p>
+                              </div>
+                          </div>
+
+                      </div>
+                      
+                      <!-- Reply Section -->
+                      <div class="mt-6 pl-6 border-l border-blue-500 space-y-6">
+
+                          <div class="flex items-start space-x-3">
+                              <img src="./assets/imgs/logo.png"
+                                  class="w-10 h-10 rounded-full border-2 border-blue-500" alt="profile">
+
+                              <div class="flex-1 bg-white p-4 rounded-xl border border-gray-100">
+                                  <div class="flex justify-between items-center">
+                                      <h5 class="font-medium text-gray-800">
+                                          Salman Khan
+                                      </h5>
+                                      <span class="text-xs text-gray-400">
+                                          1 hour ago
+                                      </span>
+                                  </div>
+
+                                  <p class="text-gray-600 text-sm mt-2">
+                                      Thank you Rahul! More PYQs are coming soon 🚀
+                                  </p>
+                              </div>
+                          </div>
+
+                      </div>
+                  </div>
+              </div>
+
+            </div>
+        </section>
+        </div>
+        <!-- Comments Section End -->
+
+      </main>
+      <!-- Main Container End -->
+
+      <!-- Sidebar Start -->
+      <aside class="lg:basis-[30%]">
+        
+        <!-- Blog Navigation Container Start -->
+        <div class="bg-white p-4 shadow-sm border border-slate-200 rounded-sm min-h-80 mb-8">
+            <h3 class="text-xl font-semibold mb-2 pb-2 border-b border-b-slate-400">📑 Contents</h3>
+            <ol class="space-y-2 text-blue-600 list-decimal pl-8">
+                <li><a href="#overview" class="hover:underline">SBI CBO Recruitment 2026 - Overview</a></li>
+                <li><a href="#eligibility-criteria" class="hover:underline">Eligibility Criteria</a></li>
+                <ol class="space-y-2 list-decimal pl-6">
+                  <li><a href="#age-limit" class="hover:underline">Age Limit</a></li>
+                  <ol class="list-disc pl-4">
+                    <li><a href="#age-relaxation" class="hover:underline">Upper age relaxation</a></li>
+                  </ol>
+                  <li><a href="#educational-qualification" class="hover:underline">Educational Qualification</a></li>
+                  <li><a href="#" class="hover:underline">Local Language</a></li>
+                </ol>
+                <li><a href="#application-fee" class="hover:underline">Application Fee</a></li>
+                <li><a href="#selection-process" class="hover:underline">Selection Process</a></li>
+                <li><a href="#how-to-apply" class="hover:underline">How to Apply For SBI CBO Recruitment?</a></li>
+                <li><a href="#important-dates" class="hover:underline">Important Dates</a></li>
+                <li><a href="#important-links-n-notice" class="hover:underline">Important Links & Notification</a></li>
+            </ol>
+          </div>
+        <!-- Blog Navigation Container End -->
+
+        <!-- Ad Container Start -->
+        <div class="bg-white aspect-square p-4 shadow-sm border border-slate-200 rounded-sm mb-8">
+          <a href="./pyq-set-info.html"><img src="./assets/imgs/ad/ad1.JPG" alt="Ad"></a>
+        </div>
+        <!-- Ad Container End -->
+
+        <!-- Youtube Channel Container Start -->
+        <div class="bg-white flex items-center justify-center flex-col aspect-video p-4 shadow-sm border border-slate-200 rounded-sm">
+          <div class="flex items-center justify-center gap-4 mb-2">
+            <div class="aspect-square rounded-full border-2 border-red-400 w-20 overflow-hidden">
+              <img src="./assets/imgs/logo.png" alt="Logo" class="block w-full h-full">
+            </div>
+            <div>
+              <span class="block font-bold text-lg text-slate-700">Solved PYQs</span>
+              <span class="text-slate-500">10062+ Subscribes</span>
+            </div>
+          </div>
+          <a href="https://youtube.com/@solved-pyqs" target="_blank" class="bg-red-500 hover:bg-red-400 transition-all duration-100 text-center font-semibold uppercase p-2 block w-full rounded-sm text-white">Subscribe</a>
+        </div>
+        <!-- Youtube Channel Container End -->
+
+      </aside>
+      <!-- Sidebar End -->
+      
+    </div>
+    <!-- Main Wrapper End -->
+
+    <!-- Footer Start  -->
+    <footer class="bg-gray-900 text-gray-300">
+      <div class="max-w-7xl mx-auto px-6 py-12">
+        <!-- Top Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+          <!-- Brand / About -->
+          <div>
+            <h3 class="text-2xl font-bold text-orange-500 mb-3">Solved PYQs</h3>
+            <p class="text-sm leading-relaxed">
+              Master competitive exams with expertly solved Previous Year
+              Questions, smart filters, and video explanations.
+            </p>
+          </div>
+
+          <!-- Important Links -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">
+              Important Links
+            </h4>
+            <ul class="space-y-2 text-sm">
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >About Us</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Contact Us</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Privacy Policy</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Refund Policy</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Disclaimer</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <!-- Important Pages -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">
+              Important Pages
+            </h4>
+            <ul class="space-y-2 text-sm">
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">PYQs</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">Blogs</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">Courses</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">Login</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Register</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <!-- Social Media -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">Follow Us</h4>
+            <div class="flex space-x-4">
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-facebook-f"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-instagram"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-youtube"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-telegram"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="border-t border-gray-800 mt-10 pt-6 text-center text-sm">
+          © <span id="year"></span> Solved PYQs. All rights reserved.
+        </div>
+      </div>
+    </footer>
+    <!-- Footer End  -->
+
+    <!-- Scroll to top button Start -->
+    <button
+      id="scrollTopBtn"
+      class="fixed bottom-8 right-8 z-50 hidden items-center justify-center w-8 h-8 rounded bg-orange-500 text-white shadow-lg transition-all duration-300 hover:bg-orange-600 hover:scale-110"
+      aria-label="Scroll to top"
+    >
+      <i class="fas fa-arrow-up"></i>
+    </button>
+    <!-- Scroll to top button End -->
+
+    <!-- Javscripts -->
+    <script src="./assets/js/common.js"></script>
+    <script src="./assets/js/blog.js"></script>
+  </body>
+</html>
