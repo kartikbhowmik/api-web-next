@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   FaArrowLeft,
@@ -118,7 +119,15 @@ function ContentBlock({ block }: { block: BlogContentBlock }) {
   );
 }
 
-function Avatar({ initials, accent = 'orange' }: { initials: string; accent?: 'orange' | 'blue' }) {
+function Avatar({ initials, src, alt, accent = 'orange' }: { initials: string; src?: string; alt?: string; accent?: 'orange' | 'blue' }) {
+  if (src) {
+    return (
+      <span className={`relative block h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 ${accent === 'orange' ? 'border-orange-500' : 'border-blue-500'}`}>
+        <Image src={src} alt={alt ?? initials} fill sizes="40px" className="object-cover" unoptimized />
+      </span>
+    );
+  }
+
   return (
     <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 ${accent === 'orange' ? 'border-orange-500 bg-orange-100 text-orange-700' : 'border-blue-500 bg-blue-100 text-blue-700'} font-bold`}>
       {initials}
@@ -131,7 +140,7 @@ function CommentCard({ comment }: { comment: BlogComment }) {
 
   return (
     <div className="flex items-start gap-3 lg:gap-4">
-      <Avatar initials={comment.avatarInitials} accent={accent} />
+      <Avatar initials={comment.avatarInitials} src={comment.userDp} alt={comment.author} accent={accent} />
       <div className="flex-1 rounded-2xl border border-gray-100 bg-orange-50 p-4 lg:p-5">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <h4 className="font-semibold text-gray-800">{comment.author}</h4>
@@ -151,7 +160,7 @@ function CommentCard({ comment }: { comment: BlogComment }) {
           <div className={`mt-6 space-y-6 border-l ${accent === 'orange' ? 'border-orange-500' : 'border-blue-500'} pl-4 lg:pl-6`}>
             {comment.replies.map((reply) => (
               <div key={reply.id} className="flex items-start gap-3">
-                <Avatar initials={reply.avatarInitials} accent={reply.isAdmin ? 'orange' : 'blue'} />
+                <Avatar initials={reply.avatarInitials} src={reply.userDp} alt={reply.author} accent={reply.isAdmin ? 'orange' : 'blue'} />
                 <div className="flex-1 rounded-xl border border-gray-100 bg-white p-4">
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                     <h5 className="font-medium text-gray-800">{reply.author}</h5>
@@ -180,7 +189,7 @@ export default function BlogDetailPageData({ blog }: { blog: BlogPost }) {
           <div className="flex flex-col items-center justify-between gap-6 border-b border-b-slate-400 pb-3 text-sm lg:flex-row lg:gap-0 lg:text-base">
             <div className="flex w-full flex-wrap items-center gap-3 lg:w-2/3 lg:gap-6">
               <div className="flex items-center gap-2">
-                <Avatar initials={blog.author.avatarInitials} />
+                <Avatar initials={blog.author.avatarInitials} src={blog.author.dp} alt={blog.author.name} />
                 <div>
                   <span className="block font-medium text-slate-800">{blog.author.name}</span>
                   {blog.author.role && <span className="block text-xs text-slate-500">{blog.author.role}</span>}
@@ -199,7 +208,7 @@ export default function BlogDetailPageData({ blog }: { blog: BlogPost }) {
               <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 shadow-md transition hover:bg-slate-300" aria-label="Bookmark blog">
                 <FaBookmark />
               </button>
-              {blog.stats.slice(1).map((stat) => (
+              {blog.stats.map((stat) => (
                 <button key={stat.label} type="button" className="inline-flex items-center gap-2 rounded-full bg-slate-200 px-4 py-1 shadow-md transition hover:bg-slate-300" aria-label={stat.label}>
                   {stat.label === 'Likes' ? <FaRegThumbsUp /> : <FaCommentDots />}
                   <span>{stat.value}</span>
@@ -212,17 +221,29 @@ export default function BlogDetailPageData({ blog }: { blog: BlogPost }) {
           </div>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
-            <div className="flex aspect-video flex-col justify-center rounded-md border-2 border-black bg-gradient-to-br from-orange-100 via-white to-slate-200 p-6">
-              <span className="mb-3 inline-flex w-fit rounded-full bg-orange-500 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Recruitment update</span>
-              <h2 className="text-xl font-bold text-slate-800">{blog.hero.title}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">{blog.hero.subtitle}</p>
+            <div className="relative aspect-video overflow-hidden rounded-md border-2 border-black bg-slate-100">
+              {blog.hero.thumbnail ? (
+                <Image src={blog.hero.thumbnail} alt={blog.title} fill sizes="(max-width: 1024px) 100vw, 45vw" className="object-cover" unoptimized />
+              ) : (
+                <div className="flex h-full flex-col justify-center bg-gradient-to-br from-orange-100 via-white to-slate-200 p-6">
+                  <span className="mb-3 inline-flex w-fit rounded-full bg-orange-500 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">{blog.category.name}</span>
+                  <h2 className="text-xl font-bold text-slate-800">{blog.hero.title}</h2>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">{blog.hero.subtitle}</p>
+                </div>
+              )}
             </div>
-            <div className="aspect-video overflow-hidden rounded-md border-2 border-black bg-slate-100">
-              <iframe className="h-full w-full" src={blog.hero.videoUrl} title={`${blog.title} video`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
-            </div>
+            {blog.hero.videoUrl && (
+              <div className="aspect-video overflow-hidden rounded-md border-2 border-black bg-slate-100">
+                <iframe className="h-full w-full" src={blog.hero.videoUrl} title={`${blog.title} video`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+              </div>
+            )}
           </div>
 
-          <div className="mt-4">{blog.content.map((block, index) => <ContentBlock key={`${block.type}-${index}`} block={block} />)}</div>
+          {blog.contentHtml ? (
+            <div className="mt-4 [&_a]:text-blue-600 [&_a]:hover:underline [&_ol]:list-decimal [&_ol]:pl-8 [&_p]:py-3 [&_table]:my-4 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-500 [&_td]:px-2 [&_td]:py-2 [&_th]:border [&_th]:border-slate-500 [&_th]:bg-slate-600 [&_th]:px-2 [&_th]:py-2 [&_th]:text-left [&_th]:text-white [&_ul]:list-disc [&_ul]:pl-8" dangerouslySetInnerHTML={{ __html: blog.contentHtml }} />
+          ) : (
+            <div className="mt-4">{blog.content.map((block, index) => <ContentBlock key={`${block.type}-${index}`} block={block} />)}</div>
+          )}
 
           <div className="mt-6 flex flex-wrap items-center justify-start gap-2 text-sm lg:text-base">
             <span className="inline-flex items-center gap-2 bg-black px-4 py-1 text-sm font-semibold text-white"><FaTag /> Tags</span>
@@ -252,20 +273,24 @@ export default function BlogDetailPageData({ blog }: { blog: BlogPost }) {
         <section className="rounded-sm border border-slate-200 bg-white p-4 shadow-sm">
           <div className="mx-auto max-w-4xl">
             <div className="mb-4 px-4 pt-4">
-              <h2 className="text-lg font-bold text-gray-800 md:text-xl">Comments ({blog.comments.length})</h2>
+              <h2 className="text-lg font-bold text-gray-800 md:text-xl">Comments ({blog.commentsTotal})</h2>
               <p className="mt-1 text-sm text-gray-500">Join the discussion and share your thoughts.</p>
             </div>
-            <form className="mb-10 space-y-4 rounded-md border border-gray-100 bg-white p-6 shadow-md">
-              <textarea rows={4} placeholder="Write your comment..." className="w-full resize-none rounded-xl border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500" />
-              <button type="button" className="rounded-md bg-orange-600 px-6 py-2 font-medium text-white transition duration-200 hover:bg-orange-700">
-                Post Comment
-              </button>
-            </form>
-            <div className="space-y-8">
-              {blog.comments.map((comment) => (
-                <CommentCard key={comment.id} comment={comment} />
-              ))}
-            </div>
+            {blog.allowComments && (
+              <form className="mb-10 space-y-4 rounded-md border border-gray-100 bg-white p-6 shadow-md">
+                <textarea rows={4} placeholder="Write your comment..." className="w-full resize-none rounded-xl border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                <button type="button" className="rounded-md bg-orange-600 px-6 py-2 font-medium text-white transition duration-200 hover:bg-orange-700">
+                  Post Comment
+                </button>
+              </form>
+            )}
+            {blog.showComments && (
+              <div className="space-y-8">
+                {blog.comments.map((comment) => (
+                  <CommentCard key={comment.id} comment={comment} />
+                ))}
+              </div>
+            )}
           </div>
         </section>
       </main>
@@ -274,22 +299,26 @@ export default function BlogDetailPageData({ blog }: { blog: BlogPost }) {
         <div className="sticky top-20 space-y-8">
           <nav className="min-h-80 rounded-sm border border-slate-200 bg-white p-4 shadow-sm" aria-label="Blog contents">
             <h3 className="mb-2 border-b border-b-slate-400 pb-2 text-xl font-semibold">📑 Contents</h3>
-            <ol className="list-decimal space-y-2 pl-8 text-blue-600">
-              {blog.tableOfContents.map((item) => (
-                <li key={item.id}>
-                  <a href={`#${item.id}`} className="hover:underline">{item.title}</a>
-                  {item.children && (
-                    <ol className="mt-2 list-decimal space-y-2 pl-6">
-                      {item.children.map((child) => (
-                        <li key={child.id}>
-                          <a href={`#${child.id}`} className="hover:underline">{child.title}</a>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </li>
-              ))}
-            </ol>
+            {blog.tableOfContentsHtml ? (
+              <div className="[&_a]:hover:underline [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-8 [&_ol_ol]:mt-2 [&_ol_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-4 text-blue-600" dangerouslySetInnerHTML={{ __html: blog.tableOfContentsHtml }} />
+            ) : (
+              <ol className="list-decimal space-y-2 pl-8 text-blue-600">
+                {blog.tableOfContents.map((item) => (
+                  <li key={item.id}>
+                    <a href={`#${item.id}`} className="hover:underline">{item.title}</a>
+                    {item.children && (
+                      <ol className="mt-2 list-decimal space-y-2 pl-6">
+                        {item.children.map((child) => (
+                          <li key={child.id}>
+                            <a href={`#${child.id}`} className="hover:underline">{child.title}</a>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
           </nav>
 
           <div className="rounded-sm border border-slate-200 bg-white p-4 shadow-sm">
@@ -310,18 +339,26 @@ export default function BlogDetailPageData({ blog }: { blog: BlogPost }) {
             </div>
           </div>
 
-          <div className="rounded-sm border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="mb-3 flex items-center justify-center gap-4">
-              <Avatar initials="SP" />
-              <div>
-                <span className="block text-lg font-bold text-slate-700">Solved PYQs</span>
-                <span className="text-slate-500">10062+ Subscribers</span>
-              </div>
-            </div>
-            <a href="https://youtube.com/@solved-pyqs" target="_blank" rel="noreferrer" className="flex w-full items-center justify-center gap-2 rounded-sm bg-red-500 p-2 text-center font-semibold uppercase text-white transition-all duration-100 hover:bg-red-400">
-              <FaYoutube /> Subscribe
+          {blog.sidebarAd && (
+            <a href={blog.sidebarAd.link} className="block overflow-hidden rounded-sm border border-slate-200 bg-white p-2 shadow-sm">
+              <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-sm"><Image src={blog.sidebarAd.img} alt="Advertisement" fill sizes="(max-width: 1024px) 100vw, 30vw" className="object-cover" unoptimized /></span>
             </a>
-          </div>
+          )}
+
+          {blog.youtubeChannel && (
+            <div className="rounded-sm border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="mb-3 flex items-center justify-center gap-4">
+                <Avatar initials="SP" src={blog.youtubeChannel.logo} alt={blog.youtubeChannel.name} />
+                <div>
+                  <span className="block text-lg font-bold text-slate-700">{blog.youtubeChannel.name}</span>
+                  <span className="text-slate-500">{blog.youtubeChannel.totalSubscribers.toLocaleString('en-IN')}+ Subscribers</span>
+                </div>
+              </div>
+              <a href={blog.youtubeChannel.link} target="_blank" rel="noreferrer" className="flex w-full items-center justify-center gap-2 rounded-sm bg-red-500 p-2 text-center font-semibold uppercase text-white transition-all duration-100 hover:bg-red-400">
+                <FaYoutube /> Subscribe
+              </a>
+            </div>
+          )}
         </div>
       </aside>
     </div>

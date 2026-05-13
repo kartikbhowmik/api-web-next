@@ -1,7 +1,12 @@
+import { z } from 'zod';
+
+import { getEnv } from '@/lib/env';
+
 export type BlogAuthor = {
   name: string;
   avatarInitials: string;
   role?: string;
+  dp?: string;
 };
 
 export type BlogCategory = {
@@ -53,6 +58,7 @@ export type BlogComment = {
   postedAt: string;
   body: string;
   likes: string;
+  userDp?: string;
   replies?: BlogComment[];
   isAdmin?: boolean;
 };
@@ -60,6 +66,18 @@ export type BlogComment = {
 export type BlogNavigationItem = {
   title: string;
   href: string;
+};
+
+export type BlogSidebarAd = {
+  link: string;
+  img: string;
+};
+
+export type BlogYoutubeChannel = {
+  logo: string;
+  name: string;
+  totalSubscribers: number;
+  link: string;
 };
 
 export type BlogPost = {
@@ -76,237 +94,244 @@ export type BlogPost = {
     title: string;
     subtitle: string;
     videoUrl: string;
+    thumbnail?: string;
   };
   content: BlogContentBlock[];
+  contentHtml?: string;
   tableOfContents: { id: string; title: string; children?: { id: string; title: string }[] }[];
+  tableOfContentsHtml?: string;
   comments: BlogComment[];
+  commentsTotal: number;
+  allowComments: boolean;
+  showComments: boolean;
+  sidebarAd?: BlogSidebarAd;
+  youtubeChannel?: BlogYoutubeChannel;
   previous?: BlogNavigationItem;
   next?: BlogNavigationItem;
 };
 
-const dummyBlogPost: BlogPost = {
-  id: 'blog-sbi-cbo-2026',
-  slug: 'sbi-cbo-recruitment-2026',
-  title: 'SBI CBO Recruitment 2026 - Circle Based Officer (CBO) 2273 Vacancy',
-  excerpt:
-    'The State Bank of India has released a Circle Based Officer recruitment notification. Review eligibility, application fees, selection process, important dates, and useful links in one place.',
-  publishedAt: '12 Dec 2025',
-  author: {
-    name: 'Kartik Bhowmik',
-    avatarInitials: 'KB',
-    role: 'Exam updates editor',
-  },
-  category: {
-    name: 'Recruitments',
-    slug: 'recruitments',
-  },
-  stats: [
-    { label: 'Bookmarks', value: '2.4k' },
-    { label: 'Likes', value: '1.1k' },
-    { label: 'Comments', value: '200' },
-  ],
-  tags: ['SBI', 'CBO', 'Banking'],
-  hero: {
-    title: 'SBI CBO Recruitment 2026',
-    subtitle: 'Notification, vacancy, eligibility, selection process, and application details.',
-    videoUrl: 'https://www.youtube.com/embed/jO7lMXe3Uas',
-  },
-  tableOfContents: [
-    { id: 'overview', title: 'SBI CBO Recruitment 2026 - Overview' },
-    {
-      id: 'eligibility-criteria',
-      title: 'Eligibility Criteria',
-      children: [
-        { id: 'age-limit', title: 'Age Limit' },
-        { id: 'age-relaxation', title: 'Upper age relaxation' },
-        { id: 'educational-qualification', title: 'Educational Qualification' },
-      ],
-    },
-    { id: 'application-fee', title: 'Application Fee' },
-    { id: 'selection-process', title: 'Selection Process' },
-    { id: 'how-to-apply', title: 'How to Apply For SBI CBO Recruitment?' },
-    { id: 'important-dates', title: 'Important Dates' },
-    { id: 'important-links-n-notice', title: 'Important Links & Notification' },
-  ],
-  content: [
-    {
-      type: 'paragraph',
-      text:
-        'SBI CBO Recruitment 2026: The State Bank of India (SBI) has released the latest notification for the post of Circle Based Officer (CBO) with 2273 vacancies. Eligible candidates can apply from the official website starting from 29th January 2026. All important details related to SBI CBO Recruitment 2026 are given below.',
-      emphasis: ['SBI CBO Recruitment 2026', 'Circle Based Officer (CBO)', '29th January 2026'],
-    },
-    { type: 'heading', id: 'overview', level: 2, text: 'SBI CBO Recruitment 2026 - Overview' },
-    {
-      type: 'table',
-      table: {
-        rows: [
-          ['Name of Organization', 'State Bank of India (SBI)'],
-          ['Last Date', '25 Feb 2026'],
-          ['Total Vacancies', '2273 Posts'],
-          ['Name of Post', 'Circle Based Officer (CBO)'],
-          ['Mode of Application', 'Online'],
-          ['Category', 'Bank Job'],
-          ['Job Location', 'All India'],
-          ['Official Website', 'www.sbi.co.in'],
-        ],
-      },
-    },
-    { type: 'heading', id: 'eligibility-criteria', level: 2, text: 'Eligibility Criteria' },
-    { type: 'heading', id: 'age-limit', level: 3, text: 'Age Limit' },
-    {
-      type: 'paragraph',
-      text: 'Candidates should not be less than 21 years of age and should not be more than 30 years of age as on 31st December 2025.',
-    },
-    { type: 'heading', id: 'age-relaxation', level: 4, text: 'Upper Age Relaxation' },
-    {
-      type: 'list',
-      items: [
-        'SC/ST candidates: 5 years',
-        'OBC candidates: 3 years',
-        'PwBD/UR-EWS candidates: 10 years',
-        'PwBD (OBC) candidates: 13 years',
-        'PwBD (SC/ST) candidates: 15 years',
-      ],
-    },
-    { type: 'heading', id: 'educational-qualification', level: 3, text: 'Educational Qualification' },
-    {
-      type: 'paragraph',
-      text:
-        'Candidates should have a graduation degree in any discipline from a recognized university or an equivalent qualification recognized by the Central Government.',
-    },
-    { type: 'heading', id: 'application-fee', level: 2, text: 'Application Fee' },
-    {
-      type: 'list',
-      items: [
-        'General candidates: Rs. 750/-',
-        'OBC candidates: Rs. 750/-',
-        'EWS candidates: Rs. 750/-',
-        'SC, ST, and PwBD candidates: Free',
-      ],
-    },
-    {
-      type: 'paragraph',
-      text:
-        'Payment mode: Candidates can pay their examination fees through an online payment gateway using debit card, credit card, net banking, or UPI.',
-    },
-    { type: 'heading', id: 'selection-process', level: 2, text: 'Selection Process' },
-    {
-      type: 'list',
-      items: [
-        'Selection will be based on an online test, screening, and interview.',
-        'The objective test duration is 2 hours and includes 4 sections for a total of 120 marks.',
-        'There will be no penalty for wrong answers in objective tests.',
-        'There will be separate timing for every section.',
-      ],
-    },
-    {
-      type: 'table',
-      table: {
-        headers: ['Test Name', 'No. of MCQ', 'Max Marks', 'Duration'],
-        rows: [
-          ['English Language', '30', '30', '30 Minutes'],
-          ['Banking Knowledge', '40', '40', '40 Minutes'],
-          ['General Awareness/Economy', '30', '30', '30 Minutes'],
-          ['Computer Aptitude', '20', '20', '20 Minutes'],
-          ['Total', '120', '120', '02 Hours'],
-        ],
-      },
-    },
-    { type: 'heading', id: 'how-to-apply', level: 2, text: 'How To Apply For SBI CBO Recruitment?' },
-    {
-      type: 'list',
-      items: [
-        'Visit the official recruitment portal.',
-        'Click on the online application link.',
-        'Fill out the application form with correct details.',
-        'Upload passport size photograph, signature, and other required documents.',
-        'Pay the application fee as per your category and submit the form.',
-        'Take a printout of the submitted application form for future reference.',
-      ],
-    },
-    { type: 'heading', id: 'important-dates', level: 2, text: 'Important Dates of SBI CBO Recruitment 2026' },
-    {
-      type: 'table',
-      table: {
-        rows: [
-          ['Starting Date of Apply Online', '29 January 2026'],
-          ['Last Date of Apply Online', '25 February 2026'],
-          ['Admit Card Release', 'Before Exam'],
-          ['Exam Date', 'To be notified'],
-        ],
-      },
-    },
-    { type: 'heading', id: 'important-links-n-notice', level: 2, text: 'Important Links & Notification' },
-    {
-      type: 'notice',
-      title: 'Important Web Links',
-      items: [
-        { label: 'Online Application Link', href: '#', value: 'Apply Online' },
-        { label: 'Advertisement Details', href: '#', value: 'Download Notification' },
-        { label: 'Official Website', href: 'https://www.sbi.co.in', value: 'Visit Website' },
-      ],
-    },
-  ],
-  comments: [
-    {
-      id: 'comment-1',
-      author: 'Kartik Bhowmik',
-      avatarInitials: 'KB',
-      postedAt: '2 hours ago',
-      body: 'This article helped me understand the topic clearly. Please upload more previous year question solutions!',
-      likes: '25',
-    },
-    {
-      id: 'comment-2',
-      author: 'Rahul Sarkar',
-      avatarInitials: 'RS',
-      postedAt: '2 hours ago',
-      body: 'The table format makes the recruitment information easy to revise before applying.',
-      likes: '1.1k',
-      replies: [
-        {
-          id: 'comment-2-reply-1',
-          author: 'Admin',
-          avatarInitials: 'SP',
-          postedAt: '1 hour ago',
-          body: 'Thank you Rahul! More PYQs and recruitment updates are coming soon.',
-          likes: '18',
-          isAdmin: true,
-        },
-      ],
-    },
-    {
-      id: 'comment-3',
-      author: 'Salman Khan',
-      avatarInitials: 'SK',
-      postedAt: '45 minutes ago',
-      body: 'Please add a quick checklist for documents required during the application process.',
-      likes: '64',
-    },
-  ],
-  previous: {
-    title: 'SSC GD 2026-2027 Apply Notification Out',
-    href: '/blog/ssc-gd-2026-2027-apply-notification-out',
-  },
-  next: {
-    title: 'Assam ADRE 3.0 Apply Notification Out',
-    href: '/blog/assam-adre-3-apply-notification-out',
-  },
-};
+const tagSchema = z.object({
+  name: z.string().min(1),
+  slug: z.string().min(1),
+});
 
-export async function getBlogPost(slug: string): Promise<BlogPost | null> {
-  // API-ready seam: replace this dummy-data lookup with a fetch call when the blog detail API is available.
-  if (!slug || slug === dummyBlogPost.slug) {
-    return dummyBlogPost;
+const apiBlogResponseSchema = z.object({
+  success: z.boolean(),
+  message: z.string().optional(),
+  data: z.object({
+    content: z.object({
+      title: z.string().min(1),
+      author: z.object({
+        dp: z.string().url().optional(),
+        name: z.string().min(1),
+      }),
+      published_date: z.string().min(1),
+      category: tagSchema,
+      totalLikes: z.number().int().nonnegative().default(0),
+      totalComments: z.number().int().nonnegative().default(0),
+      thumbnail: z.string().url().optional(),
+      video: z.string().min(1).optional(),
+      body: z.string().default(''),
+      tags: z.array(tagSchema).default([]),
+      previous: z
+        .object({
+          title: z.string().min(1),
+          slug: z.string().min(1),
+        })
+        .nullable()
+        .optional(),
+      next: z
+        .object({
+          title: z.string().min(1),
+          slug: z.string().min(1),
+        })
+        .nullable()
+        .optional(),
+    }),
+    sidebar: z
+      .object({
+        contentNavigator: z.string().default(''),
+        ad: z
+          .object({
+            link: z.string().min(1),
+            img: z.string().url(),
+          })
+          .optional(),
+        youtubeChannel: z
+          .object({
+            logo: z.string().url(),
+            name: z.string().min(1),
+            totalSubscribers: z.number().int().nonnegative(),
+            link: z.string().url(),
+          })
+          .optional(),
+      })
+      .optional(),
+    comments: z
+      .object({
+        allowComments: z.boolean().default(false),
+        showComments: z.boolean().default(false),
+        totalComments: z.number().int().nonnegative().default(0),
+        data: z
+          .array(
+            z.object({
+              userDp: z.string().url().optional(),
+              userName: z.string().min(1),
+              commnt: z.string().optional(),
+              comment: z.string().optional(),
+              commentOn: z.string().min(1).optional(),
+              totalLikes: z.number().int().nonnegative().default(0),
+            })
+          )
+          .default([]),
+      })
+      .optional(),
+  }),
+});
+
+function getInitials(name: string) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || 'SP';
+}
+
+function formatCompactNumber(value: number) {
+  return new Intl.NumberFormat('en-IN', {
+    notation: value >= 1000 ? 'compact' : 'standard',
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+function stripHtml(html: string) {
+  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function normalizeHtml(html: string) {
+  return html.trim().replace(/^<+(?=[a-z][\w:-]*(\s|>|$))/i, '<');
+}
+
+function formatCommentDate(value?: string) {
+  if (!value) {
+    return '';
   }
 
+  const timestamp = Number(value);
+  if (!Number.isNaN(timestamp)) {
+    return new Intl.DateTimeFormat('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date(timestamp));
+  }
+
+  return value;
+}
+
+function getYoutubeEmbedUrl(video?: string) {
+  if (!video) {
+    return '';
+  }
+
+  if (video.startsWith('http')) {
+    return video;
+  }
+
+  return `https://www.youtube.com/embed/${encodeURIComponent(video)}`;
+}
+
+function mapBlogApiResponse(slug: string, response: z.infer<typeof apiBlogResponseSchema>): BlogPost | null {
+  if (!response.success) {
+    return null;
+  }
+
+  const { content, sidebar, comments } = response.data;
+  const contentText = stripHtml(content.body);
+  const excerpt = contentText.length > 160 ? `${contentText.slice(0, 157)}...` : contentText;
+  const commentItems = comments?.data ?? [];
+
   return {
-    ...dummyBlogPost,
-    id: `dummy-${slug}`,
+    id: `blog-${slug}`,
     slug,
+    title: content.title,
+    excerpt,
+    publishedAt: content.published_date,
+    author: {
+      name: content.author.name,
+      avatarInitials: getInitials(content.author.name),
+      dp: content.author.dp,
+    },
+    category: content.category,
+    stats: [
+      { label: 'Likes', value: formatCompactNumber(content.totalLikes) },
+      { label: 'Comments', value: formatCompactNumber(content.totalComments) },
+    ],
+    tags: content.tags.map((tag) => tag.name),
+    hero: {
+      title: content.title,
+      subtitle: excerpt,
+      videoUrl: getYoutubeEmbedUrl(content.video),
+      thumbnail: content.thumbnail,
+    },
+    content: [],
+    contentHtml: normalizeHtml(content.body),
+    tableOfContents: [],
+    tableOfContentsHtml: sidebar?.contentNavigator ? normalizeHtml(sidebar.contentNavigator) : undefined,
+    comments: commentItems.map((comment, index) => ({
+      id: `${slug}-comment-${index + 1}`,
+      author: comment.userName,
+      avatarInitials: getInitials(comment.userName),
+      postedAt: formatCommentDate(comment.commentOn),
+      body: comment.commnt ?? comment.comment ?? '',
+      likes: formatCompactNumber(comment.totalLikes),
+      userDp: comment.userDp,
+    })),
+    commentsTotal: comments?.totalComments ?? content.totalComments,
+    allowComments: comments?.allowComments ?? false,
+    showComments: comments?.showComments ?? false,
+    sidebarAd: sidebar?.ad,
+    youtubeChannel: sidebar?.youtubeChannel,
+    previous: content.previous
+      ? {
+          title: content.previous.title,
+          href: `/blog/${content.previous.slug}`,
+        }
+      : undefined,
+    next: content.next
+      ? {
+          title: content.next.title,
+          href: `/blog/${content.next.slug}`,
+        }
+      : undefined,
   };
 }
 
+export async function getBlogPost(slug: string): Promise<BlogPost | null> {
+  if (!slug) {
+    return null;
+  }
+
+  const { BASE_URL } = getEnv();
+  const response = await fetch(`${BASE_URL}/api/v1/blogs/${encodeURIComponent(slug)}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch blog post. Status: ${response.status}`);
+  }
+
+  const responseData = apiBlogResponseSchema.parse(await response.json());
+  return mapBlogApiResponse(slug, responseData);
+}
+
 export async function getBlogSlugs() {
-  return [dummyBlogPost.slug];
+  return [];
 }
