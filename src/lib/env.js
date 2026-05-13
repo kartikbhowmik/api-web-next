@@ -1,7 +1,9 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-  BASE_URL: z.string().min(10, "BASE_URL is required"),
+  BASE_URL: z.string().optional(),
+  VERCEL_URL: z.string().optional(),
+  VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
   REDIS_URL: z.string().min(1, "REDIS_URL is required"),
   SMTP_HOST: z.string().min(1, "SMTP_HOST is required"),
@@ -20,6 +22,38 @@ const envSchema = z.object({
 
 let cachedEnv;
 
+function withProtocol(url) {
+  if (!url) {
+    return undefined;
+  }
+
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
+
+function isLocalhostUrl(url) {
+  try {
+    const { hostname } = new URL(url);
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "0.0.0.0" || hostname === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+function resolveBaseUrl(env) {
+  const vercelUrl = withProtocol(env.VERCEL_PROJECT_PRODUCTION_URL ?? env.VERCEL_URL);
+  const configuredBaseUrl = withProtocol(env.BASE_URL);
+
+  if (configuredBaseUrl && !(process.env.VERCEL && isLocalhostUrl(configuredBaseUrl))) {
+    return configuredBaseUrl.replace(/\/$/, "");
+  }
+
+  if (vercelUrl) {
+    return vercelUrl.replace(/\/$/, "");
+  }
+
+  throw new Error("BASE_URL is required outside Vercel");
+}
+
 export function getEnv() {
   if (cachedEnv) {
     return cachedEnv;
@@ -36,6 +70,11 @@ export function getEnv() {
     throw new Error(`Invalid environment configuration: ${JSON.stringify(missing)}`);
   }
 
-  cachedEnv = parsed.data;
+  const baseUrl = resolveBaseUrl(parsed.data);
+
+  cachedEnv = {
+    ...parsed.data,
+    BASE_URL: baseUrl,
+  };
   return cachedEnv;
 }
