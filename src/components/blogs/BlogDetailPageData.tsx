@@ -3,19 +3,15 @@ import Link from 'next/link';
 import {
   FaArrowLeft,
   FaArrowRight,
-  FaBookmark,
   FaCalendarDays,
   FaCommentDots,
-  FaFacebookF,
-  FaLink,
   FaRegThumbsUp,
-  FaShareNodes,
   FaTag,
-  FaWhatsapp,
   FaYoutube,
 } from 'react-icons/fa6';
 
 import type { BlogComment, BlogContentBlock, BlogPost } from '@/lib/blog-detail-data';
+import BlogHeaderActions from '@/components/blogs/BlogHeaderActions';
 
 function emphasizeText(text: string, terms: string[] = []) {
   if (terms.length === 0) {
@@ -204,20 +200,7 @@ export default function BlogDetailPageData({ blog }: { blog: BlogPost }) {
               </Link>
             </div>
 
-            <div className="flex w-full flex-wrap items-center justify-start gap-2 text-sm lg:w-1/3 lg:justify-end lg:text-base">
-              <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 shadow-md transition hover:bg-slate-300" aria-label="Bookmark blog">
-                <FaBookmark />
-              </button>
-              {blog.stats.map((stat) => (
-                <button key={stat.label} type="button" className="inline-flex items-center gap-2 rounded-full bg-slate-200 px-4 py-1 shadow-md transition hover:bg-slate-300" aria-label={stat.label}>
-                  {stat.label === 'Likes' ? <FaRegThumbsUp /> : <FaCommentDots />}
-                  <span>{stat.value}</span>
-                </button>
-              ))}
-              <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 shadow-md transition hover:bg-slate-300" aria-label="Share blog">
-                <FaShareNodes />
-              </a>
-            </div>
+            <BlogHeaderActions stats={blog.stats} title={blog.title} sharePath={shareUrl} />
           </div>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -321,27 +304,9 @@ export default function BlogDetailPageData({ blog }: { blog: BlogPost }) {
             )}
           </nav>
 
-          <div className="rounded-sm border border-slate-200 bg-white p-4 shadow-sm">
-            <h3 className="mb-4 text-lg font-semibold text-slate-800">Share this article</h3>
-            <div className="grid grid-cols-3 gap-3 text-center text-sm">
-              <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} className="rounded-xl p-3 transition hover:bg-blue-50">
-                <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white"><FaFacebookF /></span>
-                <span className="mt-2 block">Facebook</span>
-              </a>
-              <a href={`https://wa.me/?text=${encodeURIComponent(`${blog.title} ${shareUrl}`)}`} className="rounded-xl p-3 transition hover:bg-green-50">
-                <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-green-500 text-white"><FaWhatsapp /></span>
-                <span className="mt-2 block">WhatsApp</span>
-              </a>
-              <a href={shareUrl} className="rounded-xl p-3 transition hover:bg-gray-100">
-                <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-gray-700 text-white"><FaLink /></span>
-                <span className="mt-2 block">Copy</span>
-              </a>
-            </div>
-          </div>
-
           {blog.sidebarAd && (
             <a href={blog.sidebarAd.link} className="block overflow-hidden rounded-sm border border-slate-200 bg-white p-2 shadow-sm">
-              <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-sm"><Image src={blog.sidebarAd.img} alt="Advertisement" fill sizes="(max-width: 1024px) 100vw, 30vw" className="object-cover" unoptimized /></span>
+              <span className="relative block aspect-square w-full overflow-hidden rounded-sm bg-slate-50"><Image src={blog.sidebarAd.img} alt="Advertisement" fill sizes="(max-width: 1024px) 100vw, 30vw" className="object-contain" unoptimized /></span>
             </a>
           )}
 

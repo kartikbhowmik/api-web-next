@@ -1,3 +1,33 @@
 @import "tailwindcss";
 
 @source "../safelist.tx";
+
+@keyframes blog-share-backdrop-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes blog-share-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.blog-share-backdrop {
+  animation: blog-share-backdrop-in 180ms ease-out;
+}
+
+.blog-share-panel {
+  animation: blog-share-panel-in 220ms ease-out;
+}
