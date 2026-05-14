@@ -204,7 +204,7 @@ export default function CourseStudyPage({
   }
 
   const tabButtonClass = (tab: TabKey) =>
-    `py-2 px-5 lg:px-6 hover:bg-orange-400 hover:text-white transition-colors duration-300 ${
+    `cursor-pointer py-2 px-5 lg:px-6 hover:bg-orange-400 hover:text-white transition-colors duration-300 ${
       activeTab === tab ? 'bg-orange-500 text-white font-semibold' : 'text-slate-700'
     }`;
 
@@ -253,7 +253,7 @@ export default function CourseStudyPage({
                 <section className="-mt-6">
                   <div className="flex items-center justify-between px-4 lg:px-6 text-sm">
                     <div className="flex items-center gap-2">
-                      <button type="button" className="group w-8 h-8 flex items-center justify-center rounded-full bg-blue-200 hover:bg-blue-500 text-blue-500 transition-all duration-300 shadow-md" aria-label="Bookmark class">
+                      <button type="button" className="cursor-pointer group w-8 h-8 flex items-center justify-center rounded-full bg-blue-200 hover:bg-blue-500 text-blue-500 transition-all duration-300 shadow-md" aria-label="Bookmark class">
                         <FaRegStar className="group-hover:text-white" />
                       </button>
                       <a href={`https://wa.me/?text=${shareText}`} target="_blank" rel="noreferrer" className="group w-8 h-8 flex items-center justify-center rounded-full bg-green-200 hover:bg-green-500 transition-all duration-300 shadow-md" aria-label="Share on WhatsApp">
@@ -262,7 +262,7 @@ export default function CourseStudyPage({
                       <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" className="group w-8 h-8 flex items-center justify-center rounded-full bg-pink-200 hover:bg-pink-500 transition-all duration-300 shadow-md" aria-label="Open Instagram">
                         <FaInstagram className="text-pink-600 group-hover:text-white" />
                       </a>
-                      <button type="button" onClick={copyLink} className="group w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-800 transition-all duration-300 shadow-md" aria-label="Copy link">
+                      <button type="button" onClick={copyLink} className="cursor-pointer group w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-800 transition-all duration-300 shadow-md" aria-label="Copy link">
                         <FaLink className="text-gray-600 group-hover:text-white" />
                       </button>
                     </div>
