@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Course Page</title>
+    <link rel="stylesheet" href="./assets/css/output.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+  </head>
+  <body class="bg-gray-100">
+    <!-- Navbar -->
+    <nav class="bg-orange-50 relative shadow-sm sticky top-0">
+      <div class="max-w-7xl mx-auto px-4">
+        <div class="flex justify-between items-center h-16">
+          <!-- Left: Logo -->
+          <div class="text-xl font-bold cursor-pointer">
+            <span class="text-orange-500">Solved</span> PYQs
+          </div>
+
+          <!-- Right: Desktop Menu -->
+          <div class="hidden md:flex md:items-center space-x-6 font-medium">
+            <a href="./" class="hover:text-orange-500">Home</a>
+            <a href="./pyqs.html" class="hover:text-orange-500">PYQs</a>
+            <a href="./blogs.html" class="hover:text-orange-500">Blogs</a>
+            <a href="./courses.html" class="hover:text-orange-500">Courses</a>
+            <a
+              href="./login.html"
+              class="bg-orange-500 py-1 px-3 text-white hover:bg-orange-600 rounded"
+              >Login</a
+            >
+          </div>
+
+          <!-- Mobile Hamburger -->
+          <button id="menu-btn" class="md:hidden focus:outline-none">
+            <svg
+              class="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div
+        id="mobile-menu"
+        class="hidden md:hidden bg-white shadow-md rounded-md fixed top-16 right-4 min-w-40"
+      >
+        <a href="./" class="block px-4 py-2 hover:bg-gray-100">Home</a>
+        <a href="./pyqs.html" class="block px-4 py-2 hover:bg-gray-100">PYQs</a>
+        <a href="./blogs.html" class="block px-4 py-2 hover:bg-gray-100"
+          >Blogs</a
+        >
+        <a href="./courses.html" class="block px-4 py-2 hover:bg-gray-100"
+          >Courses</a
+        >
+        <a href="./login.html" class="block px-4 py-2 hover:bg-gray-100"
+          >Login</a
+        >
+      </div>
+    </nav>
+
+    <!-- Main Wrapper Start -->
+    <div class="flex flex-col lg:flex-row gap-4 max-w-7xl mx-auto lg:px-6 lg:py-12">
+      
+      <!-- Main Container Start -->
+      <main class="lg:basis-[70%]">
+        <div class="bg-white lg:shadow-sm lg:border bg-slate-200 lg:rounded-sm min-h-[500px] lg:min-h-[955px]">
+          
+          <!-- Video Container -->
+          <div class="bg-slate-200 aspect-video border border-slate-600">
+            <iframe
+                class="w-full h-full"
+                src="https://www.youtube.com/embed/jO7lMXe3Uas***"
+                frameborder="0"
+                allowfullscreen
+              ></iframe>
+          </div>
+
+          <!-- Tabs Container Start -->
+          <div id="tabs-container" class="bg-slate-200 shadow-md flex items-center justify-between lg:justify-normal text-sm lg:text-base">
+            <button class="py-2 px-5 lg:px-6 hover:bg-orange-400 hover:text-white bg-orange-500 text-white transition-colors duration-300 font-semibold" data-container-id="overview">Overview</button>
+            <button class="py-2 px-5 lg:px-6 hover:bg-orange-400 hover:text-white transition-colors duration-300" data-container-id="notes">Notes</button>
+            <button class="py-2 px-5 lg:px-6 hover:bg-orange-400 hover:text-white transition-colors duration-300" data-container-id="comments">Comments</button>
+            <button class="lg:hidden py-2 px-5 lg:px-6 hover:bg-orange-400 hover:text-white transition-colors duration-300" data-container-id="classes"><i class="fa-regular fa-square-plus"></i></button>
+          </div>
+          <!-- Tabs Container End -->
+
+          <!-- Tab Containers Section Start -->
+          <div class="min-h-[350px] lg:min-h-[600px]" id="tab-containers-section">
+            <!-- Link Copy Alert -->
+            <div id="toast" class="w-fit translate-y-10 opacity-0 pointer-events-none transition-all duration-500">
+              <div class="flex items-center gap-3 bg-gray-900 text-white px-5 py-3 rounded-xl shadow-2xl">
+                  <i class="fas fa-check-circle text-green-400 text-lg"></i>
+                  <span class="text-sm font-medium">Link copied successfully!</span>
+              </div>
+            </div>
+
+            <!-- Overview -->
+            <div id="overview" class="tab-container -mt-6">
+
+              <!-- Date, Bookmark & Share Container Start -->
+              <div class="flex items-center justify-between px-4 lg:px-6 text-sm">
+                <!-- Bookmark & Share -->
+                <div class="flex items-center gap-2">
+                  <!-- Bookmark -->
+                  <button class="group w-8 h-8 flex items-center justify-center rounded-full bg-blue-200 hover:bg-blue-500 text-blue-500 transition-all duration-300 shadow-md">
+                    <i class="fa-regular fa-star group-hover:text-white"></i>
+                    <!-- <i class="fa-solid fa-star"></i> -->
+                  </button>
+
+                  <!-- WhatsApp -->
+                  <a href="https://wa.me/?text=pyqsset1"
+                    target="_blank"
+                    class="group w-8 h-8 flex items-center justify-center rounded-full bg-green-200 hover:bg-green-500 transition-all duration-300 shadow-md">
+                      <i class="fab fa-whatsapp text-green-600 group-hover:text-white"></i>
+                  </a>
+
+                  <!-- Instagram (Profile link example) -->
+                  <a href="https://www.instagram.com/"
+                    target="_blank"
+                    class="group w-8 h-8 flex items-center justify-center rounded-full bg-pink-200 hover:bg-pink-500 transition-all duration-300 shadow-md">
+                      <i class="fab fa-instagram text-pink-600 group-hover:text-white"></i>
+                  </a>
+
+                  <!-- Custom Share (Copy Link) -->
+                  <button onclick="copyLink()"
+                      class="group w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-800 transition-all duration-300 shadow-md">
+                      <i class="fas fa-link text-gray-600 group-hover:text-white"></i>
+                  </button>
+                </div>
+                <!-- Date -->
+                <div>
+                  <span class="text-orange-500">
+                    <i class="fa-regular fa-clock"></i>
+                    <span>12 March 2026</span>
+                  </span>
+                </div>
+              </div>
+              <!-- Date, Bookmark & Share Container End -->
+              
+              <!-- Title -->
+              <h1 class="lg:text-2xl text-slate-700 font-semibold mt-6 px-6">Percentage class 01 - Basic Concept of Percentage</h1>
+
+              <!-- Paragrap -->
+              <p class="pt-4 pb-6 px-6 lg:text-justify text-slate-700 text-sm lg:text-base leading-6">
+                A percentage is a number or ratio expressed as a fraction of 100. The word "percent" originates from the Latin phrase per centum, which literally translates to "by the hundred". In mathematical notation, it is represented by the symbol %
+              </p>
+
+              <!-- Sub Heading -->
+              <h2 class="lg:text-lg text-slate-700 font-semibold px-6">Core Concepts</h2>
+              <ul class="list-disc pl-14 pr-6 py-4 text-slate-700">
+                <li class="leading-6">Part-to-Whole Relationship: Percentages describe how much of a "whole" is represented by a specific "part," where the whole is always considered to be 100 equal pieces.</li>
+                <li class="leading-6">Dimensionless Number: Because it is a ratio, a percentage is a pure number without a unit of measurement (like meters or kilograms).</li>
+                <li class="leading-6">Relative Value: A percentage is always relative to its "whole" or referent; for example, 20% of 100 is a different absolute value than 20% of 1,000. </li>
+              </ul>
+
+              <h2 class="lg:text-lg text-slate-700 font-semibold px-6">Fundamental Formulas</h2>
+              <p class="pt-1 px-6 lg:text-justify text-slate-700 text-sm lg:text-base leading-6">
+                The most commonn way to calculate a percentage is
+              </p>
+              <ul class="list-disc pl-14 pr-6 py-4 text-slate-700">
+                <li class="leading-6">Finding a specific amount: To find of , multiply by the decimal form of the percent ( ).</li>
+                <li class="leading-6">Percentage Change: Used to show how much a value has increased or decreased over time.</li>
+              </ul>
+
+              <h2 class="lg:text-lg text-slate-700 font-semibold px-6">Conversions</h2>
+              <p class="pt-1 pb-2 px-6 lg:text-justify text-slate-700 text-sm lg:text-base leading-6">
+                Percentages can be interchanged with decimals and fractions to simplify calculations: 
+              </p>
+              <ul class="list-disc pl-14 pr-6 pb-8 text-slate-700">
+                <li class="leading-6">To Decimal: Divide the percentage by 100 (e.g., ).</li>
+                <li class="leading-6">To Fraction: Place the percent value over a denominator of 100 and simplify (e.g., ).</li>
+                <li class="leading-6">From Fraction/Decimal: Multiply by 100 and add the "%" sign.</li>
+              </ul>
+            </div>
+            <!-- Overview End -->
+            
+            <!-- Notes -->
+            <div id="notes" class="tab-container hidden -mt-6">
+              <!-- Login Required Alert -->
+              <div class="max-w-4xl mx-auto px-4 my-2">
+                  <div class="flex items-start gap-4 p-5 rounded-2xl border border-amber-200 bg-amber-50 shadow-sm">
+
+                      <!-- Icon -->
+                      <div class="flex-shrink-0">
+                          <svg xmlns="http://www.w3.org/2000/svg" 
+                              class="w-6 h-6 text-amber-600 mt-1" 
+                              fill="none" 
+                              viewBox="0 0 24 24" 
+                              stroke="currentColor">
+                              <path stroke-linecap="round" 
+                                    stroke-linejoin="round" 
+                                    stroke-width="2" 
+                                    d="M12 11c1.657 0 3-1.343 3-3S13.657 5 12 5 
+                                      9 6.343 9 8s1.343 3 3 3zm0 2c-2.761 0-5 
+                                      1.343-5 3v1h10v-1c0-1.657-2.239-3-5-3z"/>
+                          </svg>
+                      </div>
+
+                      <!-- Content -->
+                      <div class="flex-1">
+                          <h4 class="text-sm md:text-base font-semibold text-amber-800">
+                              Login Required
+                          </h4>
+                          <p class="text-sm text-amber-700 mt-1">
+                              You must be logged in to accsss notes & study materials. 
+                              Please sign in now.
+                          </p>
+
+                          <div class="mt-4">
+                              <a href="/login.php"
+                                class="inline-flex items-center gap-2 px-4 py-2 
+                                        bg-amber-600 hover:bg-amber-700 
+                                        text-white text-sm font-medium 
+                                        rounded-xl transition duration-200">
+
+                                  <!-- Lock Icon -->
+                                  <svg xmlns="http://www.w3.org/2000/svg" 
+                                      class="w-4 h-4" 
+                                      fill="none" 
+                                      viewBox="0 0 24 24" 
+                                      stroke="currentColor">
+                                      <path stroke-linecap="round" 
+                                            stroke-linejoin="round" 
+                                            stroke-width="2" 
+                                            d="M12 11V8a4 4 0 10-8 0v3m16 0h-4m-8 
+                                              0H4m8 0v4m0 0H8m4 0h4"/>
+                                  </svg>
+
+                                  Login Now
+                              </a>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+
+              <!-- Table  -->
+              <div class="m-4 mt-6">
+              <table class="w-full border-collapse border border-slate-500 text-sm lg:text-base text-slate-700">
+              <thead>
+                <tr class="bg-slate-500 font-bold text-white">
+                  <td class="border border-slate-500 py-1 px-2">Serial&nbsp;No.</td>
+                  <td class="border border-slate-500 py-1 px-2">Title</td>
+                  <td class="border border-slate-500 py-1 px-2">Size</td>
+                  <td class="border border-slate-500 py-1 px-2">Download</td>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="bg-slate-50 hover:bg-orange-300">
+                  <td class="border border-slate-500 py-1 px-2">1</td>
+                  <td class="border border-slate-500 py-1 px-2">Percentage Table Notes</td>
+                  <td class="border border-slate-500 py-1 px-2">30kb</td>
+                  <td class="border border-slate-500 py-1 px-2"><a href="#"><i class="fa-solid fa-download"></i></a></td>
+                </tr>
+                <tr class="bg-slate-200 hover:bg-orange-300">
+                  <td class="border border-slate-500 py-1 px-2">2</td>
+                  <td class="border border-slate-500 py-1 px-2">Top 50 Question of Percentage</td>
+                  <td class="border border-slate-500 py-1 px-2">1.2mb</td>
+                  <td class="border border-slate-500 py-1 px-2"><a href="#"><i class="fa-solid fa-download"></i></a></td>
+                </tr>
+                <tr class="bg-slate-50 hover:bg-orange-300">
+                  <td class="border border-slate-500 py-1 px-2">3</td>
+                  <td class="border border-slate-500 py-1 px-2">Percentage Table Notes</td>
+                  <td class="border border-slate-500 py-1 px-2">30kb</td>
+                  <td class="border border-slate-500 py-1 px-2"><a href="#"><i class="fa-solid fa-download"></i></a></td>
+                </tr>
+                <tr class="bg-slate-200 hover:bg-orange-300">
+                  <td class="border border-slate-500 py-1 px-2">4</td>
+                  <td class="border border-slate-500 py-1 px-2">Top 50 Question of Percentage</td>
+                  <td class="border border-slate-500 py-1 px-2">1.2mb</td>
+                  <td class="border border-slate-500 py-1 px-2"><a href="#"><i class="fa-solid fa-download"></i></a></td>
+                </tr>
+                <tr class="bg-slate-50 hover:bg-orange-300">
+                  <td class="border border-slate-500 py-1 px-2">5</td>
+                  <td class="border border-slate-500 py-1 px-2">Percentage Table Notes</td>
+                  <td class="border border-slate-500 py-1 px-2">30kb</td>
+                  <td class="border border-slate-500 py-1 px-2"><a href="#"><i class="fa-solid fa-download"></i></a></td>
+                </tr>
+                <tr class="bg-slate-200 hover:bg-orange-300">
+                  <td class="border border-slate-500 py-1 px-2">6</td>
+                  <td class="border border-slate-500 py-1 px-2">Top 50 Question of Percentage</td>
+                  <td class="border border-slate-500 py-1 px-2">1.2mb</td>
+                  <td class="border border-slate-500 py-1 px-2"><a href="#"><i class="fa-solid fa-download"></i></a></td>
+                </tr>
+              </tbody>
+              </table>
+          </div>
+
+            </div>
+            <!-- Notes End -->
+            
+            <!-- Comments -->
+            <div id="comments" class="tab-container hidden -mt-6">
+              <!-- Login Requuired Alert  -->
+              <div class="max-w-4xl mx-auto px-4 my-2 hidden">
+                <div class="flex items-start gap-4 p-5 rounded-2xl border border-amber-200 bg-amber-50 shadow-sm">
+
+                    <!-- Icon -->
+                    <div class="flex-shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" 
+                            class="w-6 h-6 text-amber-600 mt-1" 
+                            fill="none" 
+                            viewBox="0 0 24 24" 
+                            stroke="currentColor">
+                            <path stroke-linecap="round" 
+                                  stroke-linejoin="round" 
+                                  stroke-width="2" 
+                                  d="M12 11c1.657 0 3-1.343 3-3S13.657 5 12 5 
+                                    9 6.343 9 8s1.343 3 3 3zm0 2c-2.761 0-5 
+                                    1.343-5 3v1h10v-1c0-1.657-2.239-3-5-3z"/>
+                        </svg>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="flex-1">
+                        <h4 class="text-sm md:text-base font-semibold text-amber-800">
+                            Login Required
+                        </h4>
+                        <p class="text-sm text-amber-700 mt-1">
+                            You must be logged in to post a comment. 
+                            Please sign in to join the discussion.
+                        </p>
+
+                        <div class="mt-4">
+                            <a href="/login.php"
+                              class="inline-flex items-center gap-2 px-4 py-2 
+                                      bg-amber-600 hover:bg-amber-700 
+                                      text-white text-sm font-medium 
+                                      rounded-xl transition duration-200">
+
+                                <!-- Lock Icon -->
+                                <svg xmlns="http://www.w3.org/2000/svg" 
+                                    class="w-4 h-4" 
+                                    fill="none" 
+                                    viewBox="0 0 24 24" 
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" 
+                                          stroke-linejoin="round" 
+                                          stroke-width="2" 
+                                          d="M12 11V8a4 4 0 10-8 0v3m16 0h-4m-8 
+                                            0H4m8 0v4m0 0H8m4 0h4"/>
+                                </svg>
+
+                                Login Now
+                            </a>
+                        </div>
+                    </div>
+                </div>
+              </div>
+
+              <!-- Comment Form -->
+              <div class="bg-white shadow-md p-6 mb-2 border border-gray-100">
+                <form class="space-y-4">
+                    <div>
+                        <textarea rows="4" placeholder="Write your comment..."
+                            class="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-orange-500 focus:outline-none resize-none"></textarea>
+                    </div>
+
+                    <button type="submit"
+                        class="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2 rounded-md font-medium transition duration-200">
+                        Post Comment
+                    </button>
+                </form>
+              </div>              
+
+              <!-- Show Comments -->
+              <div class="p-6">
+                <!-- Heading -->
+                <h2 class="text-lg md:text-xl mb-6 font-bold text-gray-800">Comments (4)</h2>
+
+                <!-- Comments list -->
+                <div class="space-y-8">
+                  <!-- Single Comment -->
+                  <div class="flex items-start space-x-4">
+                      <img src="./assets/imgs/users/kartik.jpg"
+                          class="w-12 h-12 rounded-full object-cover border-2 border-orange-500" alt="user">
+
+                      <div class="flex-1 bg-orange-50 p-5 rounded-2xl border border-gray-100">
+                          <div class="flex justify-between items-center">
+                              <h4 class="font-semibold text-gray-800">Kartik Bhowmik</h4>
+                              <span class="text-xs text-gray-400">
+                                  2 hours ago
+                              </span>
+                          </div>
+
+                          <p class="text-gray-600 mt-2 text-sm leading-relaxed">
+                              This article helped me understand the topic clearly.
+                              Please upload more previous year question solutions!
+                          </p>
+
+                          <div class="flex items-center space-x-6 mt-4 text-sm text-gray-500">
+                              <button class="hover:text-orange-600 transition">
+                                <i class="fa-regular fa-thumbs-up"></i>
+                                <!-- <i class="fa-solid fa-thumbs-up"></i> -->
+                                <span>25</span>
+                              </button>
+                              <button class="hover:text-orange-600 transition"><i class="fa-regular fa-message"></i> Reply</button>
+                              <button class="hover:text-orange-600 transition"><i class="fa-regular fa-edit"></i> Edit</button>
+                              <button class="hover:text-orange-600 transition"><i class="fa-solid fa-trash"></i> Delete</button>
+                          </div>
+                      </div>
+                  </div>
+
+                  <!-- Single Comment -->
+                  <div class="flex items-start space-x-4">
+                      <img src="./assets/imgs/users/kartik.jpg"
+                          class="w-12 h-12 rounded-full object-cover border-2 border-orange-500" alt="user">
+
+                      <div class="flex-1 bg-orange-50 p-5 rounded-2xl border border-gray-100">
+                          <div class="flex justify-between items-center">
+                              <h4 class="font-semibold text-gray-800">Kartik Bhowmik</h4>
+                              <span class="text-xs text-gray-400">
+                                  2 hours ago
+                              </span>
+                          </div>
+
+                          <p class="text-gray-600 mt-2 text-sm leading-relaxed">
+                              This article helped me understand the topic clearly.
+                              Please upload more previous year question solutions!
+                          </p>
+
+                          <div class="flex items-center space-x-6 mt-4 text-sm text-gray-500">
+                              <button class="hover:text-orange-600 transition">
+                                <i class="fa-regular fa-thumbs-up"></i>
+                                <!-- <i class="fa-solid fa-thumbs-up"></i> -->
+                                <span>1.1k</span>
+                              </button>
+                              <button class="hover:text-orange-600 transition"><i class="fa-regular fa-message"></i> Reply</button>
+                          </div>
+
+                          <!-- Reply Section -->
+                          <div class="mt-6 pl-6 border-l border-orange-500 space-y-6">
+
+                              <div class="flex items-start space-x-3">
+                                  <img src="./assets/imgs/logo.png"
+                                      class="w-10 h-10 rounded-full border-2 border-orange-500" alt="admin">
+
+                                  <div class="flex-1 bg-white p-4 rounded-xl border border-gray-100">
+                                      <div class="flex justify-between items-center">
+                                          <h5 class="font-medium text-gray-800">
+                                              Admin
+                                          </h5>
+                                          <span class="text-xs text-gray-400">
+                                              1 hour ago
+                                          </span>
+                                      </div>
+
+                                      <p class="text-gray-600 text-sm mt-2">
+                                          Thank you Rahul! More PYQs are coming soon 🚀
+                                      </p>
+                                  </div>
+                              </div>
+
+                          </div>
+                      </div>
+                  </div>
+
+                  <!-- Single Comment -->
+                  <div class="flex items-start space-x-4">
+                      <img src="./assets/imgs/users/kartik.jpg"
+                          class="w-12 h-12 rounded-full object-cover border-2 border-orange-500" alt="user">
+
+                      <div class="flex-1 bg-orange-50 p-5 rounded-2xl border border-gray-100">
+                          <div class="flex justify-between items-center">
+                              <h4 class="font-semibold text-gray-800">Kartik Bhowmik</h4>
+                              <span class="text-xs text-gray-400">
+                                  2 hours ago
+                              </span>
+                          </div>
+
+                          <p class="text-gray-600 mt-2 text-sm leading-relaxed">
+                              This article helped me understand the topic clearly.
+                              Please upload more previous year question solutions!
+                          </p>
+
+                          <div class="flex items-center space-x-6 mt-4 text-sm text-gray-500">
+                              <button class="hover:text-orange-600 transition">
+                                <i class="fa-regular fa-thumbs-up"></i>
+                                <!-- <i class="fa-solid fa-thumbs-up"></i> -->
+                                <span>1.1k</span>
+                              </button>
+                              <button class="hover:text-orange-600 transition"><i class="fa-regular fa-message"></i> Reply</button>
+                          </div>
+
+                          <!-- Reply Section -->
+                          <div class="mt-6 pl-6 border-l border-blue-500 space-y-6">
+
+                              <div class="flex items-start space-x-3">
+                                  <img src="./assets/imgs/logo.png"
+                                      class="w-10 h-10 rounded-full border-2 border-blue-500" alt="profile">
+
+                                  <div class="flex-1 bg-white p-4 rounded-xl border border-gray-100">
+                                      <div class="flex justify-between items-center">
+                                          <h5 class="font-medium text-gray-800">
+                                              Rahul Sarkar
+                                          </h5>
+                                          <span class="text-xs text-gray-400">
+                                              1 hour ago
+                                          </span>
+                                      </div>
+
+                                      <p class="text-gray-600 text-sm mt-2">
+                                          Thank you Rahul! More PYQs are coming soon 🚀
+                                      </p>
+                                  </div>
+                              </div>
+
+                          </div>
+                      </div>
+                  </div>
+
+                  <!-- Single Comment -->
+                  <div class="flex items-start space-x-4">
+                      <img src="./assets/imgs/users/kartik.jpg"
+                          class="w-12 h-12 rounded-full object-cover border-2 border-orange-500" alt="user">
+
+                      <div class="flex-1 bg-orange-50 p-5 rounded-2xl border border-gray-100">
+                          <div class="flex justify-between items-center">
+                              <h4 class="font-semibold text-gray-800">Kartik Bhowmik</h4>
+                              <span class="text-xs text-gray-400">
+                                  2 hours ago
+                              </span>
+                          </div>
+
+                          <p class="text-gray-600 mt-2 text-sm leading-relaxed">
+                              This article helped me understand the topic clearly.
+                              Please upload more previous year question solutions!
+                          </p>
+
+                          <div class="flex items-center space-x-6 mt-4 text-sm text-gray-500">
+                              <button class="hover:text-orange-600 transition">
+                                <i class="fa-regular fa-thumbs-up"></i>
+                                <!-- <i class="fa-solid fa-thumbs-up"></i> -->
+                                <span>1.1k</span>
+                              </button>
+                              <button class="hover:text-orange-600 transition"><i class="fa-regular fa-message"></i> Reply</button>
+                          </div>
+
+                          <!-- Reply Section -->
+                          <div class="mt-6 pl-6 border-l border-orange-500 space-y-6">
+
+                              <div class="flex items-start space-x-3">
+                                  <img src="./assets/imgs/logo.png"
+                                      class="w-10 h-10 rounded-full border-2 border-orange-500" alt="admin">
+
+                                  <div class="flex-1 bg-white p-4 rounded-xl border border-gray-100">
+                                      <div class="flex justify-between items-center">
+                                          <h5 class="font-medium text-gray-800">Admin</h5>
+                                          <span class="text-xs text-gray-400">
+                                              1 hour ago
+                                          </span>
+                                      </div>
+
+                                      <p class="text-gray-600 text-sm mt-2">
+                                          Thank you Rahul! More PYQs are coming soon 🚀
+                                      </p>
+                                  </div>
+                              </div>
+
+                          </div>
+
+                          <!-- Reply Section -->
+                          <div class="mt-6 pl-6 border-l border-blue-500 space-y-6">
+
+                              <div class="flex items-start space-x-3">
+                                  <img src="./assets/imgs/logo.png"
+                                      class="w-10 h-10 rounded-full border-2 border-blue-500" alt="profile">
+
+                                  <div class="flex-1 bg-white p-4 rounded-xl border border-gray-100">
+                                      <div class="flex justify-between items-center">
+                                          <h5 class="font-medium text-gray-800">
+                                              Rahul Sarkar
+                                          </h5>
+                                          <span class="text-xs text-gray-400">
+                                              1 hour ago
+                                          </span>
+                                      </div>
+
+                                      <p class="text-gray-600 text-sm mt-2">
+                                          Thank you Rahul! More PYQs are coming soon 🚀
+                                      </p>
+                                  </div>
+                              </div>
+
+                          </div>
+                          
+                          <!-- Reply Section -->
+                          <div class="mt-6 pl-6 border-l border-blue-500 space-y-6">
+
+                              <div class="flex items-start space-x-3">
+                                  <img src="./assets/imgs/logo.png"
+                                      class="w-10 h-10 rounded-full border-2 border-blue-500" alt="profile">
+
+                                  <div class="flex-1 bg-white p-4 rounded-xl border border-gray-100">
+                                      <div class="flex justify-between items-center">
+                                          <h5 class="font-medium text-gray-800">
+                                              Salman Khan
+                                          </h5>
+                                          <span class="text-xs text-gray-400">
+                                              1 hour ago
+                                          </span>
+                                      </div>
+
+                                      <p class="text-gray-600 text-sm mt-2">
+                                          Thank you Rahul! More PYQs are coming soon 🚀
+                                      </p>
+                                  </div>
+                              </div>
+
+                          </div>
+                      </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+            <!-- Comments End -->
+            
+            <!-- Classes (Only for mobile) -->
+            <div id="classes" class="tab-container hidden -mt-6">
+              <div class="overflow-y-auto p-4 pt-0">
+                <ol class="list-decimal list-inside no-scrollbar overflow-y-auto">
+                  <li class="py-2 px-4 border my-1 mb-2 rounded-md text-blue-600 bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 01</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 02</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 03</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Profit & Loss Class 01</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Profit & Loss Class 02</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Profit & Loss Class 03</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Discount Class 01</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Discount Class 02</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Discount Class 03</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Average Class 01</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Average Class 02</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Average Class 03</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Time & Work Class 01</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Time & Work Class 02</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Time & Work Class 03</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Simple Interest Class 01</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Simple Interest Class 02</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Simple Interest Class 03</a></li>
+                  <li class="py-2 px-4 border my-2 rounded-md text-blue-600 bg-slate-50 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Compound Interest Class 01</a></li>
+                </ol>  
+              </div>
+            </div>
+          </div>
+          <!-- Tab Containers Section End -->
+
+          <!-- Previous & Next Class Button Container Start -->
+          <div class="flex items-center justify-between border-t border-t-slate-300 pt-4 text-sm lg:text-base p-6">
+            <!-- Previous -->
+            <div class="w-1/2 border-r border-r-slate-200">
+              <a href="#" class="group block flex flex-col items-start justify-center gap-2">
+                <button class="font-semibold"><i class="fa-solid fa-arrow-left"></i> Previous</button>
+                <span class="text-blue-600 group-hover:underline pr-4">Percentage Class 01</span>
+              </a>
+            </div>
+            <!-- Next -->
+            <div class="w-1/2">
+              <a href="#" class="group block flex flex-col items-end justify-center gap-2">
+                <button class="font-semibold">Next <i class="fa-solid fa-arrow-right"></i></button>
+                <span class="text-blue-600 group-hover:underline pl-4 text-right">Profit & Loss Class 01</span>
+              </a>
+            </div>
+          </div>
+          <!-- Previous & Next Class Button Container End -->
+        </div>
+      </main>
+      <!-- Main Container End -->
+
+      <!-- Sidebar Start -->
+      <aside class="lg:basis-[30%] p-2 lg:p-0">
+        
+        <!-- Classes Container Start -->
+        <div class="bg-white hidden lg:flex flex-col shadow-sm rounded-sm h-80 mb-8 border border-orange-400">
+          <h2 class="text-lg py-1.5 font-bold bg-orange-400 text-center text-white">All Classes</h2>
+          <div class="flex-1 overflow-y-auto">
+            <ol class="list-decimal list-inside no-scrollbar overflow-y-auto">
+              <li class="py-2 px-4 text-blue-600 bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 01</a></li>
+              <li class="py-2 px-4 text-blue-600 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 01</a></li>
+              <li class="py-2 px-4 text-blue-600 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 01</a></li>
+              <li class="py-2 px-4 text-blue-600 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 01</a></li>
+              <li class="py-2 px-4 text-blue-600 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 01</a></li>
+              <li class="py-2 px-4 text-blue-600 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 01</a></li>
+              <li class="py-2 px-4 text-blue-600 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 01</a></li>
+              <li class="py-2 px-4 text-blue-600 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 01</a></li>
+              <li class="py-2 px-4 text-blue-600 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 01</a></li>
+              <li class="py-2 px-4 text-blue-600 hover:bg-blue-100 transition-colors duration-300 cursor-pointer"><a href="#">Percentage Class 01</a></li>
+            </ol>  
+          </div>
+        </div>
+        <!-- Classes Container End -->
+
+        <!-- Ad Container Start -->
+        <div class="bg-white aspect-square p-4 shadow-sm border border-slate-200 rounded-sm mb-8">
+          <a href="./pyq-set-info.html"><img src="./assets/imgs/ad/ad1.JPG" alt="Ad"></a>
+        </div>
+        <!-- Ad Container End -->
+
+        <!-- Youtube Channel Container Start -->
+        <div class="bg-white flex items-center justify-center flex-col aspect-video p-4 shadow-sm border border-slate-200 rounded-sm">
+          <div class="flex items-center justify-center gap-4 mb-2">
+            <div class="aspect-square rounded-full border-2 border-red-400 w-20 overflow-hidden">
+              <img src="./assets/imgs/logo.png" alt="Logo" class="block w-full h-full">
+            </div>
+            <div>
+              <span class="block font-bold text-lg text-slate-700">Solved PYQs</span>
+              <span class="text-slate-500">10062+ Subscribes</span>
+            </div>
+          </div>
+          <a href="https://youtube.com/@solved-pyqs" target="_blank" class="bg-red-500 hover:bg-red-400 transition-all duration-100 text-center font-semibold uppercase p-2 block w-full rounded-sm text-white">Subscribe</a>
+        </div>
+        <!-- Youtube Channel Container End -->
+
+      </aside>
+      <!-- Sidebar End -->
+      
+    </div>
+    <!-- Main Wrapper End -->
+
+    <!-- Footer Start  -->
+    <footer class="bg-gray-900 text-gray-300">
+      <div class="max-w-7xl mx-auto px-6 py-12">
+        <!-- Top Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+          <!-- Brand / About -->
+          <div>
+            <h3 class="text-2xl font-bold text-orange-500 mb-3">Solved PYQs</h3>
+            <p class="text-sm leading-relaxed">
+              Master competitive exams with expertly solved Previous Year
+              Questions, smart filters, and video explanations.
+            </p>
+          </div>
+
+          <!-- Important Links -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">
+              Important Links
+            </h4>
+            <ul class="space-y-2 text-sm">
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >About Us</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Contact Us</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Privacy Policy</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Refund Policy</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Disclaimer</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <!-- Important Pages -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">
+              Important Pages
+            </h4>
+            <ul class="space-y-2 text-sm">
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">PYQs</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">Blogs</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">Courses</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition">Login</a>
+              </li>
+              <li>
+                <a href="#" class="hover:text-orange-500 transition"
+                  >Register</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <!-- Social Media -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4 text-white">Follow Us</h4>
+            <div class="flex space-x-4">
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-facebook-f"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-instagram"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-youtube"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition"
+              >
+                <i class="fab fa-telegram"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="border-t border-gray-800 mt-10 pt-6 text-center text-sm">
+          © <span id="year"></span> Solved PYQs. All rights reserved.
+        </div>
+      </div>
+    </footer>
+    <!-- Footer End  -->
+
+    <!-- Scroll to top button Start -->
+    <button
+      id="scrollTopBtn"
+      class="fixed bottom-8 right-8 z-50 hidden items-center justify-center w-8 h-8 rounded bg-orange-500 text-white shadow-lg transition-all duration-300 hover:bg-orange-600 hover:scale-110"
+      aria-label="Scroll to top"
+    >
+      <i class="fas fa-arrow-up"></i>
+    </button>
+    <!-- Scroll to top button End -->
+
+    <!-- Javscripts -->
+    <script src="./assets/js/common.js"></script>
+    <script src="./assets/js/course.js"></script>
+    <script>
+  function copyLink() {
+      navigator.clipboard.writeText(window.location.href);
+
+      const toast = document.getElementById("toast");
+
+      // Show Toast
+      toast.classList.remove("translate-y-10", "opacity-0", "pointer-events-none");
+      toast.classList.add("translate-y-0", "opacity-100");
+
+      // Hide after 3 seconds
+      setTimeout(() => {
+          toast.classList.remove("translate-y-0", "opacity-100");
+          toast.classList.add("translate-y-10", "opacity-0");
+
+          setTimeout(() => {
+              toast.classList.add("pointer-events-none");
+          }, 500);
+
+      }, 3000);
+  }
+  </script>
+  </body>
+</html>
