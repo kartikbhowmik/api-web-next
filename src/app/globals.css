@@ -31,3 +31,45 @@
 .blog-share-panel {
   animation: blog-share-panel-in 220ms ease-out;
 }
+
+.course-body p {
+  padding-bottom: 1rem;
+  text-align: justify;
+}
+
+.course-body h1,
+.course-body h2,
+.course-body h3,
+.course-body h4 {
+  color: #334155;
+  font-weight: 600;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.course-body h2 {
+  font-size: 1.125rem;
+}
+
+.course-body ul,
+.course-body ol {
+  padding-left: 2rem;
+  padding-bottom: 1rem;
+}
+
+.course-body ul {
+  list-style: disc;
+}
+
+.course-body ol {
+  list-style: decimal;
+}
+
+.course-body li {
+  line-height: 1.5rem;
+}
+
+.course-body a {
+  color: #2563eb;
+  text-decoration: underline;
+}
