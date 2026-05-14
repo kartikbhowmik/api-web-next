@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const routeParamsSchema = z.object({
-  catname: z.string().min(1).regex(/^[a-z0-9-]+$/),
+  slug: z.string().min(1).regex(/^[a-z0-9-]+$/),
   page: z.coerce.number().int().positive(),
 });
 
@@ -55,7 +55,7 @@ const courseListSchema = z.object({
   }),
 });
 
-export async function GET(_request: Request, { params }: { params: Promise<{ catname: string; page: string }> }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ slug: string; page: string }> }) {
   try {
     getEnv();
     const redis = await getRedisClient();
@@ -71,7 +71,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cat
       );
     }
 
-    const { catname, page } = parsedParams.data;
+    const { slug: categorySlug, page } = parsedParams.data;
 
     const categoriesValue = await redis.get('courses:categories');
     if (!categoriesValue) {
@@ -87,7 +87,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cat
     const categories = z.array(categorySchema).parse(JSON.parse(categoriesValue));
     const allowedCategories = new Set(categories.map((category) => category.slug));
 
-    if (!allowedCategories.has(catname)) {
+    if (!allowedCategories.has(categorySlug)) {
       return NextResponse.json(
         {
           success: false,
@@ -97,7 +97,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cat
       );
     }
 
-    const cacheKey = `courses:category:${catname}:page:${page}`;
+    const cacheKey = `courses:category:${categorySlug}:page:${page}`;
     const cachedValue = await redis.get(cacheKey);
 
     if (!cachedValue) {
@@ -121,7 +121,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cat
       { status: 200 }
     );
   } catch (error) {
-    console.error('GET /api/v1/courses/[catname]/[page] failed', error);
+    console.error('GET /api/v1/courses/[slug]/[page] failed', error);
 
     return NextResponse.json(
       {
