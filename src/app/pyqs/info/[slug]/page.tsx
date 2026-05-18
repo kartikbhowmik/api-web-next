@@ -75,6 +75,16 @@ export default async function PyqSetInfoPage({ params }: PageProps) {
   const pyqInfo = await getPyqInfo(BASE_URL, parsed.data.slug);
   if (!pyqInfo) notFound();
 
+  if (!pyqInfo) {
+    return (
+      <div className="bg-gray-100 min-h-[50vh] flex items-center justify-center px-6 py-16">
+        <div className="max-w-xl w-full bg-white border border-gray-200 rounded-2xl shadow-sm p-8 text-center">
+          <h1 className="text-2xl font-bold text-gray-800">PYQ set info data not found</h1>
+          <p className="mt-3 text-gray-600">The requested PYQ set information is currently unavailable.</p>
+        </div>
+      </div>
+    );
+  }
 
   return <PyqInfoInteractive pyqInfo={pyqInfo} />;
 }

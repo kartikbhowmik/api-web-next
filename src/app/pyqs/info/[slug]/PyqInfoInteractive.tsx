@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FaInstagram, FaLink, FaVideo, FaWhatsapp, FaCheckCircle, FaRupeeSign } from 'react-icons/fa';
+import { FaCheckCircle, FaInstagram, FaLink, FaRupeeSign, FaVideo, FaWhatsapp } from 'react-icons/fa';
 
 type PyqInfoData = {
   metaData: { title: string; slug: string; description: string };
@@ -23,44 +23,51 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
   const [isToastVisible, setIsToastVisible] = useState(false);
   const [isVideoOpen, setIsVideoOpen] = useState(false);
   const [showFixedBottomCta, setShowFixedBottomCta] = useState(true);
+  const [currentUrl, setCurrentUrl] = useState('');
   const endOfInfoRef = useRef<HTMLDivElement | null>(null);
 
   const demoVideoUrl = useMemo(() => `https://www.youtube.com/embed/${encodeURIComponent(pyqInfo.demoVdo)}`, [pyqInfo.demoVdo]);
-
-  const shareLinks = useMemo(() => {
-    const encodedUrl = encodeURIComponent(typeof window === 'undefined' ? '' : window.location.href);
-    return {
-      whatsapp: `https://wa.me/?text=${encodedUrl}`,
-      instagram: 'https://www.instagram.com/',
-    };
-  }, []);
+  const shareWhatsappUrl = useMemo(() => `https://wa.me/?text=${encodeURIComponent(currentUrl)}`, [currentUrl]);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => setShowFixedBottomCta(!entry.isIntersecting),
-      { threshold: 0.2 },
-    );
+    setCurrentUrl(window.location.href);
 
+    const observer = new IntersectionObserver(([entry]) => setShowFixedBottomCta(!entry.isIntersecting), { threshold: 0.2 });
     if (endOfInfoRef.current) observer.observe(endOfInfoRef.current);
+
     return () => observer.disconnect();
   }, []);
 
   const handleCopyLink = async () => {
-    await navigator.clipboard.writeText(window.location.href);
-    setIsToastVisible(true);
-    window.setTimeout(() => setIsToastVisible(false), 2200);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(window.location.href);
+      } else {
+        const temp = document.createElement('textarea');
+        temp.value = window.location.href;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      }
+      setIsToastVisible(true);
+      window.setTimeout(() => setIsToastVisible(false), 2200);
+    } catch {
+      setIsToastVisible(true);
+      window.setTimeout(() => setIsToastVisible(false), 2200);
+    }
   };
 
   return (
     <div className="bg-gray-100">
       <div className="bg-white max-w-7xl mx-auto lg:rounded-3xl lg:my-10 lg:shadow-lg lg:border-t-8 lg:border-t-purple-800 px-6 py-8 flex flex-col lg:flex-row gap-4">
         <div className="lg:hidden">
-          <div className="mb-4">
-            <button onClick={() => setIsVideoOpen(true)} className="bg-slate-600 hover:bg-orange-400 shadow-md transition-all duration-300 py-2 px-4 rounded text-white font-semibold text-sm block mx-auto"><FaVideo className="inline-block mr-1" /> Demo Video</button>
-          </div>
-
           <div className="my-4 rounded-md overflow-hidden border border-black">
             <Image className="block w-full" src={pyqInfo.thumbnail} alt="thumbnail" width={1200} height={675} unoptimized />
+          </div>
+
+          <div className="mb-4">
+            <button onClick={() => setIsVideoOpen(true)} className="bg-slate-600 hover:bg-orange-400 shadow-md transition-all duration-300 py-2 px-4 rounded text-white font-semibold text-sm block mx-auto cursor-pointer"><FaVideo className="inline-block mr-1" /> Demo Video</button>
           </div>
 
           <div className={`fixed bottom-0 inset-x-0 w-screen bg-slate-100 border-t-2 border-t-slate-300 px-4 py-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] z-40 transition-transform duration-300 ${showFixedBottomCta ? 'translate-y-0' : 'translate-y-full'} lg:hidden`}>
@@ -74,7 +81,7 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
                 <del>{pyqInfo.crossPrice}</del><br />
                 <span><FaRupeeSign aria-hidden="true" className="inline" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span>
               </div>
-              <button className="bg-orange-500 hover:bg-orange-400 transition-all duration-200 p-2 rounded-md text-white font-semibold">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button>
+              <button className="bg-orange-500 hover:bg-orange-400 transition-all duration-200 p-2 rounded-md text-white font-semibold cursor-pointer">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button>
             </div>
           </div>
         </div>
@@ -91,14 +98,13 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
 
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <a href={shareLinks.whatsapp} target="_blank" rel="noopener noreferrer" className="group w-8 h-8 flex items-center justify-center rounded-full bg-green-200 hover:bg-green-500 transition-all duration-300 shadow-md"><FaWhatsapp className="text-green-600 group-hover:text-white" /></a>
-              <a href={shareLinks.instagram} target="_blank" rel="noopener noreferrer" className="group w-8 h-8 flex items-center justify-center rounded-full bg-pink-200 hover:bg-pink-500 transition-all duration-300 shadow-md"><FaInstagram className="text-pink-600 group-hover:text-white" /></a>
-              <button onClick={handleCopyLink} className="group w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-800 transition-all duration-300 shadow-md"><FaLink className="text-gray-600 group-hover:text-white" /></button>
+              <a href={shareWhatsappUrl} target="_blank" rel="noopener noreferrer" className="group w-8 h-8 flex items-center justify-center rounded-full bg-green-200 hover:bg-green-500 transition-all duration-300 shadow-md cursor-pointer"><FaWhatsapp className="text-green-600 group-hover:text-white" /></a>
+              <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" className="group w-8 h-8 flex items-center justify-center rounded-full bg-pink-200 hover:bg-pink-500 transition-all duration-300 shadow-md cursor-pointer"><FaInstagram className="text-pink-600 group-hover:text-white" /></a>
+              <button onClick={handleCopyLink} className="group w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-800 transition-all duration-300 shadow-md cursor-pointer"><FaLink className="text-gray-600 group-hover:text-white" /></button>
             </div>
             <h1 className="text-lg text-slate-600 font-bold">{pyqInfo.metaData.title}</h1>
           </div>
 
-          <p className="py-6 text-slate-800">{pyqInfo.metaData.description}</p>
           <div dangerouslySetInnerHTML={{ __html: pyqInfo.content }} />
           <div ref={endOfInfoRef} className="h-1" />
 
@@ -111,7 +117,7 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
                 <del>{pyqInfo.crossPrice}</del><br />
                 <span><FaRupeeSign aria-hidden="true" className="inline" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span>
               </div>
-              <button className="bg-orange-500 hover:bg-orange-400 transition-all duration-200 p-2 rounded-md text-white font-semibold">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button>
+              <button className="bg-orange-500 hover:bg-orange-400 transition-all duration-200 p-2 rounded-md text-white font-semibold cursor-pointer">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button>
             </div>
           </div>
         </div>
@@ -121,13 +127,13 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
             <iframe className="w-full h-full" src={demoVideoUrl} allowFullScreen title="Demo video" />
           </div>
           <div className="overflow-hidden shadow-md border-2 border-orange-400 rounded-md">
-                        {pyqInfo.freeTrialable ? (
+            {pyqInfo.freeTrialable ? (
               <div className="bg-orange-400"><p className="text-white font-semibold p-2 text-center">Claim your {pyqInfo.trialDays} Days free trial now</p></div>
             ) : null}
             <div><Image className="w-full" src={pyqInfo.thumbnail} alt="Thumbnail" width={1200} height={675} unoptimized /></div>
             <div className="text-slate-600 flex px-2 py-4 items-end justify-between border-t border-orange-300">
               <div><del>{pyqInfo.crossPrice}</del><br /><span><FaRupeeSign aria-hidden="true" className="inline" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span></div>
-                            <div><button className="bg-orange-500 hover:bg-orange-400 py-2 px-4 font-semibold rounded-sm text-white">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button></div>
+              <div><button className="bg-orange-500 hover:bg-orange-400 py-2 px-4 font-semibold rounded-sm text-white cursor-pointer">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button></div>
             </div>
           </div>
         </div>
@@ -139,7 +145,7 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
             <div className="aspect-video bg-gray-200 border-2 border-black overflow-hidden rounded-md shadow-md">
               <iframe className="w-full h-full" src={demoVideoUrl} allowFullScreen title="Demo video popup" />
             </div>
-            <button onClick={() => setIsVideoOpen(false)} className="mt-3 bg-red-400 py-2 px-4 rounded-md text-white font-semibold ml-auto block">Close</button>
+            <button onClick={() => setIsVideoOpen(false)} className="mt-3 bg-red-400 py-2 px-4 rounded-md text-white font-semibold ml-auto block cursor-pointer">Close</button>
           </div>
         </div>
       )}
