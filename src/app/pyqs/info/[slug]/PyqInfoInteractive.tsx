@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { FaInstagram, FaLink, FaVideo, FaWhatsapp, FaCheckCircle, FaRupeeSign } from 'react-icons/fa';
 
 type PyqInfoData = {
   metaData: { title: string; slug: string; description: string };
@@ -55,10 +56,14 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
       <div className="bg-white max-w-7xl mx-auto lg:rounded-3xl lg:my-10 lg:shadow-lg lg:border-t-8 lg:border-t-purple-800 px-6 py-8 flex flex-col lg:flex-row gap-4">
         <div className="lg:hidden">
           <div className="mb-4">
-            <button onClick={() => setIsVideoOpen(true)} className="bg-slate-600 hover:bg-orange-400 shadow-md transition-all duration-300 py-2 px-4 rounded text-white font-semibold text-sm block mx-auto"><i className="fas fa-video" /> Demo Video</button>
+            <button onClick={() => setIsVideoOpen(true)} className="bg-slate-600 hover:bg-orange-400 shadow-md transition-all duration-300 py-2 px-4 rounded text-white font-semibold text-sm block mx-auto"><FaVideo className="inline-block mr-1" /> Demo Video</button>
           </div>
 
-          <div className={`fixed bottom-0 left-0 right-0 bg-slate-100 border-t-2 border-t-slate-300 px-4 py-2 z-40 transition-transform duration-300 ${showFixedBottomCta ? 'translate-y-0' : 'translate-y-full'} lg:hidden`}>
+          <div className="my-4 rounded-md overflow-hidden border border-black">
+            <Image className="block w-full" src={pyqInfo.thumbnail} alt="thumbnail" width={1200} height={675} unoptimized />
+          </div>
+
+          <div className={`fixed bottom-0 inset-x-0 w-screen bg-slate-100 border-t-2 border-t-slate-300 px-4 py-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] z-40 transition-transform duration-300 ${showFixedBottomCta ? 'translate-y-0' : 'translate-y-full'} lg:hidden`}>
             {pyqInfo.freeTrialable ? (
               <div className="bg-green-300 py-1 text-center rounded-md mb-2">
                 <p>Claim your free trial now</p>
@@ -67,7 +72,7 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
             <div className="flex items-center justify-between">
               <div className="text-slate-700">
                 <del>{pyqInfo.crossPrice}</del><br />
-                <span><i className="fa fa-inr" aria-hidden="true" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span>
+                <span><FaRupeeSign aria-hidden="true" className="inline" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span>
               </div>
               <button className="bg-orange-500 hover:bg-orange-400 transition-all duration-200 p-2 rounded-md text-white font-semibold">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button>
             </div>
@@ -79,16 +84,16 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
 
           <div className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 w-fit transition-all duration-500 ${isToastVisible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0 pointer-events-none'}`}>
             <div className="flex items-center gap-3 bg-gray-900 text-white px-5 py-3 rounded-xl shadow-2xl">
-              <i className="fas fa-check-circle text-green-400 text-lg" />
+              <FaCheckCircle className="text-green-400 text-lg" />
               <span className="text-sm font-medium">Link copied successfully!</span>
             </div>
           </div>
 
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <a href={shareLinks.whatsapp} target="_blank" rel="noopener noreferrer" className="group w-8 h-8 flex items-center justify-center rounded-full bg-green-200 hover:bg-green-500 transition-all duration-300 shadow-md"><i className="fab fa-whatsapp text-green-600 group-hover:text-white" /></a>
-              <a href={shareLinks.instagram} target="_blank" rel="noopener noreferrer" className="group w-8 h-8 flex items-center justify-center rounded-full bg-pink-200 hover:bg-pink-500 transition-all duration-300 shadow-md"><i className="fab fa-instagram text-pink-600 group-hover:text-white" /></a>
-              <button onClick={handleCopyLink} className="group w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-800 transition-all duration-300 shadow-md"><i className="fas fa-link text-gray-600 group-hover:text-white" /></button>
+              <a href={shareLinks.whatsapp} target="_blank" rel="noopener noreferrer" className="group w-8 h-8 flex items-center justify-center rounded-full bg-green-200 hover:bg-green-500 transition-all duration-300 shadow-md"><FaWhatsapp className="text-green-600 group-hover:text-white" /></a>
+              <a href={shareLinks.instagram} target="_blank" rel="noopener noreferrer" className="group w-8 h-8 flex items-center justify-center rounded-full bg-pink-200 hover:bg-pink-500 transition-all duration-300 shadow-md"><FaInstagram className="text-pink-600 group-hover:text-white" /></a>
+              <button onClick={handleCopyLink} className="group w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-800 transition-all duration-300 shadow-md"><FaLink className="text-gray-600 group-hover:text-white" /></button>
             </div>
             <h1 className="text-lg text-slate-600 font-bold">{pyqInfo.metaData.title}</h1>
           </div>
@@ -104,7 +109,7 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
             <div className="flex items-center justify-between">
               <div className="text-slate-700">
                 <del>{pyqInfo.crossPrice}</del><br />
-                <span><i className="fa fa-inr" aria-hidden="true" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span>
+                <span><FaRupeeSign aria-hidden="true" className="inline" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span>
               </div>
               <button className="bg-orange-500 hover:bg-orange-400 transition-all duration-200 p-2 rounded-md text-white font-semibold">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button>
             </div>
@@ -121,7 +126,7 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
             ) : null}
             <div><Image className="w-full" src={pyqInfo.thumbnail} alt="Thumbnail" width={1200} height={675} unoptimized /></div>
             <div className="text-slate-600 flex px-2 py-4 items-end justify-between border-t border-orange-300">
-              <div><del>{pyqInfo.crossPrice}</del><br /><span><i className="fa fa-inr" aria-hidden="true" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span></div>
+              <div><del>{pyqInfo.crossPrice}</del><br /><span><FaRupeeSign aria-hidden="true" className="inline" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span></div>
                             <div><button className="bg-orange-500 hover:bg-orange-400 py-2 px-4 font-semibold rounded-sm text-white">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button></div>
             </div>
           </div>
