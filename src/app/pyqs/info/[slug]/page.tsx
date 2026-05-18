@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 
@@ -72,6 +73,7 @@ export default async function PyqSetInfoPage({ params }: PageProps) {
 
   const { BASE_URL } = getEnv();
   const pyqInfo = await getPyqInfo(BASE_URL, parsed.data.slug);
+  if (!pyqInfo) notFound();
 
   if (!pyqInfo) {
     return (
