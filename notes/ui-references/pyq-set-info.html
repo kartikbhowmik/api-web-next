@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solved PYQs - PYQs Set Info</title>
+    <link rel="stylesheet" href="./assets/css/output.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-gray-100">
+
+  <!-- Navbar -->
+  <nav class="bg-orange-50 relative shadow-sm sticky top-0">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="flex justify-between items-center h-16">
+        
+        <!-- Left: Logo -->
+        <div class="text-xl font-bold cursor-pointer">
+          <span class="text-orange-500">Solved</span> PYQs
+        </div>
+
+        <!-- Right: Desktop Menu -->
+        <div class="hidden md:flex md:items-center space-x-6 font-medium">
+          <a href="./" class="hover:text-orange-500">Home</a>
+          <a href="./pyqs.html" class="hover:text-orange-500">PYQs</a>
+          <a href="./blogs.html" class="hover:text-orange-500">Blogs</a>
+          <a href="./courses.html" class="hover:text-orange-500">Courses</a>
+          <a href="./login.html" class="bg-orange-500 py-1 px-3 text-white hover:bg-orange-600 rounded">Login</a>
+        </div>
+
+        <!-- Mobile Hamburger -->
+        <button
+          id="menu-btn"
+          class="md:hidden focus:outline-none"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden bg-white shadow-md rounded-md fixed top-16 right-4 min-w-40">
+      <a href="./" class="block px-4 py-2 hover:bg-gray-100">Home</a>
+      <a href="./pyqs.html" class="block px-4 py-2 hover:bg-gray-100">PYQs</a>
+      <a href="./blogs.html" class="block px-4 py-2 hover:bg-gray-100">Blogs</a>
+      <a href="./courses.html" class="block px-4 py-2 hover:bg-gray-100">Courses</a>
+      <a href="./login.html" class="block px-4 py-2 hover:bg-gray-100">Login</a>
+    </div>
+  </nav>
+
+    <!-- Main Wrapper Start -->
+     <div class="bg-white max-w-7xl mx-auto lg:rounded-3xl lg:my-10 lg:shadow-lg lg:border-t-8 lg:border-t-purple-800 px-6 py-8 flex flex-col lg:flex-row gap-4">
+
+        <!-- free trial or expired message, thumbnail and demo video for mobile start -->
+        <div class="lg:hidden">
+
+          <!-- free trial or expired message  -->
+          <div class="bg-green-300 py-1 text-center rounded-md">
+            <p>Claim your free trial now</p>
+          </div>
+          <div class="bg-red-300 py-1 text-center rounded-md hidden">
+            <p>Your validity Expired</p>
+          </div>
+
+          <!-- Thumbnail -->
+          <div class="my-4 rounded-md overflow-hidden border border-black"><img class="block" src="./assets/imgs/pyqs-thumbnail/ssc-gd.png" alt="thumbnail"></div>
+
+          <!-- Demo video  -->
+          <div class="mb-4">
+            <button id="demo-video-play-btn" class="bg-slate-600 hover:bg-orange-400 shadow-md transition-all duration-300 py-2 px-4 rounded text-white font-semibold text-sm block mx-auto"><i class="fas fa-video"></i> Demo Video</button>
+            <div id="demo-video-container" class="hidden bg-slate-200 backdrop-blur-md rounded-xl shadow-lg flex items-center justify-center p-4 fixed top-0 bottom-0 left-0 right-0 z-10">
+              <button id="demo-video-close-btn" class="bg-red-400 py-2 px-4 rounded-md text-white font-semibold fixed bottom-6 right-6">Close</button>
+              <div class="aspect-video bg-gray-200 mb-6 border-2 border-black overflow-hidden rounded-md shadow-md">
+                <iframe
+                  class="w-full h-full"
+                  src="https://www.youtube.com/embed/jO7lMXe3Uas"
+                  frameborder="0"
+                  allowfullscreen
+                ></iframe>
+              </div>
+            </div>
+          </div>
+
+          <!-- Price Section -->
+          <div class="shadow-md fixed bottom-0 left-0 right-0 bg-slate-100 border-t-2 border-t-slate-300 px-4 py-2 flex items-center justify-between">
+            <div class="text-slate-700">
+              <del>50</del><br>
+              <span><i class="fa fa-inr" aria-hidden="true"></i> <span class="text-2xl font-bold">30</span> /month</span>
+            </div>
+            <button class="bg-orange-500 hover:bg-orange-400 transition-all duration-200 p-2 rounded-md text-white font-semibold">
+              Claim Now
+            </button>
+          </div>
+        </div>
+        <!-- free trial or expired message, thumbnail and demo video for mobile end -->
+
+        <div class="lg:basis-[70%] px-4">
+
+          <!-- Toast Notification -->
+          <div id="toast"
+              class="fixed w-fit translate-y-10 opacity-0 pointer-events-none transition-all duration-500">
+              <div class="flex items-center gap-3 bg-gray-900 text-white px-5 py-3 rounded-xl shadow-2xl">
+                  <i class="fas fa-check-circle text-green-400 text-lg"></i>
+                  <span class="text-sm font-medium">Link copied successfully!</span>
+              </div>
+          </div>
+
+          <!-- Title & Share Section Start -->
+          <div class="">
+            <!-- Share options start -->
+            <div class="flex items-center gap-2 mb-4">
+
+                <!-- WhatsApp -->
+                <a href="https://wa.me/?text=pyqsset1"
+                  target="_blank"
+                  class="group w-8 h-8 flex items-center justify-center rounded-full bg-green-200 hover:bg-green-500 transition-all duration-300 shadow-md">
+                    <i class="fab fa-whatsapp text-green-600 group-hover:text-white"></i>
+                </a>
+
+                <!-- Instagram (Profile link example) -->
+                <a href="https://www.instagram.com/"
+                  target="_blank"
+                  class="group w-8 h-8 flex items-center justify-center rounded-full bg-pink-200 hover:bg-pink-500 transition-all duration-300 shadow-md">
+                    <i class="fab fa-instagram text-pink-600 group-hover:text-white"></i>
+                </a>
+
+                <!-- Custom Share (Copy Link) -->
+                <button onclick="copyLink()"
+                    class="group w-8 h-8 flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-800 transition-all duration-300 shadow-md">
+                    <i class="fas fa-link text-gray-600 group-hover:text-white"></i>
+                </button>
+
+            </div>
+            <!-- Share options end -->
+            <h1 class="text-lg text-slate-600 font-bold">SSC GD Previous Year Questions from 2025 to 2030 -- [Last 5 Years]</h1>
+          </div>
+          <!-- Title & Share Section End -->
+
+          <p class="py-6 text-slate-800">
+            Hi Everyone, <br>
+            Welcome to Solved PYQs, in this set you will find ssc gd last 5 years PYQs with solution
+            this is going to very helpfulll for you if you are preparing for upcoming SSC GD Exam.
+          </p>
+
+          <table class="w-full lg:w-2/3 border-collapse border border-slate-500">
+            <thead>
+               <tr class="bg-slate-500 font-bold text-white">
+                <td class="border border-slate-500 py-1 px-2">Exam Year</td>
+                <td class="border border-slate-500 py-1 px-2">Total Questions</td>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">2030</td>
+                <td class="border border-slate-500 py-1 px-2">3200</td>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">2029</td>
+                <td class="border border-slate-500 py-1 px-2">2800</td>
+              </tr>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">2028</td>
+                <td class="border border-slate-500 py-1 px-2">2700</td>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">2027</td>
+                <td class="border border-slate-500 py-1 px-2">2400</td>
+              </tr>
+              <tr class="bg-slate-50 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">2026</td>
+                <td class="border border-slate-500 py-1 px-2">1200</td>
+              </tr>
+              <tr class="bg-slate-200 hover:bg-orange-300">
+                <td class="border border-slate-500 py-1 px-2">2025</td>
+                <td class="border border-slate-500 py-1 px-2">4200</td>
+              </tr>
+              <tr class="bg-slate-500 font-bold text-white">
+                <td class="border border-slate-500 py-1 px-2">Total</td>
+                <td class="border border-slate-500 py-1 px-2">23000</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Subjectwise Questions Start -->
+          <div>
+            <h2 class="text-md mt-8 text-slate-600 font-bold">Subject wise Questions</h2>
+            <p class="py-4 text-slate-800">
+              In this Set you will get all subject's Questions as follow as in the table :
+            </p>
+            <table class="w-full lg:w-2/3 border-collapse border border-slate-500">
+              <thead>
+                <tr class="bg-slate-500 font-bold text-white">
+                  <td class="border border-slate-500 py-1 px-2">Subjects</td>
+                  <td class="border border-slate-500 py-1 px-2">Total Questions</td>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="bg-slate-50 hover:bg-orange-300">
+                  <td class="border border-slate-500 py-1 px-2">Reasoning</td>
+                  <td class="border border-slate-500 py-1 px-2">3000</td>
+                </tr>
+                <tr class="bg-slate-200 hover:bg-orange-300">
+                  <td class="border border-slate-500 py-1 px-2">General Awerness</td>
+                  <td class="border border-slate-500 py-1 px-2">4030</td>
+                </tr>
+                <tr class="bg-slate-50 hover:bg-orange-300">
+                  <td class="border border-slate-500 py-1 px-2">Maths</td>
+                  <td class="border border-slate-500 py-1 px-2">4200</td>
+                </tr>
+                <tr class="bg-slate-200 hover:bg-orange-300">
+                  <td class="border border-slate-500 py-1 px-2">Hindi</td>
+                  <td class="border border-slate-500 py-1 px-2">5300</td>
+                </tr>
+                <tr class="bg-slate-50 hover:bg-orange-300">
+                  <td class="border border-slate-500 py-1 px-2">English</td>
+                  <td class="border border-slate-500 py-1 px-2">3000</td>
+                </tr>
+                <tr class="bg-slate-500 font-bold text-white">
+                  <td class="border border-slate-500 py-1 px-2">Total</td>
+                  <td class="border border-slate-500 py-1 px-2">23000</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <!-- Subjectwise Questions End -->
+
+        </div>
+
+        <div class="hidden lg:block lg:basis-[30%] h-fit">
+          
+          <!-- Demo video start -->
+          <div class="aspect-video bg-gray-200 mb-6 border-2 border-black overflow-hidden rounded-md shadow-md">
+            <iframe
+              class="w-full h-full"
+              src="https://www.youtube.com/embed/jO7lMXe3Uas"
+              frameborder="0"
+              allowfullscreen
+            ></iframe>
+          </div>
+          <!-- Demo video end -->
+          
+          <!-- Message, Thumbnail, Call to action container start -->
+          <div class="overflow-hidden shadow-md border-2 border-orange-400 rounded-md">
+             <!-- Claim your free trial -->
+              <div class="bg-orange-400">
+                <p class="text-white font-semibold p-2 text-center">Claim your 7 Days free trial now</p>
+              </div>
+              <!-- Your Validity expired -->
+              <div class="bg-red-200 hidden">
+                <p class="text-red-900 font-semibold p-2 text-center">Your validity expired</p>
+              </div>
+              <!-- Thumbnail -->
+              <div class="">
+                <img class="w-full" src="./assets/imgs/pyqs-thumbnail/ssc-gd.png" alt="Thumbnail">
+              </div>
+              <!-- Price & Claim Section -->
+              <div class="text-slate-600 flex px-2 py-4 items-end justify-between border-t border-orange-300">
+                <div>
+                  <del>50</del><br>
+                  <span><i class="fa fa-inr" aria-hidden="true"></i> <span class="text-2xl font-bold">30</span> /month</span>
+                </div>
+                <div>
+                  <button class="bg-orange-500 hover:bg-orange-400 py-2 px-4 font-semibold rounded-sm text-white">Claim Now</button>
+                  <button class="bg-orange-500 hover:bg-orange-400 py-2 px-4 font-semibold rounded-sm text-white hidden">Buy Now</button>
+                </div>
+              </div>
+          </div>
+          <!-- Message, Thumbnail, Call to action container end -->
+        </div>
+
+     </div>
+    <!-- Main Wrapper End -->
+
+    <!-- Footer Start  -->
+   <footer class="bg-gray-900 text-gray-300">
+  <div class="max-w-7xl mx-auto px-6 py-12">
+
+    <!-- Top Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+
+      <!-- Brand / About -->
+      <div>
+        <h3 class="text-2xl font-bold text-orange-500 mb-3">Solved PYQs</h3>
+        <p class="text-sm leading-relaxed">
+          Master competitive exams with expertly solved Previous Year Questions,
+          smart filters, and video explanations.
+        </p>
+      </div>
+
+      <!-- Important Links -->
+      <div>
+        <h4 class="text-lg font-semibold mb-4 text-white">Important Links</h4>
+        <ul class="space-y-2 text-sm">
+          <li><a href="#" class="hover:text-orange-500 transition">About Us</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Contact Us</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Privacy Policy</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Refund Policy</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Disclaimer</a></li>
+        </ul>
+      </div>
+
+      <!-- Important Pages -->
+      <div>
+        <h4 class="text-lg font-semibold mb-4 text-white">Important Pages</h4>
+        <ul class="space-y-2 text-sm">
+          <li><a href="#" class="hover:text-orange-500 transition">PYQs</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Blogs</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Courses</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Login</a></li>
+          <li><a href="#" class="hover:text-orange-500 transition">Register</a></li>
+        </ul>
+      </div>
+
+      <!-- Social Media -->
+      <div>
+        <h4 class="text-lg font-semibold mb-4 text-white">Follow Us</h4>
+        <div class="flex space-x-4">
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-facebook-f"></i>
+          </a>
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-instagram"></i>
+          </a>
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-youtube"></i>
+          </a>
+          <a href="#" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 hover:bg-orange-500 transition">
+            <i class="fab fa-telegram"></i>
+          </a>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Divider -->
+    <div class="border-t border-gray-800 mt-10 pt-6 text-center text-sm">
+      © <span id="year"></span> Solved PYQs. All rights reserved.
+    </div>
+
+  </div>
+</footer>
+  <!-- Footer End  -->
+
+   <!-- Scroll to top button Start -->
+    <button
+      id="scrollTopBtn"
+      class="fixed bottom-8 right-8 z-50 hidden items-center justify-center w-8 h-8 rounded bg-orange-500 text-white shadow-lg transition-all duration-300 hover:bg-orange-600 hover:scale-110"
+      aria-label="Scroll to top"
+    ><i class="fas fa-arrow-up"></i></button>
+   <!-- Scroll to top button End -->
+
+  <!-- Javscripts -->
+   <script src="./assets/js/common.js"></script>
+  <script>
+  function copyLink() {
+      navigator.clipboard.writeText(window.location.href);
+
+      const toast = document.getElementById("toast");
+
+      // Show Toast
+      toast.classList.remove("translate-y-10", "opacity-0", "pointer-events-none");
+      toast.classList.add("translate-y-0", "opacity-100");
+
+      // Hide after 3 seconds
+      setTimeout(() => {
+          toast.classList.remove("translate-y-0", "opacity-100");
+          toast.classList.add("translate-y-10", "opacity-0");
+
+          setTimeout(() => {
+              toast.classList.add("pointer-events-none");
+          }, 500);
+
+      }, 3000);
+  }
+  </script>
+  <script>
+    // Demo video logics for mobile only
+    const demoVdoPlayBtn = document.getElementById("demo-video-play-btn")
+    const demoVdoContainer = document.getElementById("demo-video-container")
+    const demoVdoCloseBtn = document.getElementById("demo-video-close-btn")
+
+    demoVdoPlayBtn.addEventListener("click", () => {
+      demoVdoContainer.classList.remove("hidden")
+    })
+    
+    demoVdoCloseBtn.addEventListener("click", () => {
+      demoVdoContainer.classList.add("hidden")
+    })
+
+  </script>
+</body>
+</html>
