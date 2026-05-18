@@ -59,15 +59,17 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
           </div>
 
           <div className={`fixed bottom-0 left-0 right-0 bg-slate-100 border-t-2 border-t-slate-300 px-4 py-2 z-40 transition-transform duration-300 ${showFixedBottomCta ? 'translate-y-0' : 'translate-y-full'} lg:hidden`}>
-            <div className="bg-green-300 py-1 text-center rounded-md mb-2">
-              <p>Claim your free trial now</p>
-            </div>
+            {pyqInfo.freeTrialable ? (
+              <div className="bg-green-300 py-1 text-center rounded-md mb-2">
+                <p>Claim your free trial now</p>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between">
               <div className="text-slate-700">
                 <del>{pyqInfo.crossPrice}</del><br />
                 <span><i className="fa fa-inr" aria-hidden="true" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span>
               </div>
-              <button className="bg-orange-500 hover:bg-orange-400 transition-all duration-200 p-2 rounded-md text-white font-semibold">Claim Now</button>
+              <button className="bg-orange-500 hover:bg-orange-400 transition-all duration-200 p-2 rounded-md text-white font-semibold">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button>
             </div>
           </div>
         </div>
@@ -96,13 +98,15 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
           <div ref={endOfInfoRef} className="h-1" />
 
           <div className={`mt-4 bg-slate-100 border-t-2 border-t-slate-300 px-4 py-3 lg:hidden ${showFixedBottomCta ? 'hidden' : 'block'}`}>
-            <div className="bg-green-300 py-1 text-center rounded-md mb-2"><p>Claim your free trial now</p></div>
+            {pyqInfo.freeTrialable ? (
+              <div className="bg-green-300 py-1 text-center rounded-md mb-2"><p>Claim your free trial now</p></div>
+            ) : null}
             <div className="flex items-center justify-between">
               <div className="text-slate-700">
                 <del>{pyqInfo.crossPrice}</del><br />
                 <span><i className="fa fa-inr" aria-hidden="true" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span>
               </div>
-              <button className="bg-orange-500 hover:bg-orange-400 transition-all duration-200 p-2 rounded-md text-white font-semibold">Claim Now</button>
+              <button className="bg-orange-500 hover:bg-orange-400 transition-all duration-200 p-2 rounded-md text-white font-semibold">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button>
             </div>
           </div>
         </div>
@@ -112,11 +116,13 @@ export default function PyqInfoInteractive({ pyqInfo }: Props) {
             <iframe className="w-full h-full" src={demoVideoUrl} allowFullScreen title="Demo video" />
           </div>
           <div className="overflow-hidden shadow-md border-2 border-orange-400 rounded-md">
-            <div className="bg-orange-400"><p className="text-white font-semibold p-2 text-center">Claim your {pyqInfo.trialDays} Days free trial now</p></div>
+                        {pyqInfo.freeTrialable ? (
+              <div className="bg-orange-400"><p className="text-white font-semibold p-2 text-center">Claim your {pyqInfo.trialDays} Days free trial now</p></div>
+            ) : null}
             <div><Image className="w-full" src={pyqInfo.thumbnail} alt="Thumbnail" width={1200} height={675} unoptimized /></div>
             <div className="text-slate-600 flex px-2 py-4 items-end justify-between border-t border-orange-300">
               <div><del>{pyqInfo.crossPrice}</del><br /><span><i className="fa fa-inr" aria-hidden="true" /> <span className="text-2xl font-bold">{pyqInfo.price}</span> /month</span></div>
-              <div><button className="bg-orange-500 hover:bg-orange-400 py-2 px-4 font-semibold rounded-sm text-white">Claim Now</button></div>
+                            <div><button className="bg-orange-500 hover:bg-orange-400 py-2 px-4 font-semibold rounded-sm text-white">{pyqInfo.freeTrialable ? 'Claim Now' : 'Buy Now'}</button></div>
             </div>
           </div>
         </div>
