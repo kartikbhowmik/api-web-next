@@ -90,7 +90,7 @@ export default function PYQsPageData({
               </div>
               <h3 className="text-xl font-semibold text-gray-800 mb-3">{exam.name}</h3>
               <p className="text-gray-600 mb-6">{exam.description}</p>
-              <Link href="/pyq-set-info" className="inline-block px-6 py-2 rounded-lg bg-orange-500 text-white font-medium hover:bg-orange-600 transition">
+              <Link href={`/pyqs/info/${encodeURIComponent(exam.slug)}`} className="inline-block px-6 py-2 rounded-lg bg-orange-500 text-white font-medium hover:bg-orange-600 transition">
                 View PYQs
               </Link>
             </div>
