@@ -21,6 +21,7 @@ import {
   FaEnvelope,
   FaCog,
   FaUserShield,
+  FaExternalLinkAlt,
 } from "react-icons/fa";
 
 const Sidebar = ({ isAdmin }: { isAdmin: boolean }) => {
