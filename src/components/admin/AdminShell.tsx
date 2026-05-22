@@ -59,7 +59,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     localStorage.setItem("admin-sidebar-collapsed", String(next));
   };
 
-  const pageTitle = navItems.find((item) => item.href === pathname)?.label ?? "Page";
+  const activeNavItem = navItems.find((item) => item.href === pathname);
+  const pageTitle = activeNavItem?.label ?? "Page";
 
   const logout = async () => {
     setIsLoggingOut(true);
@@ -113,7 +114,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <header className="bg-white shadow px-6 py-4 flex justify-between items-center">
           <div className="flex items-center gap-3">
             <button onClick={() => setMobileOpen((p) => !p)} className="md:hidden"><FaBars /></button>
-            <FaChartBar />
+            {activeNavItem?.icon ?? <FaChartBar />}
             <h1 className="text-xl font-semibold">{pageTitle}</h1>
           </div>
 
