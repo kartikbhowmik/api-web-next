@@ -62,6 +62,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const activeNavItem = navItems.find((item) => item.href === pathname);
   const pageTitle = activeNavItem?.label ?? "Page";
 
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
   const logout = async () => {
     setIsLoggingOut(true);
     try {
@@ -92,7 +96,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           </div>
           <nav className="mt-4 space-y-2 px-2">
             {navItems.map((item) => (
-              <Link key={item.href} href={item.href} className={`flex items-center gap-3 px-3 py-2 rounded-lg ${pathname === item.href ? "bg-gray-800" : "hover:bg-gray-800"}`}>
+              <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={`flex items-center gap-3 px-3 py-2 rounded-lg ${pathname === item.href ? "bg-gray-800" : "hover:bg-gray-800"}`}>
                 {item.icon}
                 {!collapsed && <span>{item.label}</span>}
               </Link>
