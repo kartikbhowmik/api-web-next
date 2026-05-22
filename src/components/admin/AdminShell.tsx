@@ -80,7 +80,13 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       <aside className={`bg-gray-900 text-white transition-all duration-300 flex flex-col justify-between fixed z-40 md:relative h-full ${collapsed ? "w-20" : "w-64"} ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}>
         <div>
           <div className="flex items-center gap-3 px-4 py-4 border-b border-gray-700">
-            <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-700" />
+            <Image
+              src="/favicon.ico"
+              alt="Solved PYQs logo"
+              width={40}
+              height={40}
+              className="w-10 h-10 rounded-full object-cover"
+            />
             {!collapsed && <span className="text-lg font-semibold">Solved PYQs</span>}
           </div>
           <nav className="mt-4 space-y-2 px-2">
@@ -94,7 +100,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         </div>
 
         <div className="p-4">
-          <button onClick={toggleCollapsed} className="w-full flex items-center justify-center gap-2 bg-gray-800 py-2 rounded-lg">
+          <button onClick={toggleCollapsed} className="w-full flex items-center justify-center gap-2 bg-gray-800 py-2 rounded-lg cursor-pointer">
             {collapsed ? <FaChevronRight /> : <FaChevronLeft />}
             {!collapsed && <span>Collapse</span>}
           </button>
@@ -113,7 +119,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
           <div className="flex items-center gap-4">
             <div className="relative">
-              <button onClick={() => setNotifyOpen((p) => !p)}><FaBell /></button>
+              <button onClick={() => setNotifyOpen((p) => !p)} className="cursor-pointer"><FaBell /></button>
               {notifyOpen && (
                 <div className="absolute right-0 mt-2 w-72 bg-white shadow-lg rounded-lg z-20">
                   <div className="p-4 border-b"><p className="font-semibold">Notifications</p></div>
@@ -137,7 +143,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                     <p className="font-semibold">Kartik Bhowmik</p>
                     <p className="text-sm text-gray-500">admin@solvedpyqs.com</p>
                   </div>
-                  <button onClick={logout} disabled={isLoggingOut} className="w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 flex items-center gap-2">
+                  <button onClick={logout} disabled={isLoggingOut} className="w-full text-left px-4 py-2 text-red-500 hover:bg-gray-100 flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed">
                     <FaSignOutAlt /> {isLoggingOut ? "Logging out..." : "Logout"}
                   </button>
                 </div>
