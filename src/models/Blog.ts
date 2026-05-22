@@ -34,10 +34,10 @@ const BlogSchema = new Schema(
     },
 
     content_navigator: String,
-    
+
     ad: {
       type: Schema.Types.ObjectId,
-      ref: "Ad"
+      ref: "Ad",
     },
 
     author: {
@@ -74,17 +74,17 @@ const BlogSchema = new Schema(
       type: Number,
       default: 0,
     },
-    
+
     allow_comments: {
       type: Boolean,
       default: true,
-    }
-    
+    },
+
     show_comments: {
       type: Boolean,
       default: true,
-    }
-    
+    },
+
     status: {
       type: String,
       enum: ["public", "private", "draft"],
@@ -94,8 +94,7 @@ const BlogSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const Blog =
-  models.Blog || model("Blog", BlogSchema);
+export const Blog = models.Blog || model("Blog", BlogSchema);

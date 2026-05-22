@@ -32,9 +32,7 @@ const PYQSubjectSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const PYQSubject =
-  models.PYQSubject ||
-  model("PYQSubject", PYQSubjectSchema);
+export const PYQSubject = models.PYQSubject || model("PYQSubject", PYQSubjectSchema);

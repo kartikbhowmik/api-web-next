@@ -25,9 +25,7 @@ const SubscriptionSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const Subscription =
-  models.Subscription ||
-  model("Subscription", SubscriptionSchema);
+export const Subscription = models.Subscription || model("Subscription", SubscriptionSchema);

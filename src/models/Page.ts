@@ -40,8 +40,7 @@ const PageSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const Page =
-  models.Page || model("Page", PageSchema);
+export const Page = models.Page || model("Page", PageSchema);

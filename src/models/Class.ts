@@ -52,6 +52,13 @@ const ClassSchema = new Schema(
       type: Boolean,
       default: true,
     },
+
+    status: {
+      type: String,
+      enum: ["public", "private", "draft"],
+      default: "draft",
+      index: true,
+    },
   },
   {
     timestamps: true,

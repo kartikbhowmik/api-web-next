@@ -37,9 +37,7 @@ const PYQSetCategorySchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const PYQSetCategory =
-  models.PYQSetCategory ||
-  model("PYQSetCategory", PYQSetCategorySchema);
+export const PYQSetCategory = models.PYQSetCategory || model("PYQSetCategory", PYQSetCategorySchema);

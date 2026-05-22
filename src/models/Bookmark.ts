@@ -28,7 +28,7 @@ const BookmarkSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 BookmarkSchema.index(
@@ -39,9 +39,7 @@ BookmarkSchema.index(
   },
   {
     unique: true,
-  }
+  },
 );
 
-export const Bookmark =
-  models.Bookmark ||
-  model("Bookmark", BookmarkSchema);
+export const Bookmark = models.Bookmark || model("Bookmark", BookmarkSchema);

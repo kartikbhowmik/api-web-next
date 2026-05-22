@@ -36,9 +36,7 @@ const CourseSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const Course =
-  models.Course ||
-  model("Course", CourseSchema);
+export const Course = models.Course || model("Course", CourseSchema);

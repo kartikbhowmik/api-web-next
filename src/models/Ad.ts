@@ -39,8 +39,7 @@ const AdSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const Ad =
-  models.Ad || model("Ad", AdSchema);
+export const Ad = models.Ad || model("Ad", AdSchema);

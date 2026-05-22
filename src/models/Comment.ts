@@ -31,12 +31,12 @@ const CommentSchema = new Schema(
       ref: "Comment",
       default: null,
     },
-    
+
     total_likes: {
       type: Number,
       default: 0,
     },
-    
+
     total_replies: {
       type: Number,
       default: 0,
@@ -44,15 +44,13 @@ const CommentSchema = new Schema(
 
     status: {
       type: String,
-      enum: ["review", "approved", "rejected"],
-      default: "review",
+      enum: ["submited", "approved", "rejected"],
+      default: "submited",
     },
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const Comment =
-  models.Comment ||
-  model("Comment", CommentSchema);
+export const Comment = models.Comment || model("Comment", CommentSchema);

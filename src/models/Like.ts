@@ -27,7 +27,7 @@ const LikeSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 LikeSchema.index(
@@ -38,8 +38,7 @@ LikeSchema.index(
   },
   {
     unique: true,
-  }
+  },
 );
 
-export const Like =
-  models.Like || model("Like", LikeSchema);
+export const Like = models.Like || model("Like", LikeSchema);

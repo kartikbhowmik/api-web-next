@@ -21,9 +21,7 @@ const BlogTagSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const BlogTag =
-  models.BlogTag ||
-  model("BlogTag", BlogTagSchema);
+export const BlogTag = models.BlogTag || model("BlogTag", BlogTagSchema);

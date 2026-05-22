@@ -25,9 +25,7 @@ const CourseCategorySchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const CourseCategory =
-  models.CourseCategory ||
-  model("CourseCategory", CourseCategorySchema);
+export const CourseCategory = models.CourseCategory || model("CourseCategory", CourseCategorySchema);

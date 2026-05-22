@@ -54,9 +54,7 @@ const ContactFormSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const ContactForm =
-  models.ContactForm ||
-  model("ContactForm", ContactFormSchema);
+export const ContactForm = models.ContactForm || model("ContactForm", ContactFormSchema);

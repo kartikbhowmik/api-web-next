@@ -53,9 +53,7 @@ const PaymentSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const Payment =
-  models.Payment ||
-  model("Payment", PaymentSchema);
+export const Payment = models.Payment || model("Payment", PaymentSchema);

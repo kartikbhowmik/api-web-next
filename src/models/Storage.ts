@@ -1,28 +1,40 @@
-import mongoose, { Schema, models, model } from "mongoose";
+import mongoose, { Schema, models, model, Document } from "mongoose";
 
-const StorageSchema = new Schema(
+// 1. Define an explicit interface for the document type safety
+export interface IStorage extends Document {
+  name?: string;
+  key?: string;
+  yt_vdo_source?: string;
+  size: number;
+  mime_type?: string;
+  extension?: string;
+  provider: "local" | "s3" | "youtube";
+  category: "contact_form" | "thumbnail" | "user_dp" | "notes" | "ad" | "youtube_video";
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// 2. Pass the interface into the Schema structure definition
+const StorageSchema = new Schema<IStorage>(
   {
-    name: String,
+    name: { type: String, trim: true },
 
     key: {
-  type: String,
-  required: function () {
-    return this.category !== "youtube_video";
-  },
-  index: { unique: true, sparse: true }, // Fixes the duplicate error for missing keys
-},
+      type: String,
+      required: function (this: IStorage) { // Added explicit type to "this"
+        return this.category !== "youtube_video";
+      },
+    },
 
     yt_vdo_source: {
-  type: String,
-  required: function () {
-    return this.category === "youtube_video";
-  },
-  trim: true,
-  index: { unique: true, sparse: true }, // Prevents saving the same YouTube link twice
-},
+      type: String,
+      required: function (this: IStorage) { // Added explicit type to "this"
+        return this.category === "youtube_video";
+      },
+      trim: true,
+    },
 
-
-    size: Number,
+    size: { type: Number, default: 0 },
 
     mime_type: String,
 
@@ -31,11 +43,16 @@ const StorageSchema = new Schema(
     provider: {
       type: String,
       enum: ["local", "s3", "youtube"],
-      default: "local",
+      default: function (this: IStorage) { // Added explicit type to "this"
+        if (this.category === "youtube_video") return "youtube";
+        if (["thumbnail", "user_dp", "notes", "ad"].includes(this.category)) return "s3";
+        return "local";
+      },
     },
 
     category: {
       type: String,
+      required: true, 
       enum: [
         "contact_form",
         "thumbnail",
@@ -48,18 +65,19 @@ const StorageSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-StorageSchema.pre("save", function (next) {
-  if (this.category === "youtube_video") {
-    this.provider = "youtube";
-  } else if (["thumbnail", "user_dp", "notes", "ad"].includes(this.category)) {
-    this.provider = "s3"; // Automatically defaults your files to S3
-  }
-  next();
-});
+// True conditional uniqueness for partial index logic
+StorageSchema.index(
+  { key: 1 },
+  { unique: true, partialFilterExpression: { key: { $type: "string" } } }
+);
 
+StorageSchema.index(
+  { yt_vdo_source: 1 },
+  { unique: true, partialFilterExpression: { yt_vdo_source: { $type: "string" } } }
+);
 
-export const Storage =
-  models.Storage || model("Storage", StorageSchema);
+// 3. Pass the interface into the Model wrapper explicitly
+export const Storage = models.Storage || model<IStorage>("Storage", StorageSchema);

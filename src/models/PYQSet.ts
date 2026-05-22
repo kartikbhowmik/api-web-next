@@ -65,12 +65,12 @@ const PYQSetSchema = new Schema(
       type: Number,
       default: 1,
     },
-    
+
     free_trialable: {
       type: Boolean,
       default: true,
     },
-    
+
     free_trial_days: {
       type: Number,
       default: 0,
@@ -85,9 +85,7 @@ const PYQSetSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const PYQSet =
-  models.PYQSet ||
-  model("PYQSet", PYQSetSchema);
+export const PYQSet = models.PYQSet || model("PYQSet", PYQSetSchema);

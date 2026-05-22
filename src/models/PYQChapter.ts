@@ -32,9 +32,7 @@ const PYQChapterSchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const PYQChapter =
-  models.PYQChapter ||
-  model("PYQChapter", PYQChapterSchema);
+export const PYQChapter = models.PYQChapter || model("PYQChapter", PYQChapterSchema);

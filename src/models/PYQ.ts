@@ -53,11 +53,17 @@ const PYQSchema = new Schema(
       type: Number,
       default: 0,
     },
+
+    status: {
+      type: String,
+      enum: ["public", "private", "draft"],
+      default: "draft",
+      index: true,
+    },
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const PYQ =
-  models.PYQ || model("PYQ", PYQSchema);
+export const PYQ = models.PYQ || model("PYQ", PYQSchema);

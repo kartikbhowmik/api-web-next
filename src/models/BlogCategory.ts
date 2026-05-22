@@ -21,9 +21,7 @@ const BlogCategorySchema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-export const BlogCategory =
-  models.BlogCategory ||
-  model("BlogCategory", BlogCategorySchema);
+export const BlogCategory = models.BlogCategory || model("BlogCategory", BlogCategorySchema);
