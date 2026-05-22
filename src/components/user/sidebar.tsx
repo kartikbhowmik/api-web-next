@@ -21,6 +21,7 @@ import {
   FaEnvelope,
   FaCog,
   FaUserShield,
+  FaExternalLinkAlt,
 } from "react-icons/fa";
 
 const Sidebar = ({ isAdmin }: { isAdmin: boolean }) => {
@@ -93,13 +94,25 @@ const Sidebar = ({ isAdmin }: { isAdmin: boolean }) => {
               {logoutError}
             </div>
           )}
-          <button
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            className="cursor-pointer mt-4 bg-red-500 hover:bg-red-600 disabled:bg-red-300 px-6 py-1.5 text-white rounded-md flex items-center gap-2 transition disabled:cursor-not-allowed"
-          >
-            <FaSignOutAlt /> {isLoggingOut ? "Logging out..." : "Logout"}
-          </button>
+          <div className="mt-4 flex items-center gap-2">
+            {isAdmin && (
+              <Link
+                href="/dashboard/admin"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-orange-500 hover:bg-orange-600 px-4 py-1.5 text-white rounded-md flex items-center gap-2 transition"
+              >
+                <FaExternalLinkAlt /> Dashboard
+              </Link>
+            )}
+            <button
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className="cursor-pointer bg-red-500 hover:bg-red-600 disabled:bg-red-300 px-4 py-1.5 text-white rounded-md flex items-center gap-2 transition disabled:cursor-not-allowed"
+            >
+              <FaSignOutAlt /> {isLoggingOut ? "Logging out..." : "Logout"}
+            </button>
+          </div>
         </div>
 
         <nav className="mt-8">
