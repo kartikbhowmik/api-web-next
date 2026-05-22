@@ -5,7 +5,7 @@ import { getRedisClient } from "@/lib/redis";
 import { getEnv } from "@/lib/env";
 import { hashPassword } from "@/lib/security";
 import { sendWelcomeEmail } from "@/lib/mailer";
-import User from "@/models/User";
+import { User } from "@/models/User";
 
 const createPasswordSchema = z
   .object({
@@ -79,7 +79,7 @@ export async function POST(req) {
       full_name: parsedCache.fullname,
       username: parsedCache.email,
       email: parsedCache.email,
-      password: hashedPassword,
+      password_hash: hashedPassword,
     })
 
     await sendWelcomeEmail({ to: parsedCache.email, fullname: parsedCache.fullname });

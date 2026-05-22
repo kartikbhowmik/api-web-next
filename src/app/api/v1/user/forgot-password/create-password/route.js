@@ -5,7 +5,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { getEnv } from "@/lib/env";
 import { getRedisClient } from "@/lib/redis";
 import { hashPassword } from "@/lib/security";
-import User from "@/models/User";
+import { User } from "@/models/User";
 
 const createPasswordSchema = z
   .object({
@@ -100,7 +100,7 @@ export async function POST(req) {
 
     const hashedPassword = await hashPassword(password);
 
-    existingUser.password = hashedPassword;
+    existingUser.password_hash = hashedPassword;
     existingUser.auth_provider = "local";
     await existingUser.save();
 

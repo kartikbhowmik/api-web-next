@@ -5,7 +5,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { getEnv } from "@/lib/env";
 import { signJwt } from "@/lib/jwt";
 import { hashToken, verifyPassword } from "@/lib/security";
-import User from "@/models/User";
+import { User } from "@/models/User";
 
 const loginSchema = z
   .object({
@@ -72,7 +72,7 @@ export async function POST(req) {
       userQuery.$or.push({ _id: emailOrUserid });
     }
 
-    const user = await User.findOne(userQuery);
+    const user = await User.findOne(userQuery).select("+password_hash +refresh_token_hash");
 
     if (!user || user.auth_provider !== "local") {
       return NextResponse.json(
@@ -84,7 +84,7 @@ export async function POST(req) {
       );
     }
 
-    const isPasswordValid = await verifyPassword(password, user.password);
+    const isPasswordValid = await verifyPassword(password, user.password_hash);
 
     if (!isPasswordValid) {
       return NextResponse.json(
@@ -100,7 +100,7 @@ export async function POST(req) {
       id: String(user._id),
       email: user.email,
       username: user.username,
-      role: "user",
+      role: user.role,
     };
 
     const accessToken = signJwt({
@@ -115,7 +115,7 @@ export async function POST(req) {
       expiresIn: env.JWT_REFRESH_EXPIRES_IN,
     });
 
-    user.refresh_token = await hashToken(refreshToken.token);
+    user.refresh_token_hash = await hashToken(refreshToken.token);
     user.last_login = new Date();
     await user.save();
 

@@ -20,9 +20,10 @@ import {
   FaThumbsUp,
   FaEnvelope,
   FaCog,
+  FaUserShield,
 } from "react-icons/fa";
 
-const Sidebar = () => {
+const Sidebar = ({ isAdmin }: { isAdmin: boolean }) => {
   const pathname = usePathname();
   const router = useRouter();
   const { isOpen, setOpen } = useSidebar();
@@ -41,6 +42,7 @@ const Sidebar = () => {
     { name: "You Liked", href: "/dashboard/you-liked", icon: <FaThumbsUp /> },
     { name: "Your Messages", href: "/dashboard/your-messages", icon: <FaEnvelope /> },
     { name: "Settings", href: "/dashboard/settings", icon: <FaCog /> },
+    ...(isAdmin ? [{ name: "Admin Dashboard", href: "/dashboard/admin", icon: <FaUserShield /> }] : []),
   ];
 
   const handleLogout = async () => {
