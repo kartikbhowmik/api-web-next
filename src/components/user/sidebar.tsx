@@ -63,10 +63,12 @@ const Sidebar = ({ isAdmin }: { isAdmin: boolean }) => {
 
   return (
     <>
+      {isOpen && <div onClick={() => setOpen(false)} className="fixed inset-0 bg-black/50 z-40 md:hidden" />}
+
       <aside
         className={`${
           isOpen ? "translate-x-0" : "-translate-x-full"
-        } md:translate-x-0 transition-transform duration-300 fixed md:relative z-50 top-0 left-0 bottom-0 w-full md:w-80 md:h-auto h-screen overflow-y-auto bg-white border-r border-orange-500 py-6`}
+        } md:translate-x-0 transition-transform duration-300 fixed md:relative z-[60] top-0 left-0 bottom-0 w-full md:w-80 md:h-auto h-screen overflow-y-auto bg-white border-r border-orange-500 py-6`}
       >
         <button
           onClick={() => setOpen(false)}
@@ -131,8 +133,6 @@ const Sidebar = ({ isAdmin }: { isAdmin: boolean }) => {
           ))}
         </nav>
       </aside>
-
-      {isOpen && <div onClick={() => setOpen(false)} className="fixed inset-0 bg-black/50 z-40 md:hidden" />}
     </>
   );
 };
