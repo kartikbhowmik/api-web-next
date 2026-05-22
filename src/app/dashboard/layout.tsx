@@ -1,9 +1,7 @@
-import Sidebar from "@/components/user/sidebar";
-import DashboardMainLayout from "@/components/user/main";
-import { SidebarProvider } from "@/app/context/SidebarContext";
 import { cookies } from "next/headers";
 import { getEnv } from "@/lib/env";
 import { verifyJwt } from "@/lib/jwt";
+import DashboardFrame from "@/components/user/DashboardFrame";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
@@ -19,14 +17,5 @@ export default async function DashboardLayout({ children }: { children: React.Re
     }
   }
 
-  return (
-    <SidebarProvider>
-      <div className="max-w-7xl mx-auto flex min-h-96">
-        <Sidebar isAdmin={isAdmin} />
-        <DashboardMainLayout>
-          {children}
-        </DashboardMainLayout>
-      </div>
-    </SidebarProvider>
-  );
+  return <DashboardFrame isAdmin={isAdmin}>{children}</DashboardFrame>;
 }
