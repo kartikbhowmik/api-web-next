@@ -6,7 +6,7 @@ import { getRedisClient } from "@/lib/redis";
 import { getEnv } from "@/lib/env";
 import { generateOtp, hashOtp } from "@/lib/security";
 import { sendRegisterOtpEmail } from "@/lib/mailer";
-import User from "@/models/User";
+import { User } from "@/models/User";
 
 const OTP_MAX_ATTEMPTS = 3;
 

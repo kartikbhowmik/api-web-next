@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getEnv } from "@/lib/env";
 import { verifyJwt } from "@/lib/jwt";
-import User from "@/models/User";
+import { verifyTokenHash } from "@/lib/security";
+import { User } from "@/models/User";
 
 function unauthorizedResponse(message = "Unauthorized") {
   return NextResponse.json(
@@ -41,14 +42,17 @@ export async function POST(req) {
 
     await connectToDatabase();
 
-    await User.updateOne(
-      { _id: refreshPayload.id },
-      {
-        $set: {
-          refresh_token: null,
-        },
-      }
-    );
+    const existingUser = await User.findById(refreshPayload.id).select("+refresh_token_hash");
+    const isRefreshTokenMatched =
+      Boolean(existingUser?.refresh_token_hash) &&
+      (await verifyTokenHash(refreshToken, existingUser.refresh_token_hash));
+
+    if (!existingUser || !isRefreshTokenMatched) {
+      return unauthorizedResponse("Invalid refresh token");
+    }
+
+    existingUser.refresh_token_hash = null;
+    await existingUser.save();
 
     const response = NextResponse.json(
       {
