@@ -45,7 +45,7 @@ const StorageSchema = new Schema<IStorage>(
       enum: ["local", "s3", "youtube"],
       default: function (this: IStorage) { // Added explicit type to "this"
         if (this.category === "youtube_video") return "youtube";
-        if (["thumbnail", "user_dp", "notes", "ad"].includes(this.category)) return "s3";
+        if (["contact_form", "thumbnail", "user_dp", "notes", "ad"].includes(this.category)) return "s3";
         return "local";
       },
     },

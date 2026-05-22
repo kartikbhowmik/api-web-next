@@ -3,8 +3,8 @@ import { z } from "zod";
 import axios from "axios";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getEnv } from "@/lib/env";
-import Storage from "@/models/Storage";
-import ContactForm from "@/models/ContactForm";
+import { Storage } from "@/models/Storage";
+import {ContactForm} from "@/models/ContactForm";
 
 export const runtime = "nodejs";
 
@@ -69,8 +69,8 @@ async function uploadAttachment(file: File) {
     name: file.name,
     key: fileKey,
     size: file.size,
-    type: file.type,
-    category: "contact-form",
+    mime_type: file.type,
+    category: "contact_form",
   });
 }
 

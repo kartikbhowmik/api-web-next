@@ -2,7 +2,7 @@ import { Schema, model, models } from "mongoose";
 
 const ContactFormSchema = new Schema(
   {
-    full_name: {
+    fullname: {
       type: String,
       required: true,
       trim: true,
@@ -31,18 +31,15 @@ const ContactFormSchema = new Schema(
     file: {
       type: Schema.Types.ObjectId,
       ref: "Storage",
-      default: null,
     },
 
     replied_by: {
       type: Schema.Types.ObjectId,
       ref: "User",
-      default: null,
     },
 
     reply_content: {
       type: String,
-      default: null,
     },
 
     status: {
