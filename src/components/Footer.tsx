@@ -9,6 +9,7 @@ const Footer = () => {
   const [showScroll, setShowScroll] = useState(false);
   const currentYear = new Date().getFullYear();
   const pathname = usePathname(); // 2. Get current path
+  const isAdminDashboard = pathname === "/dashboard/admin" || pathname.startsWith("/dashboard/admin/");
 
   // Helper to determine link color
   const getLinkStyle = (path: string) => 
@@ -30,6 +31,10 @@ const Footer = () => {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  if (isAdminDashboard) {
+    return null;
+  }
 
   return (
     <footer className="bg-gray-900 text-gray-300">

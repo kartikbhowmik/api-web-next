@@ -66,7 +66,7 @@ const Sidebar = ({ isAdmin }: { isAdmin: boolean }) => {
       <aside
         className={`${
           isOpen ? "translate-x-0" : "-translate-x-full"
-        } md:translate-x-0 transition-transform duration-300 fixed md:sticky z-50 top-0 left-0 bottom-0 w-80 h-screen overflow-y-auto bg-white border-r border-orange-500 py-6`}
+        } md:translate-x-0 transition-transform duration-300 fixed md:relative z-40 top-0 left-0 bottom-0 w-80 md:h-auto h-screen overflow-y-auto bg-white border-r border-orange-500 py-6`}
       >
         <button
           onClick={() => setOpen(false)}
