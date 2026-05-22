@@ -11,6 +11,11 @@ interface NavbarProps {
 const Navbar = ({ isLoggedIn }: NavbarProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
+  const isAdminDashboard = pathname === "/dashboard/admin" || pathname.startsWith("/dashboard/admin/");
+
+  if (isAdminDashboard) {
+    return null;
+  }
 
   const isActive = (path: string) => pathname === path;
 
