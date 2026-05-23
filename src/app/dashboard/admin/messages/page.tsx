@@ -78,7 +78,7 @@ export default function MessagesAdminPage() {
       <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm min-h-72 mt-8">
         {/* Filter and Search Section Start */}
         <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
+          <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
             <button className="h-8 border border-blue-500 text-blue-500 bg-blue-500 text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">All</button>
             <button className="h-8 border border-purple-500 text-purple-500 hover:bg-purple-500 hover:text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">New</button>
             <button className="h-8 border border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">Replied</button>
@@ -99,7 +99,7 @@ export default function MessagesAdminPage() {
           <thead className="bg-orange-200 text-slate-800">
             <tr>
               <th className="p-2 border border-slate-300 text-center">
-                Serial No.
+                Serial&nbsp;No.
               </th>
               <th className="p-2 border border-slate-300 text-left">
                 Full Name
@@ -121,7 +121,7 @@ export default function MessagesAdminPage() {
             <tr className="hover:bg-slate-200 transition-colors duration-150">
               <td className="p-2 border border-slate-300 text-center">01</td>
               <td className="p-2 border border-slate-300 text-left">
-                Kartik Bhowmik
+                Kartik&nbsp;Bhowmik
               </td>
               <td className="p-2 border border-slate-300 text-left">
                 kartikbhowmik158@gmail.com
@@ -130,7 +130,7 @@ export default function MessagesAdminPage() {
                 Feedback
               </td>
               <td className="p-2 border border-slate-300 text-left">
-                Your Course is awesome.
+                Your&nbsp;Course&nbsp;is&nbsp;awesome.
               </td>
               <td className="p-2 border border-slate-300 text-left text-purple-700 cursor-pointer hover:underline">
                 file1.png
@@ -144,14 +144,12 @@ export default function MessagesAdminPage() {
                   title="Read Message"
                 >
                   <FaEye />
-                </button>
-                <button
+                </button>&nbsp;<button
                   className="pr-3 text-blue-700 hover:font-bold cursor-pointer"
                   title="Edit"
                 >
                   <FaRegEdit />
-                </button>
-                <button
+                </button>&nbsp;<button
                   className="text-red-700 hover:font-bold cursor-pointer"
                   title="Delete"
                 >
@@ -542,11 +540,11 @@ export default function MessagesAdminPage() {
         </div>
 
         {/* Pagination */}
-        <div className="flex flex-col gap-3 pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap flex-col gap-3 pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
           <div>
             <span className="text-xs text-slate-600 sm:text-sm">Showing <b>10</b> Records <b>(01 to 10)</b> out-of <b>96</b> Records</span>
           </div>
-          <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:justify-center sm:gap-3 sm:overflow-visible sm:px-0">
+          <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:justify-center sm:gap-3 sm:overflow-visible sm:px-0 text-sm">
             <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold"><FaArrowLeft /></button>
             <button className="bg-orange-500 duration-300 transition-colors cursor-pointer text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">1</button>
             <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">2</button>
