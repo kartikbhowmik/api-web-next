@@ -77,8 +77,8 @@ export default function MessagesAdminPage() {
       {/* Messages Table */}
       <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm min-h-72 mt-8">
         {/* Filter and Search Section Start */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-3">
+        <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
             <button className="h-8 border border-blue-500 text-blue-500 bg-blue-500 text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">All</button>
             <button className="h-8 border border-purple-500 text-purple-500 hover:bg-purple-500 hover:text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">New</button>
             <button className="h-8 border border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">Replied</button>
@@ -86,15 +86,16 @@ export default function MessagesAdminPage() {
             <button className="h-8 border border-red-500 text-red-500 hover:bg-red-500 hover:text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">Trash</button>
             <button className="w-8 h-8 border border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center"><FaSync /></button>
           </div>
-          <div className="flex items-center justify-center">
-            <input type="text" className="outline-none py-0.5 px-4 border-2 border-black text-black placeholder:text-black" placeholder="Search..."/>
-            <button className="bg-black hover:bg-gray-600 text-white font-semibold w-8 h-8 flex items-center justify-center cursor-pointer"><FaSearch /></button>
+          <div className="flex w-full items-center justify-center lg:w-auto">
+            <input type="text" className="h-9 w-full min-w-0 border-2 border-black px-3 py-0.5 text-black outline-none placeholder:text-black sm:px-4 lg:w-72" placeholder="Search..."/>
+            <button className="flex h-9 w-9 cursor-pointer items-center justify-center bg-black font-semibold text-white hover:bg-gray-600"><FaSearch /></button>
           </div>
         </div>
         {/* Filter and Search Section End */}
 
         {/* Table */}
-        <table className="w-full border-2 border-collapse border-slate-300 text-sm">
+        <div className="overflow-x-auto">
+          <table className="min-w-[900px] w-full border-2 border-collapse border-slate-300 text-sm">
           <thead className="bg-orange-200 text-slate-800">
             <tr>
               <th className="p-2 border border-slate-300 text-center">
@@ -537,26 +538,27 @@ export default function MessagesAdminPage() {
               </td>
             </tr>
           </tbody>
-        </table>
+          </table>
+        </div>
 
         {/* Pagination */}
-        <div className="flex items-center justify-between pt-4 text-sm">
+        <div className="flex flex-col gap-3 pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="text-slate-600">Showing <b>10</b> Records <b>(01 to 10)</b> out-of <b>96</b> Records</span>
+            <span className="text-xs text-slate-600 sm:text-sm">Showing <b>10</b> Records <b>(01 to 10)</b> out-of <b>96</b> Records</span>
           </div>
-          <div className="flex items-center justify-center gap-3">
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold"><FaArrowLeft /></button>
-            <button className="bg-orange-500 duration-300 transition-colors cursor-pointer text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold">1</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold">2</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold">3</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold">4</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold">5</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold">6</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold">7</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold">8</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold">9</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold">10</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded w-8 h-8 flex items-center justify-center font-semibold"><FaArrowRight /></button>
+          <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:justify-center sm:gap-3 sm:overflow-visible sm:px-0">
+            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold"><FaArrowLeft /></button>
+            <button className="bg-orange-500 duration-300 transition-colors cursor-pointer text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">1</button>
+            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">2</button>
+            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">3</button>
+            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">4</button>
+            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">5</button>
+            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">6</button>
+            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">7</button>
+            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">8</button>
+            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">9</button>
+            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">10</button>
+            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold"><FaArrowRight /></button>
           </div>
         </div>
         {/* Pagination End */}
