@@ -45,13 +45,13 @@ export default function MessagesAdminPage() {
     <section>
       
       {/* Cards */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-5">
         {cards.map((item) => {
           const Icon = item.icon;
           return (
             <article
               key={item.label}
-              className="cursor-pointer rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-orange-300 group"
+              className="group min-w-[220px] flex-none cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-xl sm:min-w-0 sm:flex-auto sm:p-5"
             >
               <div className="mb-4 flex items-center justify-between">
                 {/* Applied static class variable directly */}
