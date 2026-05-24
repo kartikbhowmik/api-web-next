@@ -1,4 +1,5 @@
-import { FaEye, FaFileAlt, FaGlobe, FaLock, FaPenNib, FaRegEdit, FaRegTrashAlt, FaSearch, FaSyncAlt } from "react-icons/fa";
+import Link from "next/link";
+import { FaEye, FaFileAlt, FaGlobe, FaLock, FaPenNib, FaPlus, FaRegEdit, FaRegTrashAlt, FaSearch, FaSyncAlt } from "react-icons/fa";
 
 type PageStatus = "Public" | "Private" | "Draft" | "Trash";
 
@@ -75,15 +76,23 @@ export default function PagesAdminPage() {
             </button>
           </div>
 
-          <div className="flex w-full items-center lg:w-auto">
-            <input
-              type="text"
-              placeholder="Search by page title..."
-              className="h-9 w-full min-w-0 rounded-l border border-gray-300 px-3 text-sm text-gray-700 outline-none placeholder:text-gray-400 focus:border-orange-400 sm:px-4 lg:w-80"
-            />
-            <button className="flex h-9 w-10 items-center justify-center rounded-r bg-gray-900 text-white transition-colors duration-300 hover:bg-gray-700">
-              <FaSearch />
-            </button>
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-end lg:w-auto">
+            <Link
+              href="/dashboard/admin/pages/create"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded border border-orange-500 bg-orange-500 px-4 text-sm font-semibold text-white transition-colors duration-300 hover:bg-orange-600"
+            >
+              <FaPlus /> Create Page
+            </Link>
+            <div className="flex w-full items-center sm:w-auto">
+              <input
+                type="text"
+                placeholder="Search by page title..."
+                className="h-9 w-full min-w-0 rounded-l border border-gray-300 px-3 text-sm text-gray-700 outline-none placeholder:text-gray-400 focus:border-orange-400 sm:px-4 lg:w-80"
+              />
+              <button className="flex h-9 w-10 items-center justify-center rounded-r bg-gray-900 text-white transition-colors duration-300 hover:bg-gray-700">
+                <FaSearch />
+              </button>
+            </div>
           </div>
         </div>
 
