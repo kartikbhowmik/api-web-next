@@ -1,566 +1,193 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import {
-  FaEnvelope,
-  FaReply,
-  FaExclamationCircle,
-  FaRegTrashAlt,
-  FaRegEdit,
-  FaEye,
   FaArrowLeft,
   FaArrowRight,
+  FaEnvelope,
+  FaExclamationCircle,
+  FaEye,
+  FaRegEdit,
+  FaRegTrashAlt,
+  FaReply,
   FaSearch,
   FaSync,
+  FaTimes,
 } from "react-icons/fa";
 import { MdMarkEmailUnread } from "react-icons/md";
 
-const cards = [
-  { label: "All", value: "96", icon: FaEnvelope, colorClass: "text-blue-500" },
-  {
-    label: "New",
-    value: "16",
-    icon: MdMarkEmailUnread,
-    colorClass: "text-purple-500",
-  },
-  {
-    label: "Replied",
-    value: "54",
-    icon: FaReply,
-    colorClass: "text-emerald-500",
-  },
-  {
-    label: "Spam",
-    value: "05",
-    icon: FaExclamationCircle,
-    colorClass: "text-amber-500",
-  },
-  {
-    label: "Trash",
-    value: "21",
-    icon: FaRegTrashAlt,
-    colorClass: "text-red-500",
-  },
+type MessageStatus = "New" | "Replied" | "Spam" | "Trash";
+type MessageFilter = "All" | MessageStatus;
+
+type MessageCard = {
+  label: MessageFilter;
+  icon: React.ComponentType<{ className?: string }>;
+  colorClass: string;
+  borderClass: string;
+  hoverClass: string;
+};
+
+type MessageRow = {
+  id: string;
+  fullName: string;
+  email: string;
+  subject: string;
+  status: MessageStatus;
+  date: string;
+};
+
+const cards: MessageCard[] = [
+  { label: "All", icon: FaEnvelope, colorClass: "text-blue-500", borderClass: "border-blue-500", hoverClass: "hover:bg-blue-500" },
+  { label: "New", icon: MdMarkEmailUnread, colorClass: "text-purple-500", borderClass: "border-purple-500", hoverClass: "hover:bg-purple-500" },
+  { label: "Replied", icon: FaReply, colorClass: "text-emerald-500", borderClass: "border-emerald-500", hoverClass: "hover:bg-emerald-500" },
+  { label: "Spam", icon: FaExclamationCircle, colorClass: "text-amber-500", borderClass: "border-amber-500", hoverClass: "hover:bg-amber-500" },
+  { label: "Trash", icon: FaRegTrashAlt, colorClass: "text-rose-500", borderClass: "border-rose-500", hoverClass: "hover:bg-rose-500" },
 ];
 
+const initialMessages: MessageRow[] = [
+  { id: "m1", fullName: "Kartik Bhowmik", email: "kartikbhowmik158@gmail.com", subject: "Feedback", status: "New", date: "01 Apr 2026" },
+  { id: "m2", fullName: "Rohit Sharma", email: "rohitsharma@gmail.com", subject: "Feedback", status: "Replied", date: "03 Apr 2026" },
+  { id: "m3", fullName: "Hitesh Choudhary", email: "hiteshchoudhary@gmail.com", subject: "Support Request", status: "Spam", date: "05 Apr 2026" },
+  { id: "m4", fullName: "Piyush Garg", email: "piyushgarg@gmail.com", subject: "Payment Failure", status: "Trash", date: "08 Apr 2026" },
+  { id: "m5", fullName: "Ananya Sen", email: "ananyasen@example.com", subject: "Course Inquiry", status: "New", date: "10 Apr 2026" },
+  { id: "m6", fullName: "Vikram Malhotra", email: "vikram.m@gmail.com", subject: "Refund Status", status: "Replied", date: "12 Apr 2026" },
+  { id: "m7", fullName: "Sarah Jenkins", email: "sarah.j@outlook.com", subject: "Promo Offers", status: "Spam", date: "15 Apr 2026" },
+  { id: "m8", fullName: "Kabir Das", email: "kabirdas@gmail.com", subject: "Certificate Mistake", status: "New", date: "18 Apr 2026" },
+  { id: "m9", fullName: "Meera Patel", email: "meera.patel@yahoo.com", subject: "Corporate Portal", status: "Replied", date: "21 Apr 2026" },
+  { id: "m10", fullName: "David Miller", email: "davidm@example.com", subject: "Broken Link", status: "Trash", date: "25 Apr 2026" },
+];
+
+const statusPillStyles: Record<MessageStatus, string> = {
+  New: "bg-purple-100 text-purple-700 border-purple-200",
+  Replied: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  Spam: "bg-amber-100 text-amber-700 border-amber-200",
+  Trash: "bg-rose-100 text-rose-700 border-rose-200",
+};
+
 export default function MessagesAdminPage() {
+  const [activeFilter, setActiveFilter] = useState<MessageFilter>("All");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [messages, setMessages] = useState<MessageRow[]>(initialMessages);
+  const [pendingDelete, setPendingDelete] = useState<MessageRow | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const counts = useMemo(() => {
+    const byStatus = messages.reduce(
+      (acc, item) => {
+        acc[item.status] += 1;
+        return acc;
+      },
+      { New: 0, Replied: 0, Spam: 0, Trash: 0 },
+    );
+
+    return {
+      All: messages.length,
+      New: byStatus.New,
+      Replied: byStatus.Replied,
+      Spam: byStatus.Spam,
+      Trash: byStatus.Trash,
+    };
+  }, [messages]);
+
+  const filteredMessages = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return messages.filter((item) => {
+      const matchesFilter = activeFilter === "All" || item.status === activeFilter;
+      const matchesSearch = q.length === 0 || [item.fullName, item.email, item.subject, item.status, item.date].some((v) => v.toLowerCase().includes(q));
+      return matchesFilter && matchesSearch;
+    });
+  }, [activeFilter, searchTerm, messages]);
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    setMessages((prev) => prev.filter((item) => item.id !== pendingDelete.id));
+    setPendingDelete(null);
+    setToast("Message deleted successfully.");
+    setTimeout(() => setToast(null), 2200);
+  };
+
   return (
-    <section>
-      
-      {/* Cards */}
+    <section className="space-y-8">
+      {toast && <div className="fixed right-5 top-5 z-[90] animate-in slide-in-from-top-3 fade-in rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 shadow-lg">{toast}</div>}
+
       <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-5">
         {cards.map((item) => {
           const Icon = item.icon;
+          const isActive = activeFilter === item.label;
           return (
             <article
               key={item.label}
-              className="group min-w-[220px] flex-none cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-xl sm:min-w-0 sm:flex-auto sm:p-5"
+              onClick={() => setActiveFilter(item.label)}
+              className={`group min-w-[220px] cursor-pointer flex-none rounded-2xl border bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:min-w-0 sm:flex-auto sm:p-5 ${isActive ? `${item.borderClass} ring-2 ring-offset-1` : "border-gray-200 hover:border-orange-300"}`}
             >
               <div className="mb-4 flex items-center justify-between">
-                {/* Applied static class variable directly */}
-                <h2
-                  className={`text-sm font-medium ${item.colorClass} group-hover:text-orange-500`}
-                >
-                  {item.label}
-                </h2>
-                <Icon
-                  className={`text-lg ${item.colorClass} transition-transform duration-300 group-hover:scale-110 group-hover:text-orange-500`}
-                />
+                <h2 className={`text-sm font-medium ${item.colorClass} group-hover:text-orange-500`}>{item.label}</h2>
+                <Icon className={`text-lg ${item.colorClass} transition-transform duration-300 group-hover:scale-110 group-hover:text-orange-500`} />
               </div>
-              <p
-                className={`text-2xl font-bold ${item.colorClass} transition-colors duration-300 group-hover:text-orange-500`}
-              >
-                {item.value}
-              </p>
+              <p className={`text-2xl font-bold ${item.colorClass}`}>{String(counts[item.label]).padStart(2, "0")}</p>
             </article>
           );
         })}
       </div>
 
-      {/* Messages Table */}
-      <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm min-h-72 mt-8">
-        {/* Filter and Search Section Start */}
-        <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mt-8 min-h-72 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
-            <button className="h-8 border border-blue-500 text-blue-500 bg-blue-500 text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">All</button>
-            <button className="h-8 border border-purple-500 text-purple-500 hover:bg-purple-500 hover:text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">New</button>
-            <button className="h-8 border border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">Replied</button>
-            <button className="h-8 border border-amber-500 text-amber-500 hover:bg-amber-500 hover:text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">Spam</button>
-            <button className="h-8 border border-red-500 text-red-500 hover:bg-red-500 hover:text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center px-4 font-semibold">Trash</button>
-            <button className="w-8 h-8 border border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white transition-colors duration-300 rounded cursor-pointer flex items-center justify-center"><FaSync /></button>
+            {cards.map((card) => {
+              const isActive = activeFilter === card.label;
+              return (
+                <button
+                  key={card.label}
+                  onClick={() => setActiveFilter(card.label)}
+                  className={`h-8 cursor-pointer rounded border px-4 font-semibold transition-colors duration-300 ${isActive ? `${card.borderClass} ${card.hoverClass.replace("hover:", "")} text-white` : `${card.borderClass} ${card.colorClass} ${card.hoverClass} hover:text-white`}`}
+                >
+                  {card.label}
+                </button>
+              );
+            })}
+            <button onClick={() => { setActiveFilter("All"); setSearchTerm(""); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white" title="Reset filters"><FaSync /></button>
           </div>
-          <div className="flex w-full items-center justify-center lg:w-auto">
-            <input type="text" className="h-9 w-full min-w-0 border-2 border-black px-3 py-0.5 text-black outline-none placeholder:text-black sm:px-4 lg:w-72" placeholder="Search..."/>
-            <button className="flex h-9 w-9 cursor-pointer items-center justify-center bg-black font-semibold text-white hover:bg-gray-600"><FaSearch /></button>
+
+          <div className="flex w-full items-center lg:w-auto">
+            <input type="text" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search..." className="h-9 w-full min-w-0 rounded-l border border-gray-300 px-3 text-sm text-gray-700 outline-none placeholder:text-gray-400 focus:border-orange-400 sm:px-4 lg:w-96" />
+            <button className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-r bg-gray-900 text-white transition-colors duration-300 hover:bg-gray-700" title="Search"><FaSearch /></button>
           </div>
         </div>
-        {/* Filter and Search Section End */}
 
-        {/* Table */}
         <div className="overflow-x-auto">
-          <table className="min-w-[900px] w-full border-2 border-collapse border-slate-300 text-sm">
-          <thead className="bg-orange-200 text-slate-800">
-            <tr>
-              <th className="p-2 border border-slate-300 text-center">
-                Serial&nbsp;No.
-              </th>
-              <th className="p-2 border border-slate-300 text-left">
-                Full Name
-              </th>
-              <th className="p-2 border border-slate-300 text-left">Email</th>
-              <th className="p-2 border border-slate-300 text-left">Subject</th>
-              <th className="p-2 border border-slate-300 text-left">Message</th>
-              <th className="p-2 border border-slate-300 text-left">File</th>
-              <th className="px-4 py-2 border border-slate-300 text-left">
-                Status
-              </th>
-              <th className="p-2 border border-slate-300 text-center">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {/* Row 1 */}
-            <tr className="hover:bg-slate-200 transition-colors duration-150">
-              <td className="p-2 border border-slate-300 text-center">01</td>
-              <td className="p-2 border border-slate-300 text-left">
-                Kartik&nbsp;Bhowmik
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                kartikbhowmik158@gmail.com
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Feedback
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Your&nbsp;Course&nbsp;is&nbsp;awesome.
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-purple-700 cursor-pointer hover:underline">
-                file1.png
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-purple-700 font-normal">
-                New
-              </td>
-              <td className="p-2 border border-slate-300 text-center">
-                <button
-                  className="pr-3 text-emerald-600 hover:text-emerald-800 cursor-pointer"
-                  title="Read Message"
-                >
-                  <FaEye />
-                </button>&nbsp;<button
-                  className="pr-3 text-blue-700 hover:font-bold cursor-pointer"
-                  title="Edit"
-                >
-                  <FaRegEdit />
-                </button>&nbsp;<button
-                  className="text-red-700 hover:font-bold cursor-pointer"
-                  title="Delete"
-                >
-                  <FaRegTrashAlt />
-                </button>
-              </td>
-            </tr>
-            {/* Row 2 */}
-            <tr className="hover:bg-slate-200 transition-colors duration-150">
-              <td className="p-2 border border-slate-300 text-center">02</td>
-              <td className="p-2 border border-slate-300 text-left">
-                Rohit Sharma
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                rohitsharma@gmail.com
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Feedback
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Your Course is awesome.
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-green-700 cursor-pointer hover:underline">
-                ---
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-green-700 font-normal">
-                Replied
-              </td>
-              <td className="p-2 border border-slate-300 text-center">
-                <button
-                  className="pr-3 text-emerald-600 hover:text-emerald-800 cursor-pointer"
-                  title="Read Message"
-                >
-                  <FaEye />
-                </button>
-                <button
-                  className="pr-3 text-blue-700 hover:font-bold cursor-pointer"
-                  title="Edit"
-                >
-                  <FaRegEdit />
-                </button>
-                <button
-                  className="text-red-700 hover:font-bold cursor-pointer"
-                  title="Delete"
-                >
-                  <FaRegTrashAlt />
-                </button>
-              </td>
-            </tr>
-            {/* Row 3 */}
-            <tr className="hover:bg-slate-200 transition-colors duration-150">
-              <td className="p-2 border border-slate-300 text-center">03</td>
-              <td className="p-2 border border-slate-300 text-left">
-                Hitesh Choudhary
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                hiteshchoudhary@gmail.com
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Feedback
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Your Course is awesome.
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-yellow-500 cursor-pointer hover:underline">
-                file2.pdf
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-yellow-500 font-normal">
-                Spam
-              </td>
-              <td className="p-2 border border-slate-300 text-center">
-                <button
-                  className="pr-3 text-emerald-600 hover:text-emerald-800 cursor-pointer"
-                  title="Read Message"
-                >
-                  <FaEye />
-                </button>
-                <button
-                  className="pr-3 text-blue-700 hover:font-bold cursor-pointer"
-                  title="Edit"
-                >
-                  <FaRegEdit />
-                </button>
-                <button
-                  className="text-red-700 hover:font-bold cursor-pointer"
-                  title="Delete"
-                >
-                  <FaRegTrashAlt />
-                </button>
-              </td>
-            </tr>
-            {/* Row 4 */}
-            <tr className="hover:bg-slate-200 transition-colors duration-150">
-              <td className="p-2 border border-slate-300 text-center">04</td>
-              <td className="p-2 border border-slate-300 text-left">
-                Piyush Garg
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                piyushgarg@gmail.com
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Payment Failure
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Unable to make payment
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-red-500 cursor-pointer hover:underline">
-                screenshot.jpg
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-red-500 font-normal">
-                Trash
-              </td>
-              <td className="p-2 border border-slate-300 text-center">
-                <button
-                  className="pr-3 text-emerald-600 hover:text-emerald-800 cursor-pointer"
-                  title="Read Message"
-                >
-                  <FaEye />
-                </button>
-                <button
-                  className="pr-3 text-blue-700 hover:font-bold cursor-pointer"
-                  title="Edit"
-                >
-                  <FaRegEdit />
-                </button>
-                <button
-                  className="text-red-700 hover:font-bold cursor-pointer"
-                  title="Delete"
-                >
-                  <FaRegTrashAlt />
-                </button>
-              </td>
-            </tr>
-            {/* Row 5 */}
-            <tr className="hover:bg-slate-200 transition-colors duration-150">
-              <td className="p-2 border border-slate-300 text-center">05</td>
-              <td className="p-2 border border-slate-300 text-left">
-                Ananya Sen
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                ananyasen@example.com
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Course Inquiry
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Is JavaScript required for this Next.js track?
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-purple-700 cursor-pointer hover:underline">
-                syllabus.pdf
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-purple-700 font-normal">
-                New
-              </td>
-              <td className="p-2 border border-slate-300 text-center">
-                <button
-                  className="pr-3 text-emerald-600 hover:text-emerald-800 cursor-pointer"
-                  title="Read Message"
-                >
-                  <FaEye />
-                </button>
-                <button
-                  className="pr-3 text-blue-700 hover:font-bold cursor-pointer"
-                  title="Edit"
-                >
-                  <FaRegEdit />
-                </button>
-                <button
-                  className="text-red-700 hover:font-bold cursor-pointer"
-                  title="Delete"
-                >
-                  <FaRegTrashAlt />
-                </button>
-              </td>
-            </tr>
-            {/* Row 6 */}
-            <tr className="hover:bg-slate-200 transition-colors duration-150">
-              <td className="p-2 border border-slate-300 text-center">06</td>
-              <td className="p-2 border border-slate-300 text-left">
-                Vikram Malhotra
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                vikram.m@gmail.com
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Refund Status
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                When will my duplicate transaction be refunded?
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-green-700 cursor-pointer hover:underline">
-                ---
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-green-700 font-normal">
-                Replied
-              </td>
-              <td className="p-2 border border-slate-300 text-center">
-                <button
-                  className="pr-3 text-emerald-600 hover:text-emerald-800 cursor-pointer"
-                  title="Read Message"
-                >
-                  <FaEye />
-                </button>
-                <button
-                  className="pr-3 text-blue-700 hover:font-bold cursor-pointer"
-                  title="Edit"
-                >
-                  <FaRegEdit />
-                </button>
-                <button
-                  className="text-red-700 hover:font-bold cursor-pointer"
-                  title="Delete"
-                >
-                  <FaRegTrashAlt />
-                </button>
-              </td>
-            </tr>
-            {/* Row 7 */}
-            <tr className="hover:bg-slate-200 transition-colors duration-150">
-              <td className="p-2 border border-slate-300 text-center">07</td>
-              <td className="p-2 border border-slate-300 text-left">
-                Sarah Jenkins
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                sarah.j@outlook.com
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Promo Offers
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Get cryptocurrency access fast completely safe.
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-yellow-500 cursor-pointer hover:underline">
-                ---
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-yellow-500 font-normal">
-                Spam
-              </td>
-              <td className="p-2 border border-slate-300 text-center">
-                <button
-                  className="pr-3 text-emerald-600 hover:text-emerald-800 cursor-pointer"
-                  title="Read Message"
-                >
-                  <FaEye />
-                </button>
-                <button
-                  className="pr-3 text-blue-700 hover:font-bold cursor-pointer"
-                  title="Edit"
-                >
-                  <FaRegEdit />
-                </button>
-                <button
-                  className="text-red-700 hover:font-bold cursor-pointer"
-                  title="Delete"
-                >
-                  <FaRegTrashAlt />
-                </button>
-              </td>
-            </tr>
-            {/* Row 8 */}
-            <tr className="hover:bg-slate-200 transition-colors duration-150">
-              <td className="p-2 border border-slate-300 text-center">08</td>
-              <td className="p-2 border border-slate-300 text-left">
-                Kabir Das
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                kabirdas@gmail.com
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Certificate Mistake
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                My surname is misspelled on the final completion file.
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-purple-700 cursor-pointer hover:underline">
-                id_proof.jpg
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-purple-700 font-normal">
-                New
-              </td>
-              <td className="p-2 border border-slate-300 text-center">
-                <button
-                  className="pr-3 text-emerald-600 hover:text-emerald-800 cursor-pointer"
-                  title="Read Message"
-                >
-                  <FaEye />
-                </button>
-                <button
-                  className="pr-3 text-blue-700 hover:font-bold cursor-pointer"
-                  title="Edit"
-                >
-                  <FaRegEdit />
-                </button>
-                <button
-                  className="text-red-700 hover:font-bold cursor-pointer"
-                  title="Delete"
-                >
-                  <FaRegTrashAlt />
-                </button>
-              </td>
-            </tr>
-            {/* Row 9 */}
-            <tr className="hover:bg-slate-200 transition-colors duration-150">
-              <td className="p-2 border border-slate-300 text-center">09</td>
-              <td className="p-2 border border-slate-300 text-left">
-                Meera Patel
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                meera.patel@yahoo.com
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Corporate Portal
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                We want a custom package for our team of 15 engineers.
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-green-700 cursor-pointer hover:underline">
-                proposal_doc.pdf
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-green-700 font-normal">
-                Replied
-              </td>
-              <td className="p-2 border border-slate-300 text-center">
-                <button
-                  className="pr-3 text-emerald-600 hover:text-emerald-800 cursor-pointer"
-                  title="Read Message"
-                >
-                  <FaEye />
-                </button>
-                <button
-                  className="pr-3 text-blue-700 hover:font-bold cursor-pointer"
-                  title="Edit"
-                >
-                  <FaRegEdit />
-                </button>
-                <button
-                  className="text-red-700 hover:font-bold cursor-pointer"
-                  title="Delete"
-                >
-                  <FaRegTrashAlt />
-                </button>
-              </td>
-            </tr>
-            {/* Row 10 */}
-            <tr className="hover:bg-slate-200 transition-colors duration-150">
-              <td className="p-2 border border-slate-300 text-center">10</td>
-              <td className="p-2 border border-slate-300 text-left">
-                David Miller
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                davidm@example.com
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                Broken Link
-              </td>
-              <td className="p-2 border border-slate-300 text-left">
-                The video stream for Module 4 throws a 404 error code.
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-red-500 cursor-pointer hover:underline">
-                ---
-              </td>
-              <td className="p-2 border border-slate-300 text-left text-red-500 font-normal">
-                Trash
-              </td>
-              <td className="p-2 border border-slate-300 text-center">
-                <button
-                  className="pr-3 text-emerald-600 hover:text-emerald-800 cursor-pointer"
-                  title="Read Message"
-                >
-                  <FaEye />
-                </button>
-                <button
-                  className="pr-3 text-blue-700 hover:font-bold cursor-pointer"
-                  title="Edit"
-                >
-                  <FaRegEdit />
-                </button>
-                <button
-                  className="text-red-700 hover:font-bold cursor-pointer"
-                  title="Delete"
-                >
-                  <FaRegTrashAlt />
-                </button>
-              </td>
-            </tr>
-          </tbody>
+          <table className="w-full min-w-[820px] border-collapse text-sm">
+            <thead><tr className="bg-orange-100 text-left text-slate-800"><th className="border border-slate-300 px-4 py-3 text-center">Serial No.</th><th className="border border-slate-300 px-4 py-3">Full Name</th><th className="border border-slate-300 px-4 py-3">Email</th><th className="border border-slate-300 px-4 py-3">Subject</th><th className="border border-slate-300 px-4 py-3">Status</th><th className="border border-slate-300 px-4 py-3">Date</th><th className="border border-slate-300 px-4 py-3 text-center">Actions</th></tr></thead>
+            <tbody>
+              {filteredMessages.map((item, idx) => (
+                <tr key={item.id} className="transition-colors duration-150 hover:bg-slate-50">
+                  <td className="border border-slate-300 px-4 py-3 text-center font-medium text-gray-600">{String(idx + 1).padStart(2, "0")}</td>
+                  <td className="border border-slate-300 px-4 py-3 font-medium text-gray-800">{item.fullName}</td><td className="border border-slate-300 px-4 py-3 text-gray-600">{item.email}</td><td className="border border-slate-300 px-4 py-3 text-gray-700">{item.subject}</td>
+                  <td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillStyles[item.status]}`}>{item.status}</span></td>
+                  <td className="border border-slate-300 px-4 py-3 text-gray-600">{item.date}</td>
+                  <td className="border border-slate-300 px-4 py-3"><div className="flex items-center justify-center gap-4 text-base"><button className="cursor-pointer text-emerald-600 transition-colors hover:text-emerald-800" title="Read message"><FaEye /></button><button className="cursor-pointer text-blue-600 transition-colors hover:text-blue-800" title="Edit message"><FaRegEdit /></button><button onClick={() => setPendingDelete(item)} className="cursor-pointer text-rose-600 transition-colors hover:text-rose-800" title="Delete message"><FaRegTrashAlt /></button></div></td>
+                </tr>
+              ))}
+            </tbody>
           </table>
         </div>
 
-        {/* Pagination */}
-        <div className="flex flex-wrap flex-col gap-3 pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="text-xs text-slate-600 sm:text-sm">Showing <b>10</b> Records <b>(01 to 10)</b> out-of <b>96</b> Records</span>
-          </div>
-          <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:justify-center sm:gap-3 sm:overflow-visible sm:px-0 text-sm">
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold"><FaArrowLeft /></button>
-            <button className="bg-orange-500 duration-300 transition-colors cursor-pointer text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">1</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">2</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">3</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">4</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">5</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">6</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">7</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">8</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">9</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold">10</button>
-            <button className="bg-white hover:bg-orange-500 duration-300 transition-colors cursor-pointer text-orange-500 hover:text-white border border-orange-400 rounded h-8 w-8 flex-none flex items-center justify-center font-semibold"><FaArrowRight /></button>
+        <div className="flex flex-wrap flex-col gap-3 pt-4 text-sm sm:flex-row sm:items-center sm:justify-between"><span className="text-xs text-slate-600 sm:text-sm">Showing <b>10</b> recoards, <b>(01-10)</b> out-of <b>96</b>.</span><div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:justify-center sm:gap-3 sm:overflow-visible sm:px-0 text-sm"><button className="flex h-8 w-8 cursor-pointer flex-none items-center justify-center rounded border border-orange-400 bg-white font-semibold text-orange-500 transition-colors duration-300 hover:bg-orange-500 hover:text-white"><FaArrowLeft /></button>{Array.from({ length: 10 }, (_, idx) => idx + 1).map((pageNo) => (<button key={pageNo} className={`flex h-8 w-8 cursor-pointer flex-none items-center justify-center rounded border border-orange-400 font-semibold transition-colors duration-300 ${pageNo === 1 ? "bg-orange-500 text-white" : "bg-white text-orange-500 hover:bg-orange-500 hover:text-white"}`}>{pageNo}</button>))}<button className="flex h-8 w-8 cursor-pointer flex-none items-center justify-center rounded border border-orange-400 bg-white font-semibold text-orange-500 transition-colors duration-300 hover:bg-orange-500 hover:text-white"><FaArrowRight /></button></div></div>
+      </div>
+
+      {pendingDelete && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center px-4">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setPendingDelete(null)} />
+          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <button onClick={() => setPendingDelete(null)} className="absolute right-3 top-3 cursor-pointer text-gray-400 hover:text-gray-600"><FaTimes /></button>
+            <h3 className="text-lg font-semibold text-gray-900">Delete this record?</h3>
+            <p className="mt-2 text-sm text-gray-600">You are going to delete <span className="font-medium">{pendingDelete.fullName}</span>&apos;s message. This action can&apos;t be undone.</p>
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <button onClick={() => setPendingDelete(null)} className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button>
+              <button onClick={confirmDelete} className="cursor-pointer rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Delete</button>
+            </div>
           </div>
         </div>
-        {/* Pagination End */}
-      </div>
+      )}
     </section>
   );
 }
