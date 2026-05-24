@@ -36,6 +36,8 @@ type MessageRow = {
   date: string;
 };
 
+type EditableMessage = Omit<MessageRow, "id">;
+
 const cards: MessageCard[] = [
   { label: "All", icon: FaEnvelope, colorClass: "text-blue-500", borderClass: "border-blue-500", hoverClass: "hover:bg-blue-500" },
   { label: "New", icon: MdMarkEmailUnread, colorClass: "text-purple-500", borderClass: "border-purple-500", hoverClass: "hover:bg-purple-500" },
@@ -69,7 +71,15 @@ export default function MessagesAdminPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [messages, setMessages] = useState<MessageRow[]>(initialMessages);
   const [pendingDelete, setPendingDelete] = useState<MessageRow | null>(null);
+  const [viewingRecord, setViewingRecord] = useState<MessageRow | null>(null);
+  const [editingRecord, setEditingRecord] = useState<MessageRow | null>(null);
+  const [editForm, setEditForm] = useState<EditableMessage | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = (message: string) => {
+    setToast(message);
+    setTimeout(() => setToast(null), 2200);
+  };
 
   const counts = useMemo(() => {
     const byStatus = messages.reduce(
@@ -98,12 +108,40 @@ export default function MessagesAdminPage() {
     });
   }, [activeFilter, searchTerm, messages]);
 
-  const confirmDelete = () => {
+  const handleDeleteAction = () => {
     if (!pendingDelete) return;
-    setMessages((prev) => prev.filter((item) => item.id !== pendingDelete.id));
+
+    if (pendingDelete.status === "Trash") {
+      setMessages((prev) => prev.filter((item) => item.id !== pendingDelete.id));
+      showToast("Trash record permanently deleted.");
+    } else {
+      setMessages((prev) => prev.map((item) => (item.id === pendingDelete.id ? { ...item, status: "Trash" } : item)));
+      showToast("Record moved to Trash.");
+    }
+
     setPendingDelete(null);
-    setToast("Message deleted successfully.");
-    setTimeout(() => setToast(null), 2200);
+  };
+
+  const openEditPopup = (record: MessageRow) => {
+    setEditingRecord(record);
+    setEditForm({
+      fullName: record.fullName,
+      email: record.email,
+      subject: record.subject,
+      status: record.status,
+      date: record.date,
+    });
+  };
+
+  const handleEditUpdate = () => {
+    if (!editingRecord || !editForm) return;
+
+    setMessages((prev) =>
+      prev.map((item) => (item.id === editingRecord.id ? { ...item, ...editForm } : item)),
+    );
+    setEditingRecord(null);
+    setEditForm(null);
+    showToast("Record updated successfully.");
   };
 
   return (
@@ -118,13 +156,13 @@ export default function MessagesAdminPage() {
             <article
               key={item.label}
               onClick={() => setActiveFilter(item.label)}
-              className={`group min-w-[220px] cursor-pointer flex-none rounded-2xl border bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:min-w-0 sm:flex-auto sm:p-5 ${isActive ? `${item.borderClass} ring-2 ring-offset-1` : "border-gray-200 hover:border-orange-300"}`}
+              className="group min-w-[220px] cursor-pointer flex-none rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-xl sm:min-w-0 sm:flex-auto sm:p-5"
             >
               <div className="mb-4 flex items-center justify-between">
                 <h2 className={`text-sm font-medium ${item.colorClass} group-hover:text-orange-500`}>{item.label}</h2>
                 <Icon className={`text-lg ${item.colorClass} transition-transform duration-300 group-hover:scale-110 group-hover:text-orange-500`} />
               </div>
-              <p className={`text-2xl font-bold ${item.colorClass}`}>{String(counts[item.label]).padStart(2, "0")}</p>
+              <p className={`text-2xl font-bold ${item.colorClass}`}>{counts[item.label]}</p>
             </article>
           );
         })}
@@ -164,7 +202,7 @@ export default function MessagesAdminPage() {
                   <td className="border border-slate-300 px-4 py-3 font-medium text-gray-800">{item.fullName}</td><td className="border border-slate-300 px-4 py-3 text-gray-600">{item.email}</td><td className="border border-slate-300 px-4 py-3 text-gray-700">{item.subject}</td>
                   <td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillStyles[item.status]}`}>{item.status}</span></td>
                   <td className="border border-slate-300 px-4 py-3 text-gray-600">{item.date}</td>
-                  <td className="border border-slate-300 px-4 py-3"><div className="flex items-center justify-center gap-4 text-base"><button className="cursor-pointer text-emerald-600 transition-colors hover:text-emerald-800" title="Read message"><FaEye /></button><button className="cursor-pointer text-blue-600 transition-colors hover:text-blue-800" title="Edit message"><FaRegEdit /></button><button onClick={() => setPendingDelete(item)} className="cursor-pointer text-rose-600 transition-colors hover:text-rose-800" title="Delete message"><FaRegTrashAlt /></button></div></td>
+                  <td className="border border-slate-300 px-4 py-3"><div className="flex items-center justify-center gap-4 text-base"><button onClick={() => setViewingRecord(item)} className="cursor-pointer text-emerald-600 transition-colors hover:text-emerald-800" title="Read message"><FaEye /></button><button onClick={() => openEditPopup(item)} className="cursor-pointer text-blue-600 transition-colors hover:text-blue-800" title="Edit message"><FaRegEdit /></button><button onClick={() => setPendingDelete(item)} className="cursor-pointer text-rose-600 transition-colors hover:text-rose-800" title="Delete message"><FaRegTrashAlt /></button></div></td>
                 </tr>
               ))}
             </tbody>
@@ -179,11 +217,51 @@ export default function MessagesAdminPage() {
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setPendingDelete(null)} />
           <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <button onClick={() => setPendingDelete(null)} className="absolute right-3 top-3 cursor-pointer text-gray-400 hover:text-gray-600"><FaTimes /></button>
-            <h3 className="text-lg font-semibold text-gray-900">Delete this record?</h3>
-            <p className="mt-2 text-sm text-gray-600">You are going to delete <span className="font-medium">{pendingDelete.fullName}</span>&apos;s message. This action can&apos;t be undone.</p>
+            <h3 className="text-lg font-semibold text-gray-900">{pendingDelete.status === "Trash" ? "Permanently delete record?" : "Move this record to Trash?"}</h3>
+            <p className="mt-2 text-sm text-gray-600">{pendingDelete.status === "Trash" ? "This trash record will be permanently removed from the list." : "This record will be moved to Trash. You can restore later when API is added."}</p>
             <div className="mt-6 flex items-center justify-end gap-3">
               <button onClick={() => setPendingDelete(null)} className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button>
-              <button onClick={confirmDelete} className="cursor-pointer rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Delete</button>
+              <button onClick={handleDeleteAction} className="cursor-pointer rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {viewingRecord && (
+        <div className="fixed inset-0 z-[85] flex items-center justify-center px-4">
+          <div className="absolute inset-0 bg-black/45 backdrop-blur-sm" onClick={() => setViewingRecord(null)} />
+          <div className="relative w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <button onClick={() => setViewingRecord(null)} className="absolute right-3 top-3 cursor-pointer text-gray-400 hover:text-gray-600"><FaTimes /></button>
+            <h3 className="text-xl font-semibold text-gray-900">Message Details</h3>
+            <div className="mt-4 grid grid-cols-1 gap-3 text-sm text-gray-700 sm:grid-cols-2">
+              <p><span className="font-semibold">Name:</span> {viewingRecord.fullName}</p>
+              <p><span className="font-semibold">Email:</span> {viewingRecord.email}</p>
+              <p><span className="font-semibold">Subject:</span> {viewingRecord.subject}</p>
+              <p><span className="font-semibold">Date:</span> {viewingRecord.date}</p>
+              <p className="sm:col-span-2"><span className="font-semibold">Status:</span> <span className={`ml-2 inline-flex rounded-full border px-2 py-0.5 text-xs ${statusPillStyles[viewingRecord.status]}`}>{viewingRecord.status}</span></p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingRecord && editForm && (
+        <div className="fixed inset-0 z-[86] flex items-center justify-center px-4">
+          <div className="absolute inset-0 bg-black/45 backdrop-blur-sm" onClick={() => { setEditingRecord(null); setEditForm(null); }} />
+          <div className="relative w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <button onClick={() => { setEditingRecord(null); setEditForm(null); }} className="absolute right-3 top-3 cursor-pointer text-gray-400 hover:text-gray-600"><FaTimes /></button>
+            <h3 className="text-xl font-semibold text-gray-900">Edit Message Record</h3>
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <input value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })} className="h-10 rounded border border-gray-300 px-3 text-sm" placeholder="Full name" />
+              <input value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="h-10 rounded border border-gray-300 px-3 text-sm" placeholder="Email" />
+              <input value={editForm.subject} onChange={(e) => setEditForm({ ...editForm, subject: e.target.value })} className="h-10 rounded border border-gray-300 px-3 text-sm" placeholder="Subject" />
+              <input value={editForm.date} onChange={(e) => setEditForm({ ...editForm, date: e.target.value })} className="h-10 rounded border border-gray-300 px-3 text-sm" placeholder="Date (e.g. 01 Apr 2026)" />
+              <select value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value as MessageStatus })} className="h-10 rounded border border-gray-300 px-3 text-sm sm:col-span-2">
+                <option value="New">New</option><option value="Replied">Replied</option><option value="Spam">Spam</option><option value="Trash">Trash</option>
+              </select>
+            </div>
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <button onClick={() => { setEditingRecord(null); setEditForm(null); }} className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button>
+              <button onClick={handleEditUpdate} className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Update</button>
             </div>
           </div>
         </div>
