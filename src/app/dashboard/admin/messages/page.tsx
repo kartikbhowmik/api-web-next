@@ -25,6 +25,7 @@ type MessageCard = {
   colorClass: string;
   borderClass: string;
   hoverClass: string;
+  activeBgClass: string;
 };
 
 type MessageRow = {
@@ -39,11 +40,11 @@ type MessageRow = {
 type EditableMessage = Omit<MessageRow, "id">;
 
 const cards: MessageCard[] = [
-  { label: "All", icon: FaEnvelope, colorClass: "text-blue-500", borderClass: "border-blue-500", hoverClass: "hover:bg-blue-500" },
-  { label: "New", icon: MdMarkEmailUnread, colorClass: "text-purple-500", borderClass: "border-purple-500", hoverClass: "hover:bg-purple-500" },
-  { label: "Replied", icon: FaReply, colorClass: "text-emerald-500", borderClass: "border-emerald-500", hoverClass: "hover:bg-emerald-500" },
-  { label: "Spam", icon: FaExclamationCircle, colorClass: "text-amber-500", borderClass: "border-amber-500", hoverClass: "hover:bg-amber-500" },
-  { label: "Trash", icon: FaRegTrashAlt, colorClass: "text-rose-500", borderClass: "border-rose-500", hoverClass: "hover:bg-rose-500" },
+  { label: "All", icon: FaEnvelope, colorClass: "text-blue-500", borderClass: "border-blue-500", hoverClass: "hover:bg-blue-500", activeBgClass: "bg-blue-500" },
+  { label: "New", icon: MdMarkEmailUnread, colorClass: "text-purple-500", borderClass: "border-purple-500", hoverClass: "hover:bg-purple-500", activeBgClass: "bg-purple-500" },
+  { label: "Replied", icon: FaReply, colorClass: "text-emerald-500", borderClass: "border-emerald-500", hoverClass: "hover:bg-emerald-500", activeBgClass: "bg-emerald-500" },
+  { label: "Spam", icon: FaExclamationCircle, colorClass: "text-amber-500", borderClass: "border-amber-500", hoverClass: "hover:bg-amber-500", activeBgClass: "bg-amber-500" },
+  { label: "Trash", icon: FaRegTrashAlt, colorClass: "text-rose-500", borderClass: "border-rose-500", hoverClass: "hover:bg-rose-500", activeBgClass: "bg-rose-500" },
 ];
 
 const initialMessages: MessageRow[] = [
@@ -177,7 +178,7 @@ export default function MessagesAdminPage() {
                 <button
                   key={card.label}
                   onClick={() => setActiveFilter(card.label)}
-                  className={`h-8 cursor-pointer rounded border px-4 font-semibold transition-colors duration-300 ${isActive ? `${card.borderClass} ${card.hoverClass.replace("hover:", "")} text-white` : `${card.borderClass} ${card.colorClass} ${card.hoverClass} hover:text-white`}`}
+                  className={`h-8 cursor-pointer rounded border px-4 font-semibold transition-colors duration-300 ${isActive ? `${card.borderClass} ${card.activeBgClass} text-white` : `${card.borderClass} ${card.colorClass} ${card.hoverClass} hover:text-white`}`}
                 >
                   {card.label}
                 </button>
