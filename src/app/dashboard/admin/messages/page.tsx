@@ -152,6 +152,7 @@ export default function MessagesAdminPage() {
       <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-5">
         {cards.map((item) => {
           const Icon = item.icon;
+          const isActive = activeFilter === item.label;
           return (
             <article
               key={item.label}
