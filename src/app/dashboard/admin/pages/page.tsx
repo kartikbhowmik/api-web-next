@@ -165,7 +165,16 @@ export default function PagesAdminPage() {
                 </button>
               );
             })}
-            <button onClick={() => { setActiveFilter("All"); setSearchTerm(""); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white" title="Reset filters">
+            <button onClick={() => {
+              setPages(initialPages);
+              setActiveFilter("All");
+              setSearchTerm("");
+              setPendingDelete(null);
+              setViewingRecord(null);
+              setEditingRecord(null);
+              setEditForm(null);
+              showToast("Page list refreshed.");
+            }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white" title="Refresh data">
               <FaSyncAlt />
             </button>
           </div>
@@ -205,7 +214,7 @@ export default function PagesAdminPage() {
               </tr>
             </thead>
             <tbody>
-              {filteredPages.map((page, idx) => (
+              {filteredPages.length > 0 ? filteredPages.map((page, idx) => (
                 <tr key={page.id} className="transition-colors duration-150 hover:bg-slate-50">
                   <td className="border border-slate-300 px-4 py-3 text-center font-medium text-gray-600">{String(idx + 1).padStart(2, "0")}</td>
                   <td className="border border-slate-300 px-4 py-3 font-medium text-gray-800">{page.title}</td>
@@ -230,7 +239,11 @@ export default function PagesAdminPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+              )) : (
+                <tr>
+                  <td colSpan={6} className="border border-slate-300 px-4 py-10 text-center text-sm text-slate-500">No pages found for the selected filter/search.</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
