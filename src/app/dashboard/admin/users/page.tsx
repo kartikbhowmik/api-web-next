@@ -40,7 +40,7 @@ const userSummaryCards: UserSummaryCard[] = [
   { label: "Today Login", icon: FaUserClock, colorClass: "text-violet-500", borderClass: "border-violet-500", activeBgClass: "bg-violet-500", hoverClass: "hover:bg-violet-500" },
 ];
 
-const initialUsers: UserRow[] = [
+const baseUsers: UserRow[] = [
   { id: "u1", name: "Riya Sharma", email: "riya.sharma@example.com", status: "Active", lastLogin: "2h ago", joinedOn: "15 May 2026", authProvider: "Local", type: "Paid" },
   { id: "u2", name: "Ankit Verma", email: "ankit.verma@example.com", status: "Active", lastLogin: "1d ago", joinedOn: "11 May 2026", authProvider: "Google", type: "Paid" },
   { id: "u3", name: "Maya Sen", email: "maya.sen@example.com", status: "Suspended", lastLogin: "5d ago", joinedOn: "06 May 2026", authProvider: "Local", type: "Free" },
@@ -52,6 +52,23 @@ const initialUsers: UserRow[] = [
   { id: "u9", name: "Isha Dutta", email: "isha.dutta@example.com", status: "Active", lastLogin: "2d ago", joinedOn: "18 Apr 2026", authProvider: "Google", type: "Paid" },
   { id: "u10", name: "Arjun Nair", email: "arjun.nair@example.com", status: "Deleting", lastLogin: "15d ago", joinedOn: "16 Apr 2026", authProvider: "Local", type: "Free" },
 ];
+
+const initialUsers: UserRow[] = Array.from({ length: 100 }, (_, index) => {
+  const base = baseUsers[index % baseUsers.length];
+  const day = String((index % 28) + 1).padStart(2, "0");
+  const monthOptions = ["May", "Apr", "Mar", "Feb", "Jan"];
+  const month = monthOptions[index % monthOptions.length];
+  const year = 2026;
+
+  return {
+    ...base,
+    id: `u${index + 1}`,
+    name: `${base.name} ${index + 1}`,
+    email: `user${index + 1}@example.com`,
+    joinedOn: `${day} ${month} ${year}`,
+    lastLogin: index % 5 === 0 ? `${(index % 10) + 1}m ago` : index % 2 === 0 ? `${(index % 12) + 1}h ago` : `${(index % 7) + 1}d ago`,
+  };
+});
 
 const statusPillClassMap: Record<UserStatus, string> = {
   Active: "bg-emerald-100 text-emerald-700 border-emerald-200",
@@ -96,7 +113,10 @@ export default function UsersAdminPage() {
     });
   }, [activeFilter, searchTerm]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ROWS_PER_PAGE));
   const paginatedUsers = filteredUsers.slice((currentPage - 1) * ROWS_PER_PAGE, currentPage * ROWS_PER_PAGE);
+  const startRecord = filteredUsers.length === 0 ? 0 : (currentPage - 1) * ROWS_PER_PAGE + 1;
+  const endRecord = (currentPage - 1) * ROWS_PER_PAGE + paginatedUsers.length;
 
   return (
     <section className="space-y-8">
@@ -141,11 +161,11 @@ export default function UsersAdminPage() {
         <div className="overflow-x-auto">
           <table className="min-w-[980px] w-full border-collapse text-sm">
             <thead><tr className="bg-orange-100 text-left text-slate-800"><th className="border border-slate-300 px-4 py-3 text-center">Serial No</th><th className="border border-slate-300 px-4 py-3">Name</th><th className="border border-slate-300 px-4 py-3">Email</th><th className="border border-slate-300 px-4 py-3">Join on</th><th className="border border-slate-300 px-4 py-3">Last Login</th><th className="border border-slate-300 px-4 py-3">Auth Provider</th><th className="border border-slate-300 px-4 py-3">Type</th><th className="border border-slate-300 px-4 py-3">Status</th><th className="border border-slate-300 px-4 py-3 text-center">Actions</th></tr></thead>
-            <tbody>{paginatedUsers.length > 0 ? paginatedUsers.map((user, idx) => <tr key={user.id} className="hover:bg-slate-50"><td className="border border-slate-300 px-4 py-3 text-center">{String(idx + 1).padStart(2, "0")}</td><td className="border border-slate-300 px-4 py-3">{user.name}</td><td className="border border-slate-300 px-4 py-3"><span className="cursor-pointer text-blue-600 hover:underline">{user.email}</span></td><td className="border border-slate-300 px-4 py-3">{user.joinedOn}</td><td className="border border-slate-300 px-4 py-3">{user.lastLogin}</td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${providerPillClassMap[user.authProvider]}`}>{user.authProvider}</span></td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${typePillClassMap[user.type]}`}>{user.type}</span></td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillClassMap[user.status]}`}>{user.status}</span></td><td className="border border-slate-300 px-4 py-3 text-center"><button className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100"><FaEllipsisH /></button></td></tr>) : <tr><td colSpan={9} className="border border-slate-300 px-4 py-10 text-center text-sm text-slate-500">No users found.</td></tr>}</tbody>
+            <tbody>{paginatedUsers.length > 0 ? paginatedUsers.map((user, idx) => <tr key={user.id} className="hover:bg-slate-50"><td className="border border-slate-300 px-4 py-3 text-center">{String((currentPage - 1) * ROWS_PER_PAGE + idx + 1).padStart(2, "0")}</td><td className="border border-slate-300 px-4 py-3">{user.name}</td><td className="border border-slate-300 px-4 py-3"><span className="cursor-pointer text-blue-600 hover:underline">{user.email}</span></td><td className="border border-slate-300 px-4 py-3">{user.joinedOn}</td><td className="border border-slate-300 px-4 py-3">{user.lastLogin}</td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${providerPillClassMap[user.authProvider]}`}>{user.authProvider}</span></td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${typePillClassMap[user.type]}`}>{user.type}</span></td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillClassMap[user.status]}`}>{user.status}</span></td><td className="border border-slate-300 px-4 py-3 text-center"><button className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100"><FaEllipsisH /></button></td></tr>) : <tr><td colSpan={9} className="border border-slate-300 px-4 py-10 text-center text-sm text-slate-500">No users found.</td></tr>}</tbody>
           </table>
         </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-gray-200 pt-4 text-sm text-gray-600"><p>Showing {paginatedUsers.length} records</p><div className="flex items-center gap-2"><button className="inline-flex h-9 items-center gap-2 rounded border border-gray-300 px-3 text-gray-700"><FaChevronLeft /> Previous</button><button className="inline-flex h-9 items-center gap-2 rounded border border-gray-300 px-3 text-gray-700">Next <FaChevronRight /></button></div></div>
+        <div className="mt-5 flex flex-col gap-3 border-t border-gray-200 pt-4 text-sm text-gray-600 sm:flex-row sm:items-center sm:justify-between"><p>Show {paginatedUsers.length} records ({startRecord}-{endRecord}) out-of {filteredUsers.length} records</p><div className="flex items-center gap-2"><button onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))} disabled={currentPage === 1} className="inline-flex h-9 w-9 items-center justify-center rounded border border-gray-300 text-gray-700 disabled:cursor-not-allowed disabled:opacity-50"><FaChevronLeft /></button>{[1,2,3,4].map((page)=> <button key={page} onClick={() => setCurrentPage(page)} className={`inline-flex h-9 min-w-9 items-center justify-center rounded border px-3 ${currentPage===page ? "border-orange-500 bg-orange-500 text-white" : "border-gray-300 text-gray-700 hover:bg-gray-100"}`}>{page}</button>)}<button onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))} disabled={currentPage === totalPages} className="inline-flex h-9 w-9 items-center justify-center rounded border border-gray-300 text-gray-700 disabled:cursor-not-allowed disabled:opacity-50"><FaChevronRight /></button></div></div>
       </div>
     </section>
   );
