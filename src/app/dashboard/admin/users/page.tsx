@@ -20,6 +20,8 @@ type UserStatus = "Active" | "Suspended" | "Deleting";
 type UserPlanType = "Free" | "Paid";
 type AuthProvider = "Local" | "Google";
 type UserFilter = "Total" | UserStatus;
+type ProviderFilter = "All Providers" | AuthProvider;
+type PlanFilter = "All Types" | UserPlanType;
 
 type UserSummaryCard = {
   label: UserFilter;
@@ -93,6 +95,8 @@ export default function UsersAdminPage() {
   const [users, setUsers] = useState<UserRow[]>(initialUsers);
   const [activeFilter, setActiveFilter] = useState<UserFilter>("Total");
   const [searchTerm, setSearchTerm] = useState("");
+  const [providerFilter, setProviderFilter] = useState<ProviderFilter>("All Providers");
+  const [planFilter, setPlanFilter] = useState<PlanFilter>("All Types");
   const [openActionMenuFor, setOpenActionMenuFor] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -108,10 +112,12 @@ export default function UsersAdminPage() {
     const q = searchTerm.trim().toLowerCase();
     return users.filter((item) => {
       const matchesFilter = activeFilter === "Total" || item.status === activeFilter;
+      const matchesProvider = providerFilter === "All Providers" || item.authProvider === providerFilter;
+      const matchesType = planFilter === "All Types" || item.type === planFilter;
       const matchesSearch = q.length === 0 || [item.name, item.email, item.status, item.authProvider, item.type, item.joinedOn].some((value) => value.toLowerCase().includes(q));
-      return matchesFilter && matchesSearch;
+      return matchesFilter && matchesProvider && matchesType && matchesSearch;
     });
-  }, [activeFilter, searchTerm, users]);
+  }, [activeFilter, providerFilter, planFilter, searchTerm, users]);
 
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ROWS_PER_PAGE));
   const paginatedUsers = useMemo(() => {
@@ -149,9 +155,14 @@ export default function UsersAdminPage() {
                 </button>
               );
             })}
-            <button onClick={(event) => { event.stopPropagation(); setUsers(initialUsers); setActiveFilter("Total"); setSearchTerm(""); setCurrentPage(1); setOpenActionMenuFor(null); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white" title="Refresh data">
+            <button onClick={(event) => { event.stopPropagation(); setUsers(initialUsers); setActiveFilter("Total"); setSearchTerm(""); setProviderFilter("All Providers"); setPlanFilter("All Types"); setCurrentPage(1); setOpenActionMenuFor(null); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white" title="Refresh data">
               <FaSyncAlt />
             </button>
+            <button onClick={(event) => { event.stopPropagation(); setProviderFilter("Local"); setCurrentPage(1); }} className={`h-8 cursor-pointer rounded border px-4 font-semibold transition-colors duration-300 ${providerFilter === "Local" ? "border-emerald-500 bg-emerald-500 text-white" : "border-emerald-500 text-emerald-600 hover:bg-emerald-50"}`}>Local</button>
+            <button onClick={(event) => { event.stopPropagation(); setProviderFilter("Google"); setCurrentPage(1); }} className={`h-8 cursor-pointer rounded border px-4 font-semibold transition-colors duration-300 ${providerFilter === "Google" ? "border-orange-500 bg-orange-500 text-white" : "border-orange-500 text-orange-600 hover:bg-orange-50"}`}>Google</button>
+            <button onClick={(event) => { event.stopPropagation(); setPlanFilter("Paid"); setCurrentPage(1); }} className={`h-8 cursor-pointer rounded border px-4 font-semibold transition-colors duration-300 ${planFilter === "Paid" ? "border-emerald-500 bg-emerald-500 text-white" : "border-emerald-500 text-emerald-600 hover:bg-emerald-50"}`}>Paid</button>
+            <button onClick={(event) => { event.stopPropagation(); setPlanFilter("Free"); setCurrentPage(1); }} className={`h-8 cursor-pointer rounded border px-4 font-semibold transition-colors duration-300 ${planFilter === "Free" ? "border-rose-500 bg-rose-500 text-white" : "border-rose-500 text-rose-600 hover:bg-rose-50"}`}>Free</button>
+
           </div>
 
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-end lg:w-auto">
