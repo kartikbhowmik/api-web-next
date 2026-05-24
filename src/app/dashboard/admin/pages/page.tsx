@@ -26,11 +26,11 @@ const pageSummaryCards: PageSummaryCard[] = [
 ];
 
 const pagesTableData: PageRow[] = [
-  { serialNo: "01", title: "About Us", status: "Public", date: "2026-05-12" },
-  { serialNo: "02", title: "Privacy Policy", status: "Public", date: "2026-05-09" },
-  { serialNo: "03", title: "Terms & Conditions", status: "Private", date: "2026-05-06" },
-  { serialNo: "04", title: "Refund Policy", status: "Draft", date: "2026-05-02" },
-  { serialNo: "05", title: "Landing Campaign - Summer", status: "Trash", date: "2026-04-30" },
+  { serialNo: "01", title: "About Us", status: "Public", date: "12 May 2026" },
+  { serialNo: "02", title: "Privacy Policy", status: "Public", date: "09 May 2026" },
+  { serialNo: "03", title: "Refund Policy", status: "Private", date: "06 May 2026" },
+  { serialNo: "04", title: "Disclaimer", status: "Draft", date: "02 May 2026" },
+  { serialNo: "05", title: "Landing Campaign - Summer", status: "Trash", date: "30 Apr 2026" },
 ];
 
 const statusPillClassMap: Record<PageStatus, string> = {
@@ -65,12 +65,12 @@ export default function PagesAdminPage() {
       <div className="min-h-72 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
-            <button className="h-8 rounded border border-blue-500 bg-blue-500 px-4 font-semibold text-white transition-colors duration-300">All</button>
-            <button className="h-8 rounded border border-emerald-500 px-4 font-semibold text-emerald-500 transition-colors duration-300 hover:bg-emerald-500 hover:text-white">Public</button>
-            <button className="h-8 rounded border border-violet-500 px-4 font-semibold text-violet-500 transition-colors duration-300 hover:bg-violet-500 hover:text-white">Private</button>
-            <button className="h-8 rounded border border-amber-500 px-4 font-semibold text-amber-500 transition-colors duration-300 hover:bg-amber-500 hover:text-white">Draft</button>
-            <button className="h-8 rounded border border-rose-500 px-4 font-semibold text-rose-500 transition-colors duration-300 hover:bg-rose-500 hover:text-white">Trash</button>
-            <button className="flex h-8 w-8 items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white">
+            <button className="cursor-pointer h-8 rounded border border-blue-500 bg-blue-500 px-4 font-semibold text-white transition-colors duration-300">All</button>
+            <button className="cursor-pointer h-8 rounded border border-emerald-500 px-4 font-semibold text-emerald-500 transition-colors duration-300 hover:bg-emerald-500 hover:text-white">Public</button>
+            <button className="cursor-pointer h-8 rounded border border-violet-500 px-4 font-semibold text-violet-500 transition-colors duration-300 hover:bg-violet-500 hover:text-white">Private</button>
+            <button className="cursor-pointer h-8 rounded border border-amber-500 px-4 font-semibold text-amber-500 transition-colors duration-300 hover:bg-amber-500 hover:text-white">Draft</button>
+            <button className="cursor-pointer h-8 rounded border border-rose-500 px-4 font-semibold text-rose-500 transition-colors duration-300 hover:bg-rose-500 hover:text-white">Trash</button>
+            <button className="cursor-pointer flex h-8 w-8 items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white">
               <FaSyncAlt />
             </button>
           </div>
@@ -78,10 +78,10 @@ export default function PagesAdminPage() {
           <div className="flex w-full items-center lg:w-auto">
             <input
               type="text"
-              placeholder="Search by page title..."
+              placeholder="Search..."
               className="h-9 w-full min-w-0 rounded-l border border-gray-300 px-3 text-sm text-gray-700 outline-none placeholder:text-gray-400 focus:border-orange-400 sm:px-4 lg:w-80"
             />
-            <button className="flex h-9 w-10 items-center justify-center rounded-r bg-gray-900 text-white transition-colors duration-300 hover:bg-gray-700">
+            <button className="cursor-pointer flex h-9 w-10 items-center justify-center rounded-r bg-gray-900 text-white transition-colors duration-300 hover:bg-gray-700">
               <FaSearch />
             </button>
           </div>
@@ -111,13 +111,13 @@ export default function PagesAdminPage() {
                   <td className="border border-slate-300 px-4 py-3 text-gray-600">{page.date}</td>
                   <td className="border border-slate-300 px-4 py-3">
                     <div className="flex items-center justify-center gap-4 text-base">
-                      <button className="text-emerald-600 transition-colors hover:text-emerald-800" title="Read page">
+                      <button className="cursor-pointer text-emerald-600 transition-colors hover:text-emerald-800" title="Read page">
                         <FaEye />
                       </button>
-                      <button className="text-blue-600 transition-colors hover:text-blue-800" title="Edit page">
+                      <button className="cursor-pointer text-blue-600 transition-colors hover:text-blue-800" title="Edit page">
                         <FaRegEdit />
                       </button>
-                      <button className="text-rose-600 transition-colors hover:text-rose-800" title="Delete page">
+                      <button className="cursor-pointer text-rose-600 transition-colors hover:text-rose-800" title="Delete page">
                         <FaRegTrashAlt />
                       </button>
                     </div>
