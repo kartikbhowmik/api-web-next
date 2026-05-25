@@ -170,7 +170,7 @@ export default function PaymentsAdminPage() {
                 <h2 className={`text-sm font-medium ${meta.colorClass}`}>{meta.label}</h2>
                 <Icon className={`text-lg ${meta.colorClass} transition-transform duration-300 group-hover:scale-110`} />
               </div>
-              <p className="text-sm text-gray-500">Total Amount</p>
+              {/* <p className="text-sm text-gray-500">Total Amount</p> */}
               <p className={`text-2xl font-bold ${meta.colorClass}`}>₹{summary[status].totalAmount.toLocaleString("en-IN")}</p>
               <p className="mt-1 text-xs text-gray-600">Total no of transactions: <span className="font-semibold">{summary[status].totalTransactions}</span></p>
             </article>
@@ -181,6 +181,8 @@ export default function PaymentsAdminPage() {
       <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
+            <button onClick={handleRefresh} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white" title="Refresh"><FaSync /></button>
+            <button onClick={() => { setActiveFilter("all"); setCurrentPage(1); }} className={`h-8 cursor-pointer rounded border px-4 font-semibold transition-colors duration-300 ${activeFilter === "all" ? "border-blue-500 bg-blue-500 text-white" : "border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white"}`}>All</button>
             {(["success", "failed", "pending"] as PaymentStatus[]).map((status) => {
               const meta = statusMeta[status];
               const isActive = activeFilter === status;
@@ -194,12 +196,10 @@ export default function PaymentsAdminPage() {
                 </button>
               );
             })}
-            <button onClick={() => { setActiveFilter("all"); setCurrentPage(1); }} className={`h-8 cursor-pointer rounded border px-4 font-semibold transition-colors duration-300 ${activeFilter === "all" ? "border-blue-500 bg-blue-500 text-white" : "border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white"}`}>All</button>
-            <button onClick={handleRefresh} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white" title="Refresh"><FaSync /></button>
           </div>
 
           <div className="flex w-full items-center lg:w-auto">
-            <input type="text" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }} placeholder="Search by username / set / payment id" className="h-9 w-full min-w-0 rounded-l border border-gray-300 px-3 text-sm text-gray-700 outline-none placeholder:text-gray-400 focus:border-orange-400 sm:px-4 lg:w-96" />
+            <input type="text" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }} placeholder="Search..." className="h-9 w-full min-w-0 rounded-l border border-gray-300 px-3 text-sm text-gray-700 outline-none placeholder:text-gray-400 focus:border-orange-400 sm:px-4 lg:w-96" />
             <button className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-r bg-gray-900 text-white transition-colors duration-300 hover:bg-gray-700" title="Search"><FaSearch /></button>
           </div>
         </div>
@@ -211,18 +211,20 @@ export default function PaymentsAdminPage() {
               {paginatedRows.map((row, index) => (
                 <tr key={row.id} className="transition-colors duration-150 hover:bg-slate-50">
                   <td className="border border-slate-300 px-4 py-3 text-center font-medium text-gray-600">{String(startIndex + index + 1).padStart(2, "0")}</td>
-                  <td className="border border-slate-300 px-4 py-3 font-medium text-gray-800">{row.username}</td>
-                  <td className="border border-slate-300 px-4 py-3 text-gray-700">₹{row.amount}</td>
+                  <td className="border border-slate-300 px-4 py-3 font-medium text-blue-800 hover:underline cursor-pointer">{row.username}</td>
+                  <td className={`border border-slate-300 px-4 py-3 ${row.status === "success" ? "text-green-700" : row.status === "failed" ? "text-red-700" : "text-orange-400" }`}>₹{row.amount}</td>
                   <td className="border border-slate-300 px-4 py-3 text-gray-700">{row.pyqSet}</td>
                   <td className="border border-slate-300 px-4 py-3 text-gray-700">{row.validityInMonths} month</td>
                   <td className="border border-slate-300 px-4 py-3 text-gray-600">{row.paymentId}</td>
-                  <td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold capitalize ${row.status === "success" ? "border-emerald-200 bg-emerald-100 text-emerald-700" : row.status === "failed" ? "border-rose-200 bg-rose-100 text-rose-700" : "border-amber-200 bg-amber-100 text-amber-700"}`}>{row.status}</span></td>
+                  <td className="border border-slate-300 px-4 py-3">
+                    <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold capitalize ${row.status === "success" ? "border-emerald-200 bg-emerald-100 text-emerald-700" : row.status === "failed" ? "border-rose-200 bg-rose-100 text-rose-700" : "border-amber-200 bg-amber-100 text-amber-700"}`}>{row.status}</span>
+                  </td>
                   <td className="border border-slate-300 px-4 py-3 text-center">
                     <div className="relative inline-flex" ref={openActionsFor === row.id ? actionRef : null}>
-                      <button onClick={() => setOpenActionsFor((prev) => (prev === row.id ? null : row.id))} className="rounded p-2 text-gray-600 transition hover:bg-gray-100 hover:text-gray-900" title="Actions"><FaEllipsisH /></button>
+                      <button onClick={() => setOpenActionsFor((prev) => (prev === row.id ? null : row.id))} className="rounded p-2 text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 cursor-pointer" title="Actions"><FaEllipsisH /></button>
                       {openActionsFor === row.id && (
                         <div className="absolute right-0 top-10 z-20 min-w-28 animate-in fade-in zoom-in-95 rounded-lg border border-gray-200 bg-white p-1 shadow-xl duration-150">
-                          <button onClick={() => { setViewingRecord(row); setOpenActionsFor(null); }} className="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition hover:bg-orange-50 hover:text-orange-600">View</button>
+                          <button onClick={() => { setViewingRecord(row); setOpenActionsFor(null); }} className="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition hover:bg-orange-50 hover:text-orange-600 cursor-pointer">View</button>
                         </div>
                       )}
                     </div>
