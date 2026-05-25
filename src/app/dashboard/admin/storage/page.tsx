@@ -1,8 +1,322 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  FaArrowLeft,
+  FaArrowRight,
+  FaBook,
+  FaEllipsisH,
+  FaExternalLinkAlt,
+  FaFileAlt,
+  FaFolder,
+  FaImage,
+  FaLock,
+  FaLockOpen,
+  FaNoteSticky,
+  FaPlus,
+  FaRegEdit,
+  FaRegTrashAlt,
+  FaSearch,
+  FaSync,
+  FaTrash,
+  FaVideo,
+} from "react-icons/fa";
+
+type MainTab = "youtube" | "s3";
+type YoutubeFilter = "Total" | "Blogs" | "Classes" | "PYQs" | "Public" | "Private" | "Draft" | "Trash";
+type S3Filter = "Total" | "Contact Form" | "Thumbnail" | "User DP" | "Notes" | "Ads";
+
+type StorageRow = {
+  id: string;
+  name: string;
+  source: string;
+  type: string;
+  visibility?: "Public" | "Private" | "Draft" | "Trash";
+  date: string;
+};
+
+type CardDef<T extends string> = {
+  label: T;
+  icon: React.ComponentType<{ className?: string }>;
+  colorClass: string;
+  borderClass: string;
+  hoverClass: string;
+  activeBgClass: string;
+};
+
+const mainTabs: { key: MainTab; label: string }[] = [
+  { key: "youtube", label: "Youtube" },
+  { key: "s3", label: "AWS S3" },
+];
+
+const youtubeCards: CardDef<YoutubeFilter>[] = [
+  { label: "Total", icon: FaFolder, colorClass: "text-blue-500", borderClass: "border-blue-500", hoverClass: "hover:bg-blue-500", activeBgClass: "bg-blue-500" },
+  { label: "Blogs", icon: FaBook, colorClass: "text-purple-500", borderClass: "border-purple-500", hoverClass: "hover:bg-purple-500", activeBgClass: "bg-purple-500" },
+  { label: "Classes", icon: FaVideo, colorClass: "text-emerald-500", borderClass: "border-emerald-500", hoverClass: "hover:bg-emerald-500", activeBgClass: "bg-emerald-500" },
+  { label: "PYQs", icon: FaFileAlt, colorClass: "text-amber-500", borderClass: "border-amber-500", hoverClass: "hover:bg-amber-500", activeBgClass: "bg-amber-500" },
+  { label: "Public", icon: FaLockOpen, colorClass: "text-cyan-500", borderClass: "border-cyan-500", hoverClass: "hover:bg-cyan-500", activeBgClass: "bg-cyan-500" },
+  { label: "Private", icon: FaLock, colorClass: "text-indigo-500", borderClass: "border-indigo-500", hoverClass: "hover:bg-indigo-500", activeBgClass: "bg-indigo-500" },
+  { label: "Draft", icon: FaRegEdit, colorClass: "text-orange-500", borderClass: "border-orange-500", hoverClass: "hover:bg-orange-500", activeBgClass: "bg-orange-500" },
+  { label: "Trash", icon: FaTrash, colorClass: "text-rose-500", borderClass: "border-rose-500", hoverClass: "hover:bg-rose-500", activeBgClass: "bg-rose-500" },
+];
+
+const youtubePills: ("Total" | "Blogs" | "PYQs" | "Public" | "Private" | "Draft" | "Trash")[] = ["Total", "Blogs", "PYQs", "Public", "Private", "Draft", "Trash"];
+
+const s3Cards: CardDef<S3Filter>[] = [
+  { label: "Total", icon: FaFolder, colorClass: "text-blue-500", borderClass: "border-blue-500", hoverClass: "hover:bg-blue-500", activeBgClass: "bg-blue-500" },
+  { label: "Contact Form", icon: FaFileAlt, colorClass: "text-purple-500", borderClass: "border-purple-500", hoverClass: "hover:bg-purple-500", activeBgClass: "bg-purple-500" },
+  { label: "Thumbnail", icon: FaImage, colorClass: "text-emerald-500", borderClass: "border-emerald-500", hoverClass: "hover:bg-emerald-500", activeBgClass: "bg-emerald-500" },
+  { label: "User DP", icon: FaImage, colorClass: "text-cyan-500", borderClass: "border-cyan-500", hoverClass: "hover:bg-cyan-500", activeBgClass: "bg-cyan-500" },
+  { label: "Notes", icon: FaNoteSticky, colorClass: "text-amber-500", borderClass: "border-amber-500", hoverClass: "hover:bg-amber-500", activeBgClass: "bg-amber-500" },
+  { label: "Ads", icon: FaVideo, colorClass: "text-rose-500", borderClass: "border-rose-500", hoverClass: "hover:bg-rose-500", activeBgClass: "bg-rose-500" },
+];
+
+const youtubeRows: StorageRow[] = [
+  { id: "y1", name: "Top 10 Algebra Tricks", source: "youtube.com/watch?v=a1", type: "Blog", visibility: "Public", date: "02 May 2026" },
+  { id: "y2", name: "Physics Crash Lecture", source: "youtube.com/watch?v=b2", type: "Class", visibility: "Private", date: "06 May 2026" },
+  { id: "y3", name: "PYQ Solutions 2020", source: "youtube.com/watch?v=c3", type: "PYQs", visibility: "Draft", date: "10 May 2026" },
+  { id: "y4", name: "Reasoning Marathon", source: "youtube.com/watch?v=d4", type: "Class", visibility: "Public", date: "16 May 2026" },
+  { id: "y5", name: "Blog Promo Clip", source: "youtube.com/watch?v=e5", type: "Blog", visibility: "Trash", date: "19 May 2026" },
+];
+
+const s3Rows: StorageRow[] = [
+  { id: "s1", name: "contact-upload-001.pdf", source: "s3://examly/contact", type: "Contact Form", date: "03 May 2026" },
+  { id: "s2", name: "course-thumb-18.webp", source: "s3://examly/thumbnail", type: "Thumbnail", date: "07 May 2026" },
+  { id: "s3", name: "avatar-user-392.png", source: "s3://examly/user-dp", type: "User DP", date: "11 May 2026" },
+  { id: "s4", name: "notes-sheet-22.pdf", source: "s3://examly/notes", type: "Notes", date: "15 May 2026" },
+  { id: "s5", name: "homepage-ad-7.mp4", source: "s3://examly/ads", type: "Ads", date: "18 May 2026" },
+];
+
+const typeColors: Record<string, string> = {
+  Blog: "text-purple-600",
+  Class: "text-emerald-600",
+  PYQs: "text-amber-600",
+  "Contact Form": "text-purple-600",
+  Thumbnail: "text-emerald-600",
+  "User DP": "text-cyan-600",
+  Notes: "text-amber-600",
+  Ads: "text-rose-600",
+};
+
 export default function UploadsAdminPage() {
+  const [activeTab, setActiveTab] = useState<MainTab>("youtube");
+  const [youtubeCardFilter, setYoutubeCardFilter] = useState<YoutubeFilter>("Total");
+  const [youtubePillFilter, setYoutubePillFilter] = useState<(typeof youtubePills)[number]>("Total");
+  const [s3CardFilter, setS3CardFilter] = useState<S3Filter>("Total");
+  const [s3PillFilter, setS3PillFilter] = useState<S3Filter>("Total");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const perPage = 5;
+
+  const handleRefresh = () => {
+    setSearchTerm("");
+    setMenuOpenId(null);
+    setCurrentPage(1);
+    if (activeTab === "youtube") {
+      setYoutubeCardFilter("Total");
+      setYoutubePillFilter("Total");
+    } else {
+      setS3CardFilter("Total");
+      setS3PillFilter("Total");
+    }
+  };
+
+  const filteredRows = useMemo(() => {
+    const baseRows = activeTab === "youtube" ? youtubeRows : s3Rows;
+    const q = searchTerm.trim().toLowerCase();
+
+    return baseRows.filter((row) => {
+      const matchesSearch = q.length === 0 || [row.name, row.source, row.type, row.date].some((v) => v.toLowerCase().includes(q));
+
+      if (activeTab === "youtube") {
+        const byCard =
+          youtubeCardFilter === "Total" ||
+          row.type === youtubeCardFilter.slice(0, -1) ||
+          row.type === youtubeCardFilter ||
+          row.visibility === youtubeCardFilter;
+        const byPill =
+          youtubePillFilter === "Total" ||
+          row.type === youtubePillFilter.slice(0, -1) ||
+          row.type === youtubePillFilter ||
+          row.visibility === youtubePillFilter;
+        return matchesSearch && byCard && byPill;
+      }
+
+      const byCard = s3CardFilter === "Total" || row.type === s3CardFilter;
+      const byPill = s3PillFilter === "Total" || row.type === s3PillFilter;
+      return matchesSearch && byCard && byPill;
+    });
+  }, [activeTab, searchTerm, youtubeCardFilter, youtubePillFilter, s3CardFilter, s3PillFilter]);
+
+  const counts = useMemo(() => {
+    const y = {
+      Total: youtubeRows.length,
+      Blogs: youtubeRows.filter((r) => r.type === "Blog").length,
+      Classes: youtubeRows.filter((r) => r.type === "Class").length,
+      PYQs: youtubeRows.filter((r) => r.type === "PYQs").length,
+      Public: youtubeRows.filter((r) => r.visibility === "Public").length,
+      Private: youtubeRows.filter((r) => r.visibility === "Private").length,
+      Draft: youtubeRows.filter((r) => r.visibility === "Draft").length,
+      Trash: youtubeRows.filter((r) => r.visibility === "Trash").length,
+    };
+    const s = {
+      Total: s3Rows.length,
+      "Contact Form": s3Rows.filter((r) => r.type === "Contact Form").length,
+      Thumbnail: s3Rows.filter((r) => r.type === "Thumbnail").length,
+      "User DP": s3Rows.filter((r) => r.type === "User DP").length,
+      Notes: s3Rows.filter((r) => r.type === "Notes").length,
+      Ads: s3Rows.filter((r) => r.type === "Ads").length,
+    };
+    return { y, s };
+  }, []);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / perPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedRows = filteredRows.slice((safePage - 1) * perPage, safePage * perPage);
+
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-gray-900">Storage Page Title</h2>
-      <p className="mt-3 text-gray-600">Page Title</p>
+    <section className="p-2 sm:p-4" onClick={() => setMenuOpenId(null)}>
+      <nav className="border-b border-gray-200">
+        <div className="flex gap-6 overflow-x-auto">
+          {mainTabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveTab(tab.key);
+                setCurrentPage(1);
+                setMenuOpenId(null);
+              }}
+              className={`cursor-pointer whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition-all duration-300 ${activeTab === tab.key ? "border-orange-500 text-gray-900" : "border-transparent text-gray-500 hover:text-gray-800"}`}
+              aria-pressed={activeTab === tab.key}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      <div className="mt-6 space-y-5">
+        <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {(activeTab === "youtube" ? youtubeCards : s3Cards).map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === "youtube" ? youtubeCardFilter === item.label : s3CardFilter === item.label;
+            const value = activeTab === "youtube" ? counts.y[item.label as YoutubeFilter] : counts.s[item.label as S3Filter];
+            return (
+              <article
+                key={item.label}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCurrentPage(1);
+                  if (activeTab === "youtube") setYoutubeCardFilter(item.label as YoutubeFilter);
+                  else setS3CardFilter(item.label as S3Filter);
+                }}
+                className="group min-w-[200px] cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className={`text-sm font-medium ${item.colorClass}`}>{item.label}</h3>
+                  <Icon className={`text-lg ${item.colorClass}`} />
+                </div>
+                <p className={`text-2xl font-bold ${isActive ? "text-gray-900" : item.colorClass}`}>{value}</p>
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {(activeTab === "youtube" ? youtubePills : s3Cards.map((s) => s.label)).map((pill) => {
+            const active = activeTab === "youtube" ? youtubePillFilter === pill : s3PillFilter === pill;
+            const def = (activeTab === "youtube" ? youtubeCards : s3Cards).find((d) => d.label === pill)!;
+            return (
+              <button
+                key={pill}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCurrentPage(1);
+                  if (activeTab === "youtube") setYoutubePillFilter(pill as (typeof youtubePills)[number]);
+                  else setS3PillFilter(pill as S3Filter);
+                }}
+                className={`h-8 cursor-pointer rounded border px-4 text-sm font-semibold transition-colors ${active ? `${def.borderClass} ${def.activeBgClass} text-white` : `${def.borderClass} ${def.colorClass} ${def.hoverClass} hover:text-white`}`}
+              >
+                {pill}
+              </button>
+            );
+          })}
+          <button onClick={(e) => { e.stopPropagation(); handleRefresh(); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors hover:bg-blue-500 hover:text-white" title="Refresh">
+            <FaSync />
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <button className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded border border-gray-800 px-4 text-sm text-gray-900 transition-colors hover:bg-gray-900 hover:text-white">
+            <FaPlus /> {activeTab === "youtube" ? "Create" : "Upload"}
+          </button>
+          <div className="flex w-full items-center sm:w-auto">
+            <input value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setCurrentPage(1); }} placeholder="Search..." className="h-9 w-full rounded-l border border-gray-300 px-3 text-sm outline-none focus:border-orange-400 sm:w-80" />
+            <button className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-r border border-l-0 border-gray-300 text-gray-700 hover:bg-gray-100"><FaSearch /></button>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse text-sm">
+            <thead>
+              <tr className="bg-orange-100 text-left text-slate-800">
+                <th className="border border-slate-300 px-4 py-3 text-center">Serial No</th>
+                <th className="border border-slate-300 px-4 py-3">Name</th>
+                <th className="border border-slate-300 px-4 py-3">Source</th>
+                <th className="border border-slate-300 px-4 py-3">Type</th>
+                <th className="border border-slate-300 px-4 py-3">Date</th>
+                <th className="border border-slate-300 px-4 py-3 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paginatedRows.map((row, idx) => (
+                <tr key={row.id} className="transition-colors hover:bg-slate-50">
+                  <td className="border border-slate-300 px-4 py-3 text-center">{String((safePage - 1) * perPage + idx + 1).padStart(2, "0")}</td>
+                  <td className="border border-slate-300 px-4 py-3 font-medium text-gray-800">{row.name}</td>
+                  <td className="border border-slate-300 px-4 py-3">
+                    <button className="cursor-pointer text-blue-600 hover:underline">{row.source}</button>
+                  </td>
+                  <td className={`border border-slate-300 px-4 py-3 font-semibold ${typeColors[row.type] ?? "text-gray-700"}`}>{row.type}</td>
+                  <td className="border border-slate-300 px-4 py-3 text-gray-600">{row.date}</td>
+                  <td className="relative border border-slate-300 px-4 py-3 text-center">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMenuOpenId((prev) => (prev === row.id ? null : row.id));
+                      }}
+                      className="inline-flex cursor-pointer items-center justify-center p-1 text-gray-700 transition-colors hover:text-orange-600"
+                      title="More actions"
+                    >
+                      <FaEllipsisH />
+                    </button>
+                    {menuOpenId === row.id && (
+                      <div className="absolute right-5 top-10 z-20 min-w-[140px] rounded border border-gray-200 bg-white p-1 shadow-lg">
+                        <button className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-sm hover:bg-gray-100"><FaExternalLinkAlt className="text-emerald-600" />Open</button>
+                        <button className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-sm hover:bg-gray-100"><FaRegEdit className="text-blue-600" />Edite</button>
+                        <button className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-sm hover:bg-gray-100"><FaRegTrashAlt className="text-rose-600" />Trash</button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-col gap-3 pt-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <span className="text-xs text-slate-600 sm:text-sm">Showing <b>{filteredRows.length === 0 ? 0 : (safePage - 1) * perPage + 1}-{Math.min(safePage * perPage, filteredRows.length)}</b> records out-of <b>{filteredRows.length}</b>.</span>
+          <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
+            <button disabled={safePage === 1} onClick={(e) => { e.stopPropagation(); setCurrentPage((p) => Math.max(1, p - 1)); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-orange-400 bg-white font-semibold text-orange-500 transition-colors hover:bg-orange-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"><FaArrowLeft /></button>
+            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNo) => (
+              <button key={pageNo} onClick={(e) => { e.stopPropagation(); setCurrentPage(pageNo); }} className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-orange-400 font-semibold transition-colors ${pageNo === safePage ? "bg-orange-500 text-white" : "bg-white text-orange-500 hover:bg-orange-500 hover:text-white"}`}>{pageNo}</button>
+            ))}
+            <button disabled={safePage === totalPages} onClick={(e) => { e.stopPropagation(); setCurrentPage((p) => Math.min(totalPages, p + 1)); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-orange-400 bg-white font-semibold text-orange-500 transition-colors hover:bg-orange-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"><FaArrowRight /></button>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
