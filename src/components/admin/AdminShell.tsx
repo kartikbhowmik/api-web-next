@@ -35,8 +35,8 @@ const navItems = [
   { href: "/dashboard/admin/pages", label: "Pages", icon: <FaFileAlt /> },
   { href: "/dashboard/admin/payments", label: "Payments", icon: <FaCreditCard /> },
   { href: "/dashboard/admin/settings", label: "Settings", icon: <FaSlidersH /> },
+  { href: "/dashboard/admin/storage", label: "Storage", icon: <FaUpload /> },
   { href: "/dashboard/admin/users", label: "Users", icon: <FaUsers /> },
-  { href: "/dashboard/admin/uploads", label: "Uploads", icon: <FaUpload /> },
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {

@@ -7,7 +7,7 @@ const stats = [
   { label: "Users", link: "/dashboard/admin/users", value: "1,245", icon: FaUsers },
   { label: "Comments", link: "/dashboard/admin/comments", value: "234", icon: FaComments },
   { label: "Messages", link: "/dashboard/admin/messages", value: "96", icon: FaEnvelope },
-  { label: "Uploads", link: "/dashboard/admin/uploads", value: "24 MB", icon: FaUpload },
+  { label: "Storage", link: "/dashboard/admin/storage", value: "24 MB", icon: FaUpload },
   { label: "Revenue", link: "/dashboard/admin/payments", value: "12,346", icon: FaMoneyBillWave },
 ];
 
