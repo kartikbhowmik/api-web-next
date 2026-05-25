@@ -4,15 +4,17 @@ import { useMemo, useState } from "react";
 import {
   FaArrowLeft,
   FaArrowRight,
+  FaAws,
   FaBook,
   FaEllipsisH,
   FaExternalLinkAlt,
   FaFileAlt,
+  FaFileExport,
+  FaFileImport,
   FaFolder,
   FaImage,
   FaLock,
   FaLockOpen,
-  FaNoteSticky,
   FaPlus,
   FaRegEdit,
   FaRegTrashAlt,
@@ -20,6 +22,7 @@ import {
   FaSync,
   FaTrash,
   FaVideo,
+  FaYoutube,
 } from "react-icons/fa";
 
 type MainTab = "youtube" | "s3";
@@ -44,9 +47,9 @@ type CardDef<T extends string> = {
   activeBgClass: string;
 };
 
-const mainTabs: { key: MainTab; label: string }[] = [
-  { key: "youtube", label: "Youtube" },
-  { key: "s3", label: "AWS S3" },
+const mainTabs: { key: MainTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { key: "youtube", label: "Youtube", icon: FaYoutube },
+  { key: "s3", label: "AWS S3", icon: FaAws },
 ];
 
 const youtubeCards: CardDef<YoutubeFilter>[] = [
@@ -60,14 +63,14 @@ const youtubeCards: CardDef<YoutubeFilter>[] = [
   { label: "Trash", icon: FaTrash, colorClass: "text-rose-500", borderClass: "border-rose-500", hoverClass: "hover:bg-rose-500", activeBgClass: "bg-rose-500" },
 ];
 
-const youtubePills: ("Total" | "Blogs" | "PYQs" | "Public" | "Private" | "Draft" | "Trash")[] = ["Total", "Blogs", "PYQs", "Public", "Private", "Draft", "Trash"];
+const youtubePills: YoutubeFilter[] = ["Total", "Blogs", "Classes", "PYQs", "Public", "Private", "Draft", "Trash"];
 
 const s3Cards: CardDef<S3Filter>[] = [
   { label: "Total", icon: FaFolder, colorClass: "text-blue-500", borderClass: "border-blue-500", hoverClass: "hover:bg-blue-500", activeBgClass: "bg-blue-500" },
   { label: "Contact Form", icon: FaFileAlt, colorClass: "text-purple-500", borderClass: "border-purple-500", hoverClass: "hover:bg-purple-500", activeBgClass: "bg-purple-500" },
   { label: "Thumbnail", icon: FaImage, colorClass: "text-emerald-500", borderClass: "border-emerald-500", hoverClass: "hover:bg-emerald-500", activeBgClass: "bg-emerald-500" },
   { label: "User DP", icon: FaImage, colorClass: "text-cyan-500", borderClass: "border-cyan-500", hoverClass: "hover:bg-cyan-500", activeBgClass: "bg-cyan-500" },
-  { label: "Notes", icon: FaNoteSticky, colorClass: "text-amber-500", borderClass: "border-amber-500", hoverClass: "hover:bg-amber-500", activeBgClass: "bg-amber-500" },
+  { label: "Notes", icon: FaFileAlt, colorClass: "text-amber-500", borderClass: "border-amber-500", hoverClass: "hover:bg-amber-500", activeBgClass: "bg-amber-500" },
   { label: "Ads", icon: FaVideo, colorClass: "text-rose-500", borderClass: "border-rose-500", hoverClass: "hover:bg-rose-500", activeBgClass: "bg-rose-500" },
 ];
 
@@ -101,7 +104,7 @@ const typeColors: Record<string, string> = {
 export default function UploadsAdminPage() {
   const [activeTab, setActiveTab] = useState<MainTab>("youtube");
   const [youtubeCardFilter, setYoutubeCardFilter] = useState<YoutubeFilter>("Total");
-  const [youtubePillFilter, setYoutubePillFilter] = useState<(typeof youtubePills)[number]>("Total");
+  const [youtubePillFilter, setYoutubePillFilter] = useState<YoutubeFilter>("Total");
   const [s3CardFilter, setS3CardFilter] = useState<S3Filter>("Total");
   const [s3PillFilter, setS3PillFilter] = useState<S3Filter>("Total");
   const [searchTerm, setSearchTerm] = useState("");
@@ -130,16 +133,14 @@ export default function UploadsAdminPage() {
       const matchesSearch = q.length === 0 || [row.name, row.source, row.type, row.date].some((v) => v.toLowerCase().includes(q));
 
       if (activeTab === "youtube") {
-        const byCard =
-          youtubeCardFilter === "Total" ||
-          row.type === youtubeCardFilter.slice(0, -1) ||
-          row.type === youtubeCardFilter ||
-          row.visibility === youtubeCardFilter;
-        const byPill =
-          youtubePillFilter === "Total" ||
-          row.type === youtubePillFilter.slice(0, -1) ||
-          row.type === youtubePillFilter ||
-          row.visibility === youtubePillFilter;
+        const matchYoutube = (filter: YoutubeFilter) =>
+          filter === "Total" ||
+          (filter === "Blogs" && row.type === "Blog") ||
+          (filter === "Classes" && row.type === "Class") ||
+          row.type === filter ||
+          row.visibility === filter;
+        const byCard = matchYoutube(youtubeCardFilter);
+        const byPill = matchYoutube(youtubePillFilter);
         return matchesSearch && byCard && byPill;
       }
 
@@ -179,8 +180,10 @@ export default function UploadsAdminPage() {
     <section className="p-2 sm:p-4" onClick={() => setMenuOpenId(null)}>
       <nav className="border-b border-gray-200">
         <div className="flex gap-6 overflow-x-auto">
-          {mainTabs.map((tab) => (
-            <button
+          {mainTabs.map((tab) => {
+            const TabIcon = tab.icon;
+            return (
+              <button
               key={tab.key}
               type="button"
               onClick={(e) => {
@@ -192,9 +195,13 @@ export default function UploadsAdminPage() {
               className={`cursor-pointer whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition-all duration-300 ${activeTab === tab.key ? "border-orange-500 text-gray-900" : "border-transparent text-gray-500 hover:text-gray-800"}`}
               aria-pressed={activeTab === tab.key}
             >
-              {tab.label}
-            </button>
-          ))}
+              <span className="inline-flex items-center gap-2">
+                <TabIcon className="text-base" />
+                {tab.label}
+              </span>
+              </button>
+            );
+          })}
         </div>
       </nav>
 
@@ -210,8 +217,13 @@ export default function UploadsAdminPage() {
                 onClick={(e) => {
                   e.stopPropagation();
                   setCurrentPage(1);
-                  if (activeTab === "youtube") setYoutubeCardFilter(item.label as YoutubeFilter);
-                  else setS3CardFilter(item.label as S3Filter);
+                  if (activeTab === "youtube") {
+                    setYoutubeCardFilter(item.label as YoutubeFilter);
+                    setYoutubePillFilter(item.label as YoutubeFilter);
+                  } else {
+                    setS3CardFilter(item.label as S3Filter);
+                    setS3PillFilter(item.label as S3Filter);
+                  }
                 }}
                 className="group min-w-[200px] cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
               >
@@ -235,8 +247,13 @@ export default function UploadsAdminPage() {
                 onClick={(e) => {
                   e.stopPropagation();
                   setCurrentPage(1);
-                  if (activeTab === "youtube") setYoutubePillFilter(pill as (typeof youtubePills)[number]);
-                  else setS3PillFilter(pill as S3Filter);
+                  if (activeTab === "youtube") {
+                    setYoutubePillFilter(pill as YoutubeFilter);
+                    setYoutubeCardFilter(pill as YoutubeFilter);
+                  } else {
+                    setS3PillFilter(pill as S3Filter);
+                    setS3CardFilter(pill as S3Filter);
+                  }
                 }}
                 className={`h-8 cursor-pointer rounded border px-4 text-sm font-semibold transition-colors ${active ? `${def.borderClass} ${def.activeBgClass} text-white` : `${def.borderClass} ${def.colorClass} ${def.hoverClass} hover:text-white`}`}
               >
@@ -250,9 +267,21 @@ export default function UploadsAdminPage() {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <button className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded border border-gray-800 px-4 text-sm text-gray-900 transition-colors hover:bg-gray-900 hover:text-white">
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded border border-gray-800 px-4 text-sm text-gray-900 transition-colors hover:bg-gray-900 hover:text-white">
             <FaPlus /> {activeTab === "youtube" ? "Create" : "Upload"}
-          </button>
+            </button>
+            {activeTab === "youtube" && (
+              <>
+                <button className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded border border-slate-400 px-4 text-sm text-slate-700 transition-colors hover:bg-slate-100">
+                  <FaFileImport /> Import
+                </button>
+                <button className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded border border-slate-400 px-4 text-sm text-slate-700 transition-colors hover:bg-slate-100">
+                  <FaFileExport /> Export
+                </button>
+              </>
+            )}
+          </div>
           <div className="flex w-full items-center sm:w-auto">
             <input value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setCurrentPage(1); }} placeholder="Search..." className="h-9 w-full rounded-l border border-gray-300 px-3 text-sm outline-none focus:border-orange-400 sm:w-80" />
             <button className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-r border border-l-0 border-gray-300 text-gray-700 hover:bg-gray-100"><FaSearch /></button>
@@ -266,8 +295,9 @@ export default function UploadsAdminPage() {
                 <th className="border border-slate-300 px-4 py-3 text-center">Serial No</th>
                 <th className="border border-slate-300 px-4 py-3">Name</th>
                 <th className="border border-slate-300 px-4 py-3">Source</th>
-                <th className="border border-slate-300 px-4 py-3">Type</th>
                 <th className="border border-slate-300 px-4 py-3">Date</th>
+                <th className="border border-slate-300 px-4 py-3">Type</th>
+                <th className="border border-slate-300 px-4 py-3">Status</th>
                 <th className="border border-slate-300 px-4 py-3 text-center">Actions</th>
               </tr>
             </thead>
@@ -279,8 +309,9 @@ export default function UploadsAdminPage() {
                   <td className="border border-slate-300 px-4 py-3">
                     <button className="cursor-pointer text-blue-600 hover:underline">{row.source}</button>
                   </td>
-                  <td className={`border border-slate-300 px-4 py-3 font-semibold ${typeColors[row.type] ?? "text-gray-700"}`}>{row.type}</td>
                   <td className="border border-slate-300 px-4 py-3 text-gray-600">{row.date}</td>
+                  <td className={`border border-slate-300 px-4 py-3 font-semibold ${typeColors[row.type] ?? "text-gray-700"}`}>{row.type}</td>
+                  <td className="border border-slate-300 px-4 py-3 text-gray-700">{row.visibility ?? "Uploaded"}</td>
                   <td className="relative border border-slate-300 px-4 py-3 text-center">
                     <button
                       onClick={(e) => {
