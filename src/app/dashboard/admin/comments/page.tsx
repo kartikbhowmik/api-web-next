@@ -158,13 +158,11 @@ export default function CommentsAdminPage() {
               </button>
             ))}
           </div>
-
           <div className="flex w-full items-center lg:w-auto">
             <input type="text" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }} placeholder="Search..." className="h-9 w-full rounded-l border border-gray-300 px-3 text-sm text-gray-700 outline-none placeholder:text-gray-400 focus:border-orange-400 lg:w-96" />
             <button className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-r bg-gray-900 text-white transition-colors hover:bg-gray-700" title="Search"><FaSearch /></button>
           </div>
         </div>
-
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1200px] border-collapse text-sm">
             <thead>
