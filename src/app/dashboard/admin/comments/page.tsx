@@ -9,7 +9,10 @@ import {
   FaSearch,
   FaSync,
   FaTrash,
+  FaCheckCircle,
+  FaTimes,
 } from "react-icons/fa";
+import { MdOutlinePendingActions } from 'react-icons/md';
 
 type CommentStatus = "Submitted" | "Acceptted" | "Rejected" | "Trash";
 type CommentFilter = "All" | CommentStatus;
