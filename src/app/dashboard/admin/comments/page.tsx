@@ -11,6 +11,8 @@ import {
   FaTrash,
   FaCheckCircle,
   FaTimes,
+  FaArrowLeft,
+  FaArrowRight,
 } from "react-icons/fa";
 import { MdOutlinePendingActions } from 'react-icons/md';
 
