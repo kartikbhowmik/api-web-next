@@ -86,6 +86,19 @@ const truncateWords = (text: string, limit: number) => {
   return words.length > limit ? `${words.slice(0, limit).join(" ")}...` : text;
 };
 
+const filterPillStyles: Record<CommentFilter, string> = {
+  All: "border-slate-300 text-slate-700 hover:bg-slate-700 hover:text-white",
+  Submitted: "border-indigo-300 text-indigo-700 hover:bg-indigo-600 hover:text-white",
+  Acceptted: "border-emerald-300 text-emerald-700 hover:bg-emerald-600 hover:text-white",
+  Rejected: "border-amber-300 text-amber-700 hover:bg-amber-500 hover:text-white",
+  Trash: "border-rose-300 text-rose-700 hover:bg-rose-600 hover:text-white",
+};
+
+const truncateWords = (text: string, limit: number) => {
+  const words = text.trim().split(/\s+/);
+  return words.length > limit ? `${words.slice(0, limit).join(" ")}...` : text;
+};
+
 export default function CommentsAdminPage() {
   const [activeFilter, setActiveFilter] = useState<CommentFilter>("All");
   const [searchTerm, setSearchTerm] = useState("");
@@ -158,13 +171,11 @@ export default function CommentsAdminPage() {
               </button>
             ))}
           </div>
-
           <div className="flex w-full items-center lg:w-auto">
             <input type="text" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }} placeholder="Search..." className="h-9 w-full rounded-l border border-gray-300 px-3 text-sm text-gray-700 outline-none placeholder:text-gray-400 focus:border-orange-400 lg:w-96" />
             <button className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-r bg-gray-900 text-white transition-colors hover:bg-gray-700" title="Search"><FaSearch /></button>
           </div>
         </div>
-
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1200px] border-collapse text-sm">
             <thead>
