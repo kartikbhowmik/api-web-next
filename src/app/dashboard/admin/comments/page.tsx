@@ -81,20 +81,7 @@ const formatDate = (iso: string) =>
     .replace(/ /g, " ")
     .toLowerCase();
 
-const truncateWords = (text: string, limit: number) => {
-  const words = text.trim().split(/\s+/);
-  return words.length > limit ? `${words.slice(0, limit).join(" ")}...` : text;
-};
-
-const filterPillStyles: Record<CommentFilter, string> = {
-  All: "border-slate-300 text-slate-700 hover:bg-slate-700 hover:text-white",
-  Submitted: "border-indigo-300 text-indigo-700 hover:bg-indigo-600 hover:text-white",
-  Acceptted: "border-emerald-300 text-emerald-700 hover:bg-emerald-600 hover:text-white",
-  Rejected: "border-amber-300 text-amber-700 hover:bg-amber-500 hover:text-white",
-  Trash: "border-rose-300 text-rose-700 hover:bg-rose-600 hover:text-white",
-};
-
-const truncateWords = (text: string, limit: number) => {
+const truncateCommentWords = (text: string, limit: number) => {
   const words = text.trim().split(/\s+/);
   return words.length > limit ? `${words.slice(0, limit).join(" ")}...` : text;
 };
@@ -188,7 +175,7 @@ export default function CommentsAdminPage() {
                 const menuOpen = openMenuId === item.id;
                 return (
                   <tr key={item.id} className="transition-colors hover:bg-slate-50">
-                    <td className="border border-slate-300 px-4 py-3 text-center">{String(startIdx + idx + 1).padStart(2, "0")}</td><td className="border border-slate-300 px-4 py-3" title={item.comment}>{truncateWords(item.comment, 8)}</td><td className="border border-slate-300 px-4 py-3">{item.totalLikes}</td><td className="border border-slate-300 px-4 py-3">{item.totalReplies}</td><td className="border border-slate-300 px-4 py-3">{item.username}</td><td className="border border-slate-300 px-4 py-3">{item.commentOn}</td><td className="border border-slate-300 px-4 py-3">{item.sourceLabel}</td><td className="border border-slate-300 px-4 py-3">{formatDate(item.createdAt)}</td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillStyles[item.status]}`}>{item.status}</span></td><td className="relative border border-slate-300 px-4 py-3 text-center"><button onClick={(e) => { e.stopPropagation(); setOpenMenuId((prev) => (prev === item.id ? null : item.id)); }} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" title="More"><FaEllipsisH /></button><div className={`absolute right-4 top-12 z-30 w-40 origin-top-right rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl transition-all ${menuOpen ? "visible scale-100 opacity-100" : "pointer-events-none invisible scale-95 opacity-0"}`} onClick={(e) => e.stopPropagation()}><button onClick={() => openModal("view", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-100"><FaEye className="text-emerald-600" /> view</button><button onClick={() => openModal("edit", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-100"><FaRegEdit className="text-blue-600" /> edite</button>{item.status !== "Trash" ? <button onClick={() => openModal("trash", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-700 hover:bg-rose-50"><FaRegTrashAlt /> trash</button> : <button onClick={() => openModal("delete", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-700 hover:bg-rose-50"><FaTrash /> delete</button>}</div></td>
+                    <td className="border border-slate-300 px-4 py-3 text-center">{String(startIdx + idx + 1).padStart(2, "0")}</td><td className="border border-slate-300 px-4 py-3" title={item.comment}>{truncateCommentWords(item.comment, 8)}</td><td className="border border-slate-300 px-4 py-3">{item.totalLikes}</td><td className="border border-slate-300 px-4 py-3">{item.totalReplies}</td><td className="border border-slate-300 px-4 py-3">{item.username}</td><td className="border border-slate-300 px-4 py-3">{item.commentOn}</td><td className="border border-slate-300 px-4 py-3">{item.sourceLabel}</td><td className="border border-slate-300 px-4 py-3">{formatDate(item.createdAt)}</td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillStyles[item.status]}`}>{item.status}</span></td><td className="relative border border-slate-300 px-4 py-3 text-center"><button onClick={(e) => { e.stopPropagation(); setOpenMenuId((prev) => (prev === item.id ? null : item.id)); }} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" title="More"><FaEllipsisH /></button><div className={`absolute right-4 top-12 z-30 w-40 origin-top-right rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl transition-all ${menuOpen ? "visible scale-100 opacity-100" : "pointer-events-none invisible scale-95 opacity-0"}`} onClick={(e) => e.stopPropagation()}><button onClick={() => openModal("view", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-100"><FaEye className="text-emerald-600" /> view</button><button onClick={() => openModal("edit", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-100"><FaRegEdit className="text-blue-600" /> edite</button>{item.status !== "Trash" ? <button onClick={() => openModal("trash", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-700 hover:bg-rose-50"><FaRegTrashAlt /> trash</button> : <button onClick={() => openModal("delete", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-700 hover:bg-rose-50"><FaTrash /> delete</button>}</div></td>
                   </tr>
                 );
               })}
