@@ -2,19 +2,14 @@
 
 import { useMemo, useState } from "react";
 import {
-  FaArrowLeft,
-  FaArrowRight,
-  FaCheckCircle,
   FaEllipsisH,
   FaEye,
   FaRegEdit,
   FaRegTrashAlt,
   FaSearch,
   FaSync,
-  FaTimes,
   FaTrash,
 } from "react-icons/fa";
-import { MdOutlinePendingActions } from "react-icons/md";
 
 type CommentStatus = "Submitted" | "Acceptted" | "Rejected" | "Trash";
 type CommentFilter = "All" | CommentStatus;
@@ -174,4 +169,12 @@ export default function CommentsAdminPage() {
 function EditModal({ comment, onSave, onCancel }: { comment: CommentRow; onSave: (next: CommentRow) => void; onCancel: () => void }) {
   const [draft, setDraft] = useState<CommentRow>(comment);
   return <div className="space-y-3"><h3 className="text-xl font-semibold">Edit comment</h3><textarea value={draft.comment} onChange={(e) => setDraft({ ...draft, comment: e.target.value })} className="min-h-28 w-full rounded border p-3" /><div className="grid grid-cols-2 gap-3"><input value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} className="rounded border p-2" /><select value={draft.sourceType} onChange={(e) => setDraft({ ...draft, sourceType: e.target.value as SourceType })} className="rounded border p-2"><option value="blog">blog</option><option value="class">class</option><option value="comment">comment</option></select><select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as CommentStatus })} className="rounded border p-2"><option>Submitted</option><option>Acceptted</option><option>Rejected</option><option>Trash</option></select><input type="number" value={draft.totalLikes} onChange={(e) => setDraft({ ...draft, totalLikes: Number(e.target.value) })} className="rounded border p-2" /></div><div className="flex justify-end gap-2"><button onClick={onCancel} className="cursor-pointer rounded-lg border px-4 py-2">Cancel</button><button onClick={() => onSave(draft)} className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-white">Save</button></div></div>;
+}
+
+function EditModal({ comment, onSave, onCancel }: { comment: CommentRow; onSave: (next: CommentRow) => void; onCancel: () => void }) {
+  const [draft, setDraft] = useState<CommentRow>(comment);
+
+  return (
+    <div className="space-y-3"><h3 className="text-xl font-semibold">Edit comment</h3><textarea value={draft.comment} onChange={(e) => setDraft({ ...draft, comment: e.target.value })} className="min-h-28 w-full rounded border p-3" /><div className="grid grid-cols-2 gap-3"><input value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} className="rounded border p-2" /><select value={draft.sourceType} onChange={(e) => setDraft({ ...draft, sourceType: e.target.value as SourceType })} className="rounded border p-2"><option value="blog">blog</option><option value="class">class</option><option value="comment">comment</option></select><select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as CommentStatus })} className="rounded border p-2"><option>Submitted</option><option>Acceptted</option><option>Rejected</option><option>Trash</option></select><input type="number" value={draft.totalLikes} onChange={(e) => setDraft({ ...draft, totalLikes: Number(e.target.value) })} className="rounded border p-2" /></div><div className="flex justify-end gap-2"><button onClick={onCancel} className="cursor-pointer rounded-lg border px-4 py-2">Cancel</button><button onClick={() => onSave(draft)} className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-white">Save</button></div></div>
+  );
 }
