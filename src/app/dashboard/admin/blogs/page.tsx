@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   FaArrowLeft,
   FaArrowRight,
@@ -9,11 +10,13 @@ import {
   FaEye,
   FaFolder,
   FaPenNib,
+  FaPlus,
   FaRegEdit,
   FaRegTrashAlt,
   FaSearch,
   FaSync,
   FaTags,
+  FaTimes,
   FaTrash,
 } from "react-icons/fa";
 
@@ -43,6 +46,7 @@ type TaxonomyRow = {
   date: string;
   status: Status;
 };
+type ConfirmAction = { title: string; message: string; confirmText: string; tone: "warning" | "danger"; onConfirm: () => void };
 
 const tabs = [
   { key: "blogs" as const, label: "Blogs", icon: FaBlog, activeClass: "border-blue-600 text-blue-600" },
@@ -92,9 +96,15 @@ export default function BlogsAdminPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [blogs, setBlogs] = useState(blogsSeed);
+  const [categories, setCategories] = useState(categoriesSeed);
+  const [tags, setTags] = useState(tagsSeed);
+  const [activeBlog, setActiveBlog] = useState<BlogRow | null>(null);
+  const [taxonomyModal, setTaxonomyModal] = useState<{ tab: "categories" | "tags"; id: string | null; name: string; slug: string; status: Status } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const perPage = 5;
 
-  const rows = activeTab === "blogs" ? blogsSeed : activeTab === "categories" ? categoriesSeed : tagsSeed;
+  const rows = activeTab === "blogs" ? blogs : activeTab === "categories" ? categories : tags;
 
   const refresh = () => {
     setSearch("");
@@ -132,6 +142,7 @@ export default function BlogsAdminPage() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * perPage, safePage * perPage);
+  const pageButtons = Array.from({ length: totalPages }, (_, i) => i + 1);
 
   return (
     <section className="space-y-5 p-2 sm:p-4" onClick={() => setOpenMenuId(null)}>
@@ -175,9 +186,20 @@ export default function BlogsAdminPage() {
               <button key={pill} type="button" onClick={() => { setPillFilter(pill); setCardFilter(pill === "All" ? "Total" : pill); setPage(1); }} className={`cursor-pointer rounded-full border px-4 py-1.5 text-xs font-medium transition ${pillFilter === pill ? "border-blue-600 bg-blue-600 text-white" : "border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-600"}`}>{pill}</button>
             ))}
           </div>
+          <div className="flex w-full items-center gap-2 md:w-auto">
+            {activeTab === "blogs" ? (
+              <Link href="/dashboard/admin/blogs/create" className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                <FaPlus /> Create Blog
+              </Link>
+            ) : (
+              <button type="button" onClick={() => setTaxonomyModal({ tab: activeTab, id: null, name: "", slug: "", status: "Draft" })} className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                <FaPlus /> {activeTab === "categories" ? "Create Category" : "Create Tag"}
+              </button>
+            )}
           <div className="relative w-full md:w-72">
             <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder={`Search ${activeTab}...`} className="w-full rounded-full border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none" />
+          </div>
           </div>
         </div>
 
@@ -191,7 +213,7 @@ export default function BlogsAdminPage() {
                     <td className="px-3 py-3">{(safePage - 1) * perPage + idx + 1}</td><td className="px-3 py-3 font-medium text-blue-700 hover:underline cursor-pointer">{row.title}</td><td className="px-3 py-3 text-blue-600 hover:underline cursor-pointer">{row.slug}</td><td className="px-3 py-3">{row.bookmarks}</td><td className="px-3 py-3">{row.likes}</td><td className="px-3 py-3">{row.comments}</td><td className="px-3 py-3">{row.category}</td><td className="px-3 py-3">{row.tags.length ? row.tags.join(", ") : "—"}</td><td className="px-3 py-3">{row.date}</td><td className={`px-3 py-3 font-medium ${statusColor[row.status]}`}>{row.status}</td>
                     <td className="relative px-3 py-3 text-right">
                       <button type="button" className="cursor-pointer rounded-md p-2 text-gray-500 hover:bg-gray-100" onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === row.id ? null : row.id); }}><FaEllipsisH /></button>
-                      {openMenuId === row.id && <div className="absolute right-3 top-10 z-20 w-36 rounded-lg border bg-white p-1 shadow-lg"><button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-blue-600 hover:bg-blue-50"><FaEye />View</button><button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50"><FaRegEdit />Edit</button>{row.status === "Trash" ? <button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"><FaRegTrashAlt />Delete</button> : <button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-orange-600 hover:bg-orange-50"><FaTrash />Trash</button>}</div>}
+                      {openMenuId === row.id && <div className="absolute right-3 top-10 z-20 w-36 rounded-lg border bg-white p-1 shadow-lg"><button onClick={() => { setActiveBlog(row); setOpenMenuId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-blue-600 hover:bg-blue-50"><FaEye />View</button><Link href={`/dashboard/admin/blogs/edit/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50"><FaRegEdit />Edit</Link>{row.status === "Trash" ? <button onClick={() => { setConfirmAction({ title: "Delete Blog", message: "This will permanently delete the blog. This action cannot be undone.", confirmText: "Delete", tone: "danger", onConfirm: () => setBlogs((prev) => prev.filter((item) => item.id !== row.id)) }); setOpenMenuId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"><FaRegTrashAlt />Delete</button> : <button onClick={() => { setConfirmAction({ title: "Move Blog to Trash", message: "This blog will be moved to trash and can be deleted permanently later.", confirmText: "Move to Trash", tone: "warning", onConfirm: () => setBlogs((prev) => prev.map((item) => item.id === row.id ? { ...item, status: "Trash" } : item)) }); setOpenMenuId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-orange-600 hover:bg-orange-50"><FaTrash />Trash</button>}</div>}
                     </td>
                   </tr>
                 ))}
@@ -204,7 +226,7 @@ export default function BlogsAdminPage() {
                 {paginated.map((row, idx) => (
                   <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50">
                     <td className="px-3 py-3">{(safePage - 1) * perPage + idx + 1}</td><td className="px-3 py-3 font-medium text-blue-700 hover:underline cursor-pointer">{row.name}</td><td className="px-3 py-3 text-blue-600 hover:underline cursor-pointer">{row.slug}</td><td className="px-3 py-3">{row.totalBlogs}</td><td className="px-3 py-3">{row.date}</td><td className={`px-3 py-3 font-medium ${statusColor[row.status]}`}>{row.status}</td>
-                    <td className="relative px-3 py-3 text-right"><button type="button" className="cursor-pointer rounded-md p-2 text-gray-500 hover:bg-gray-100" onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === row.id ? null : row.id); }}><FaEllipsisH /></button>{openMenuId === row.id && <div className="absolute right-3 top-10 z-20 w-36 rounded-lg border bg-white p-1 shadow-lg"><button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-blue-600 hover:bg-blue-50"><FaEye />View</button><button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50"><FaRegEdit />Edit</button>{row.status === "Trash" ? <button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"><FaRegTrashAlt />Delete</button> : <button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-orange-600 hover:bg-orange-50"><FaTrash />Trash</button>}</div>}</td>
+                    <td className="relative px-3 py-3 text-right"><button type="button" className="cursor-pointer rounded-md p-2 text-gray-500 hover:bg-gray-100" onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === row.id ? null : row.id); }}><FaEllipsisH /></button>{openMenuId === row.id && <div className="absolute right-3 top-10 z-20 w-36 rounded-lg border bg-white p-1 shadow-lg"><button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-blue-600 hover:bg-blue-50"><FaEye />View</button><button onClick={() => { setTaxonomyModal({ tab: activeTab, id: row.id, name: row.name, slug: row.slug, status: row.status }); setOpenMenuId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50"><FaRegEdit />Edit</button>{row.status === "Trash" ? <button onClick={() => { setConfirmAction({ title: `Delete ${activeTab === "categories" ? "Category" : "Tag"}`, message: "This will permanently remove this item.", confirmText: "Delete", tone: "danger", onConfirm: () => { if (activeTab === "categories") setCategories((prev) => prev.filter((item) => item.id !== row.id)); else setTags((prev) => prev.filter((item) => item.id !== row.id)); } }); setOpenMenuId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"><FaRegTrashAlt />Delete</button> : <button onClick={() => { setConfirmAction({ title: `Move ${activeTab === "categories" ? "Category" : "Tag"} to Trash`, message: "This item will be moved to trash.", confirmText: "Move to Trash", tone: "warning", onConfirm: () => { if (activeTab === "categories") setCategories((prev) => prev.map((item) => item.id === row.id ? { ...item, status: "Trash" } : item)); else setTags((prev) => prev.map((item) => item.id === row.id ? { ...item, status: "Trash" } : item)); } }); setOpenMenuId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-orange-600 hover:bg-orange-50"><FaTrash />Trash</button>}</div>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -216,11 +238,14 @@ export default function BlogsAdminPage() {
           <p>Showing {(safePage - 1) * perPage + (paginated.length ? 1 : 0)} to {(safePage - 1) * perPage + paginated.length} of {filtered.length} entries.</p>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage === 1} className="cursor-pointer rounded-md border border-gray-300 p-2 disabled:cursor-not-allowed disabled:opacity-40"><FaArrowLeft /></button>
-            <span className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1 text-blue-700">Page {safePage} of {totalPages}</span>
+            {pageButtons.map((num) => <button key={num} type="button" onClick={() => setPage(num)} className={`rounded-md border px-3 py-1 ${num === safePage ? "border-blue-200 bg-blue-50 text-blue-700" : "border-gray-300 text-gray-700"}`}>{num}</button>)}
             <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage === totalPages} className="cursor-pointer rounded-md border border-gray-300 p-2 disabled:cursor-not-allowed disabled:opacity-40"><FaArrowRight /></button>
           </div>
         </div>
       </div>
+      {activeBlog && <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"><div className="w-full max-w-2xl rounded-xl bg-white p-5"><div className="mb-4 flex items-center justify-between"><h3 className="text-lg font-semibold">Blog Details</h3><button onClick={() => setActiveBlog(null)} className="rounded-md p-2 hover:bg-gray-100"><FaTimes /></button></div><div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2"><p><span className="font-semibold">Title:</span> {activeBlog.title}</p><p><span className="font-semibold">Slug:</span> {activeBlog.slug}</p><p><span className="font-semibold">Description:</span> {activeBlog.title}</p><p><span className="font-semibold">Meta Description:</span> {activeBlog.title}</p><p><span className="font-semibold">Category:</span> {activeBlog.category}</p><p><span className="font-semibold">Tags:</span> {activeBlog.tags.join(", ") || "—"}</p><p><span className="font-semibold">Total Bookmarks:</span> {activeBlog.bookmarks}</p><p><span className="font-semibold">Total Likes:</span> {activeBlog.likes}</p><p><span className="font-semibold">Total Comments:</span> {activeBlog.comments}</p><p><span className="font-semibold">Status:</span> {activeBlog.status}</p><p><span className="font-semibold">Allow Comments:</span> Yes</p><p><span className="font-semibold">Show Comments:</span> Yes</p></div></div></div>}
+      {taxonomyModal && <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"><div className="w-full max-w-md rounded-xl bg-white p-5"><div className="mb-4 flex items-center justify-between"><h3 className="text-lg font-semibold">{taxonomyModal.id ? "Edit" : "Create"} {taxonomyModal.tab === "categories" ? "Category" : "Tag"}</h3><button onClick={() => setTaxonomyModal(null)} className="rounded-md p-2 hover:bg-gray-100"><FaTimes /></button></div><div className="space-y-3"><input value={taxonomyModal.name} onChange={(e) => setTaxonomyModal({ ...taxonomyModal, name: e.target.value })} placeholder="Name" className="w-full rounded-md border border-gray-300 p-2 text-sm" /><input value={taxonomyModal.slug} onChange={(e) => setTaxonomyModal({ ...taxonomyModal, slug: e.target.value })} placeholder="Slug" className="w-full rounded-md border border-gray-300 p-2 text-sm" /><select value={taxonomyModal.status} onChange={(e) => setTaxonomyModal({ ...taxonomyModal, status: e.target.value as Status })} className="w-full rounded-md border border-gray-300 p-2 text-sm">{["Public", "Private", "Draft", "Trash"].map((status) => <option key={status}>{status}</option>)}</select><button type="button" onClick={() => { const target = taxonomyModal.tab === "categories" ? setCategories : setTags; target((prev) => taxonomyModal.id ? prev.map((item) => item.id === taxonomyModal.id ? { ...item, name: taxonomyModal.name, slug: taxonomyModal.slug, status: taxonomyModal.status } : item) : [{ id: `${taxonomyModal.tab}-${Date.now()}`, name: taxonomyModal.name, slug: taxonomyModal.slug, status: taxonomyModal.status, totalBlogs: 0, date: "26 May 2026" }, ...prev]); setTaxonomyModal(null); }} className="w-full rounded-md bg-blue-600 py-2 text-sm font-semibold text-white">Save</button></div></div></div>}
+      {confirmAction && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"><div className="w-full max-w-md scale-100 rounded-2xl bg-white p-5 shadow-2xl transition-all duration-200 animate-in fade-in zoom-in-95"><h3 className="text-lg font-semibold text-gray-900">{confirmAction.title}</h3><p className="mt-2 text-sm text-gray-600">{confirmAction.message}</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setConfirmAction(null)} className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button><button type="button" onClick={() => { confirmAction.onConfirm(); setConfirmAction(null); }} className={`rounded-md px-4 py-2 text-sm font-semibold text-white ${confirmAction.tone === "danger" ? "bg-rose-600 hover:bg-rose-700" : "bg-orange-500 hover:bg-orange-600"}`}>{confirmAction.confirmText}</button></div></div></div>}
     </section>
   );
 }
