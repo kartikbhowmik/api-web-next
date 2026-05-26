@@ -1,0 +1,136 @@
+update 
+1. cursor pointer to tabs 
+
+now do these
+1. for Youtube tab :
+1.1. Cards filter [Total, Blogs, Classes, PYQs, Public, Private, Draft, Trash] as "http://localhost:3000/dashboard/admin/messages" page
+1.2. Filters pills [Total, Blogs, PYQs, Public, Private, Draft, Trash] as same as reference page, highlight the active one
+1.3. refresh icon
+1.4. create button, search option as reference page
+1.5. table [Serial No, Name, Source, Type[Blog, Class, PYQs], Date, Actions(---)] 
+on click on (---) show options as popup, [Open, Update, Trash] use icons, hover effect, cursor pointer
+1.6. show pagination taxt and pagination refere reference page
+
+2. for AWS S3
+2.1. Cards filters [Total, Contact Form, Thumbnail, User DP, Notes, Ads] as reference page
+2.2. filter pils as same as for youtube [Total, Contact Form, Thumbnail, User DP, Notes, Ads]
+2.3. referesh icon
+2.4. Upload button, search option as reference page
+2.5. table [Serial No, Name, Source, Type, Date, Actions(---)] 
+on click on (---) show options as popup, [Open, Update, Trash] use icons, hover effect, cursor pointer
+1.6. show pagination taxt and pagination refere reference page
+
+# Improvements 
+1. add some margin after tabs section
+2. make everything functional (tabs, cards filters, pill filters, refresh icon, search optipn, (---) actions, paginations
+3. add how may content available on that category in [cards] as same as "http://localhost:3000/dashboard/admin/messages" page
+4. use defrent colors for deferent cards and pill filters refere http://localhost:3000/dashboard/admin/messages page
+5. make source text color blue, hover under lined
+6. make type text color based on thier category
+7. make everything functional, modern looking, responsive
+8. use icons in cards as reference page
+9. show [Open, Edite, Trash] option when click on (---) this action show in popup
+
+
+## Improve and fixes 
+1. use icons in tabs [Youtube, AWS S3]
+2. when click on AWS S3 getting this error [
+Runtime Error
+Element type is invalid: expected a string (for built-in components) or a class/function (for composite components) but got: undefined. You likely forgot to export your component from the file it's defined in, or you might have mixed up default and named imports.
+
+Check the render method of `UploadsAdminPage`.
+src\app\dashboard\admin\storage\page.tsx (220:19) @ UploadsAdminPage[(anonymous)()]
+
+
+  218 |                 <div className="mb-3 flex items-center justify-between">
+  219 |                   <h3 className={`text-sm font-medium ${item.colorClass}`}>{item.label}</h3>
+> 220 |                   <Icon className={`text-lg ${item.colorClass}`} />
+      |                   ^
+  221 |                 </div>
+  222 |                 <p className={`text-2xl font-bold ${isActive ? "text-gray-900" : item.colorClass}`}>{value}</p>
+  223 |               </article>
+
+
+] fix it
+
+3. when clicks on category cards it showing the data fine, but not highlighting the category pill filter
+4. when i click on class category card it not showing me any data in table and there is no "Classes" pill filter after "Blogs" pill filter category
+5. there are 8 category cards but 7 pill filter category [classes] pill category is missing
+6. in table there should be [Serial no, name, source, date, type, status, actions]
+7. in youtube section after create button add import and export button
+
+# Improvement 
+1. when i search [Public, Private, Draft, Trash] table data not showing fix it
+2. in table status text colors according to status not normal color
+3. when i click on (---) it shows options [open, edite, trash] sometime getting scrooll bar is not space to show the option popup, the popup should show in top or bottom of (---) button, popup should visible without getting scroll bar {as modern web does}
+4. highligt the youtube tab [icon + text] - text and boreder bottom color should be orange.
+5. highligt the AWS S3 tab [icon + text] - text and boreder bottom color should be green.
+
+## Add these (AWS S3 Section)
+1. in AWS S3 Section, after the ads card, add these cards [Public, Private, Draft, Trash] 
+2. also add their pills category filters fully functional
+3. after upload button, add import and export button
+4. in table the name will containe like [Contact Form, Blog 01, ...]
+5. the source will be like ["private/imgs/contactForm/img1.jpg".......]
+6. status will be [Public, Private, Draft, Trash] text color according to status
+7. also when click on (---) it show options, make it as same as told earlier
+8. the table arrangment like [Serial No, Name, Source, Size, Date, Type, Status, Actions]
+9. size may be ['B', 'KB', 'MB', 'GB']
+
+make everything functional, api friendly, future proof, scalable, responsive and use profesional approach.
+
+
+# Create "http://localhost:3000/dashboard/admin/payments" page :
+1. cards [Success, Failed, Pending] 
+ - success card will inform : how much rupee successfully paid by user, how many transactions made [Card Name, Total Amount, Total no of transections]
+ - Failed card will inform : how much rupee payment failed, also show total no of transactions...
+ - Pending card will inform : how much rupee payment is processing, also show the total no of transactions...
+refere this page for card styles : "http://localhost:3000/dashboard/admin/messages"
+2. Payments category wise filter as pill [Success, Failed, Pending] refere the reference page 
+3. Refresh icon, search optionality
+4. show data in table, columns [Serial no, Username, Amount, PYQ Set, Validity, payment id status, actions]
+ - username like - kartik_bhowmik, hitesh_choudhary, piyush_garg ... etc
+ - Amount will be in rupee multiple of 30, 50, 100
+ - pyq set like - ssc_gd, ssc_chsl, ssc_mts ...etc
+ - validity [1month, 2, 3 ... in month]
+ - payment_id - payment id from razorpay
+ - status [succcess, failed, pending]
+ - actions - show (---) as icon, on click show a animated popup that will have "View" option i will add more option later
+5. show pagination - text{like Showing 10 records(1-10) out-of 20 records}, pagination like {previous icon, 1,2,3..., next icon}
+6. make this page :
+ - modern looking
+ - responsive
+ - api friendly
+ - future proof
+ - secure, scalable
+ - profesional approarch
+refere the reference page
+7. make everything functional :
+ - on click on cardds show data, highlight selected pill category
+ - on click on pills show selected category data, refresh icon working, 
+ - search functionality working fine
+ - pagination working
+8. on click on actions (---) icons show view option in popup, when user click on "view" show all details in a popup [popup must be smooth animated, 60 - 70 % of screen ... profesional and modern]
+ - in this popup it will show everything about the payment, refere "models/Payment.ts" 
+
+ 
+# Create "http://localhost:3000/dashboard/admin/comments" page 
+1. Card filters [Total, Submitted, Acceptted, Rejected, Trash] - shows how many comments available in each category
+2. Refresh icon as reference page.
+3. Pill Filters [All, Submitted, Acceptted, Rejected, Trash]
+4. Search option.
+5. table having [Serial No, Comment, Username, Comment on, Source, Status, Actions]
+ - username : text blue, cursor pointer, hover underlined
+ - Comment on : [blog, class, Comment]
+ - source : blog or class link or comment id (hover underlined)
+ - status : [Submitted, Rejected, Acceptted, Trash]
+ - action : (---) icon, on click show popup having options [view, edite, trash or delete], if comment is already trash then show delete option else show trash option
+   fully animated, modern looking popup as same as reference page
+6. pagination: text like (Showing 10 records(01-10) out-of 100 records), pagination like[previous icon, 1, 2,3 ...., next icon]
+make this page 
+ - profesionally
+ - api friendly
+ - scalable
+ - future proof
+ - responsive and modern looking
+refere this page "http://localhost:3000/dashboard/admin/messages" for layout, style...etc
