@@ -2,19 +2,14 @@
 
 import { useMemo, useState } from "react";
 import {
-  FaArrowLeft,
-  FaArrowRight,
-  FaCheckCircle,
   FaEllipsisH,
   FaEye,
   FaRegEdit,
   FaRegTrashAlt,
   FaSearch,
   FaSync,
-  FaTimes,
   FaTrash,
 } from "react-icons/fa";
-import { MdOutlinePendingActions } from "react-icons/md";
 
 type CommentStatus = "Submitted" | "Acceptted" | "Rejected" | "Trash";
 type CommentFilter = "All" | CommentStatus;
