@@ -103,6 +103,8 @@ export default function CommentsAdminPage() {
   const [activeModal, setActiveModal] = useState<ModalType | null>(null);
   const [selectedComment, setSelectedComment] = useState<CommentRow | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [processing, setProcessing] = useState<string | null>(null);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -134,18 +136,39 @@ export default function CommentsAdminPage() {
   const closeModal = () => { setActiveModal(null); setSelectedComment(null); };
   const openModal = (type: ModalType, row: CommentRow) => { setOpenMenuId(null); setSelectedComment(row); setActiveModal(type); };
 
+  const refresh = () => {
+    setRefreshing(true);
+    setActiveFilter("All");
+    setSearchTerm("");
+    setPage(1);
+    window.setTimeout(() => {
+      setRefreshing(false);
+      showToast("Comments refreshed successfully.");
+    }, 550);
+  };
+
+  const runProcessing = (label: string, action: () => void, message: string) => {
+    setProcessing(label);
+    window.setTimeout(() => {
+      action();
+      closeModal();
+      setProcessing(null);
+      showToast(message);
+    }, 650);
+  };
+
   const markAsTrash = () => {
     if (!selectedComment) return;
-    setComments((prev) => prev.map((item) => (item.id === selectedComment.id ? { ...item, status: "Trash" } : item)));
-    closeModal();
-    showToast("Comment moved to trash");
+    runProcessing("Moving comment to trash...", () => {
+      setComments((prev) => prev.map((item) => (item.id === selectedComment.id ? { ...item, status: "Trash" } : item)));
+    }, "Comment moved to trash.");
   };
 
   const deleteComment = () => {
     if (!selectedComment) return;
-    setComments((prev) => prev.filter((item) => item.id !== selectedComment.id));
-    closeModal();
-    showToast("Comment deleted successfully");
+    runProcessing("Deleting comment...", () => {
+      setComments((prev) => prev.filter((item) => item.id !== selectedComment.id));
+    }, "Comment deleted successfully.");
   };
 
   return <section className="space-y-8" onClick={() => openMenuId && setOpenMenuId(null)}>
@@ -156,18 +179,19 @@ export default function CommentsAdminPage() {
     <div className="min-h-72 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
       <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1">
-          <button onClick={() => { setActiveFilter("All"); setSearchTerm(""); setPage(1); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white"><FaSync /></button>
+          <button onClick={refresh} disabled={refreshing} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white disabled:cursor-wait disabled:opacity-70" title="Refresh"><FaSync className={refreshing ? "animate-spin" : ""} /></button>
           {FILTERS.map((pill) => <button key={pill} onClick={() => { setActiveFilter(pill); setPage(1); }} className={`h-8 cursor-pointer rounded border px-4 text-sm font-semibold ${activeFilter === pill ? filterStyles[pill].active : filterStyles[pill].base}`}>{pill}</button>)}
         </div>
         <div className="flex w-full items-center lg:w-auto"><input type="text" value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }} placeholder="Search..." className="h-9 w-full rounded-l border border-gray-300 px-3 text-sm" /><button className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-r bg-gray-900 text-white"><FaSearch /></button></div>
       </div>
-      <div className="overflow-x-auto"><table className="w-full min-w-[1200px] border-collapse text-sm"><thead><tr className="bg-orange-100 text-left text-slate-800"><th className="border px-4 py-3 text-center">Serial No</th><th className="border px-4 py-3">Comment</th><th className="border px-4 py-3">Total Likes</th><th className="border px-4 py-3">Total Replied</th><th className="border px-4 py-3">Username</th><th className="border px-4 py-3">Comment on</th><th className="border px-4 py-3">Source</th><th className="border px-4 py-3">Date</th><th className="border px-4 py-3">Status</th><th className="border px-4 py-3 text-center">Actions</th></tr></thead><tbody>{pageRows.map((item, idx) => { const menuOpen = openMenuId === item.id; return <tr key={item.id} className="hover:bg-slate-50"><td className="border px-4 py-3 text-center">{String(startIdx + idx + 1).padStart(2, "0")}</td><td className="border px-4 py-3" title={item.comment}>{truncateCommentWords(item.comment, 8)}</td><td className="border px-4 py-3">{item.totalLikes}</td><td className="border px-4 py-3">{item.totalReplies}</td><td className="border px-4 py-3">{item.username}</td><td className="border px-4 py-3">{item.commentOn}</td><td className="border px-4 py-3">{item.sourceLabel}</td><td className="border px-4 py-3">{formatDate(item.createdAt)}</td><td className="border px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillStyles[item.status]}`}>{item.status}</span></td><td className="relative border px-4 py-3 text-center"><button onClick={(e) => { e.stopPropagation(); setOpenMenuId((prev) => (prev === item.id ? null : item.id)); }} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><FaEllipsisH /></button><div className={`absolute right-4 top-12 z-30 w-40 origin-top-right rounded-xl border bg-white p-1.5 text-left shadow-xl transition-all ${menuOpen ? "visible scale-100 opacity-100" : "pointer-events-none invisible scale-95 opacity-0"}`} onClick={(e) => e.stopPropagation()}><button onClick={() => openModal("view", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-100"><FaEye className="text-emerald-600" /> view</button><button onClick={() => openModal("edit", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-100"><FaRegEdit className="text-blue-600" /> edite</button>{item.status !== "Trash" ? <button onClick={() => openModal("trash", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-700 hover:bg-rose-50"><FaRegTrashAlt /> trash</button> : <button onClick={() => openModal("delete", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-700 hover:bg-rose-50"><FaTrash /> delete</button>}</div></td></tr>; })}</tbody></table></div>
+      <div className="overflow-x-auto"><table className="w-full min-w-[1200px] border-collapse text-xs"><thead><tr className="bg-orange-100 text-left text-slate-800"><th className="border px-4 py-3 text-center">Serial No</th><th className="border px-4 py-3">Comment</th><th className="border px-4 py-3">Total Likes</th><th className="border px-4 py-3">Total Replied</th><th className="border px-4 py-3">Username</th><th className="border px-4 py-3">Comment on</th><th className="border px-4 py-3">Source</th><th className="border px-4 py-3">Date</th><th className="border px-4 py-3">Status</th><th className="border px-4 py-3 text-center">Actions</th></tr></thead><tbody>{pageRows.map((item, idx) => { const menuOpen = openMenuId === item.id; return <tr key={item.id} className="hover:bg-slate-50"><td className="border px-4 py-3 text-center">{String(startIdx + idx + 1).padStart(2, "0")}</td><td className="border px-4 py-3" title={item.comment}>{truncateCommentWords(item.comment, 8)}</td><td className="border px-4 py-3">{item.totalLikes}</td><td className="border px-4 py-3">{item.totalReplies}</td><td className="border px-4 py-3">{item.username}</td><td className="border px-4 py-3">{item.commentOn}</td><td className="border px-4 py-3">{item.sourceLabel}</td><td className="border px-4 py-3">{formatDate(item.createdAt)}</td><td className="border px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillStyles[item.status]}`}>{item.status}</span></td><td className="relative border px-4 py-3 text-center"><button onClick={(e) => { e.stopPropagation(); setOpenMenuId((prev) => (prev === item.id ? null : item.id)); }} className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><FaEllipsisH /></button><div className={`absolute right-4 top-12 z-30 w-40 origin-top-right rounded-xl border bg-white p-1.5 text-left shadow-xl transition-all ${menuOpen ? "visible scale-100 opacity-100" : "pointer-events-none invisible scale-95 opacity-0"}`} onClick={(e) => e.stopPropagation()}><button onClick={() => openModal("view", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-100"><FaEye className="text-emerald-600" /> view</button><button onClick={() => openModal("edit", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-100"><FaRegEdit className="text-blue-600" /> edite</button>{item.status !== "Trash" ? <button onClick={() => openModal("trash", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-700 hover:bg-rose-50"><FaRegTrashAlt /> trash</button> : <button onClick={() => openModal("delete", item)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-700 hover:bg-rose-50"><FaTrash /> delete</button>}</div></td></tr>; })}</tbody></table></div>
       <div className="mt-4 flex items-center justify-between"><span className="text-sm text-slate-600">Showing {pageRows.length} records ({startIdx + 1}-{startIdx + pageRows.length}) out of {filteredComments.length}</span><div className="flex items-center gap-2"><button disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-orange-400 text-orange-500 disabled:opacity-40"><FaArrowLeft /></button>{Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => <button key={p} onClick={() => setPage(p)} className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-orange-400 ${p === currentPage ? "bg-orange-500 text-white" : "text-orange-500"}`}>{p}</button>)}<button disabled={currentPage === totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-orange-400 text-orange-500 disabled:opacity-40"><FaArrowRight /></button></div></div>
     </div>
 
     {activeModal && selectedComment && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" onClick={closeModal}><div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>{activeModal === "view" && <div className="space-y-3"><h3 className="text-xl font-semibold">Comment details</h3><p><b>Comment:</b> {selectedComment.comment}</p><p><b>User:</b> {selectedComment.username}</p><div className="pt-2 text-right"><button onClick={closeModal} className="cursor-pointer rounded-lg bg-slate-900 px-4 py-2 text-white">Close</button></div></div>}{activeModal === "edit" && <CommentEditModal comment={selectedComment} onCancel={closeModal} onSave={(next) => { setComments((prev) => prev.map((i) => (i.id === next.id ? next : i))); closeModal(); showToast("Comment updated successfully"); }} />}{(activeModal === "trash" || activeModal === "delete") && <div className="space-y-4"><h3 className="text-xl font-semibold">{activeModal === "trash" ? "Move to trash" : "Delete comment"}</h3><p className="text-slate-600">{activeModal === "trash" ? "Are you sure you want to make this comment as trash category?" : "Are you sure you want to delete this comment permanently?"}</p><div className="flex justify-end gap-2"><button onClick={closeModal} className="cursor-pointer rounded-lg border px-4 py-2">Cancel</button><button onClick={activeModal === "trash" ? markAsTrash : deleteComment} className="cursor-pointer rounded-lg bg-rose-600 px-4 py-2 text-white">Confirm</button></div></div>}</div></div>}
 
-    <div className={`fixed right-4 top-4 z-[60] transition-all duration-500 ${toast ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-6 opacity-0"}`}><div className="rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-2xl">{toast}</div></div>
+    <div className={`fixed right-4 top-4 z-[60] transition-all duration-500 ${toast ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-6 opacity-0"}`}><div className="admin-toast relative flex items-center gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-700 shadow-2xl"><FaCheckCircle className="text-emerald-500" />{toast}</div></div>
+    {processing && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm"><div className="admin-processing-card flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl"><FaSync className="animate-spin text-blue-600" />{processing}</div></div>}
   </section>;
 }
 

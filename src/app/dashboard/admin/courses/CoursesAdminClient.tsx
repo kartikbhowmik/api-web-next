@@ -397,7 +397,7 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
                     setSearch(event.target.value);
                     setPage(1);
                   }}
-                  placeholder={`Search ${activeTab}`}
+                  placeholder="Search..."
                   className="w-full rounded-full border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500"
                 />
               </label>
@@ -461,7 +461,7 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
 
       {processing && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm">
-          <div className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
+          <div className="admin-processing-card flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
             <FaSpinner className={`animate-spin ${processing.tone === "danger" ? "text-rose-600" : processing.tone === "warning" ? "text-orange-500" : "text-emerald-600"}`} />
             {processing.label}
           </div>
@@ -472,7 +472,7 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ${
+            className={`admin-toast relative flex items-start gap-3 rounded-2xl border bg-white px-4 py-3 text-sm font-semibold shadow-2xl transition-all duration-300 ${
               toast.tone === "danger"
                 ? "border-rose-200 bg-rose-50 text-rose-800"
                 : toast.tone === "warning"
@@ -504,7 +504,7 @@ type TableCommonProps = {
 
 function CoursesTable({ rows, ...props }: TableCommonProps & { rows: CourseRow[] }) {
   return (
-    <table className="w-full min-w-[860px] text-left text-sm">
+    <table className="w-full min-w-[860px] text-left text-xs">
       <thead>
         <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
           <th className="px-3 py-3">S.No</th>
@@ -542,7 +542,7 @@ function CoursesTable({ rows, ...props }: TableCommonProps & { rows: CourseRow[]
 
 function ClassesTable({ rows, ...props }: TableCommonProps & { rows: ClassRow[] }) {
   return (
-    <table className="w-full min-w-[940px] text-left text-sm">
+    <table className="w-full min-w-[940px] text-left text-xs">
       <thead>
         <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
           <th className="px-3 py-3">S.No</th>
@@ -580,7 +580,7 @@ function ClassesTable({ rows, ...props }: TableCommonProps & { rows: ClassRow[] 
 
 function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: CategoryRow[] }) {
   return (
-    <table className="w-full min-w-[820px] text-left text-sm">
+    <table className="w-full min-w-[820px] text-left text-xs">
       <thead>
         <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
           <th className="px-3 py-3">S.No</th>
@@ -636,10 +636,10 @@ function ActionMenu({ tab, row, openMenuId, setOpenMenuId, setConfirmAction, run
       </button>
       {openMenuId === row.id && (
         <div className="absolute right-3 top-10 z-20 w-40 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
-          <Link href={`/dashboard/admin/courses/view/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-blue-600 hover:bg-blue-50">
+          <Link href={`/dashboard/admin/courses/view/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-blue-600 hover:bg-blue-50">
             <FaEye /> View
           </Link>
-          <Link href={`/dashboard/admin/courses/edit/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50">
+          <Link href={`/dashboard/admin/courses/edit/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-emerald-600 hover:bg-emerald-50">
             <FaRegEdit /> Edit
           </Link>
           {row.status === "trash" ? (
@@ -655,7 +655,7 @@ function ActionMenu({ tab, row, openMenuId, setOpenMenuId, setConfirmAction, run
                 });
                 setOpenMenuId(null);
               }}
-              className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"
+              className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-rose-600 hover:bg-rose-50"
             >
               <FaRegTrashAlt /> Delete
             </button>
@@ -672,7 +672,7 @@ function ActionMenu({ tab, row, openMenuId, setOpenMenuId, setConfirmAction, run
                 });
                 setOpenMenuId(null);
               }}
-              className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-orange-600 hover:bg-orange-50"
+              className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-orange-600 hover:bg-orange-50"
             >
               <FaTrash /> Trash
             </button>
