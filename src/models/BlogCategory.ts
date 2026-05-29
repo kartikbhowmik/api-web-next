@@ -18,6 +18,13 @@ const BlogCategorySchema = new Schema(
       type: Number,
       default: 0,
     },
+    
+    status : {
+      type: String,
+      enum: ["public", "private", "draft", "trash"],
+      default: "draft",
+      index: true,
+    }
   },
   {
     timestamps: true,
