@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -104,18 +104,38 @@ const apiStatusToStatus: Record<ApiStatus, Status> = {
   trash: "Trash",
 };
 
-type CreateBlogCategoryResponse = {
+type BlogCategoryApiData = {
+  id: string;
+  name: string;
+  slug: string;
+  status: ApiStatus;
+  total_blogs: number;
+  createdAt: string;
+  updatedAt?: string;
+};
+
+type BlogCategoryListResponse = {
   success: boolean;
   message: string;
-  data?: {
-    id: string;
-    name: string;
-    slug: string;
-    status: ApiStatus;
-    total_blogs: number;
-    createdAt: string;
-  };
+  data: BlogCategoryApiData[];
 };
+
+type BlogCategoryMutationResponse = {
+  success: boolean;
+  message: string;
+  data?: BlogCategoryApiData;
+};
+
+function mapBlogCategoryToTaxonomy(category: BlogCategoryApiData): TaxonomyRow {
+  return {
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+    status: apiStatusToStatus[category.status],
+    totalBlogs: category.total_blogs,
+    date: category.createdAt,
+  };
+}
 
 const cardStyles: Record<CardFilter, { icon: typeof FaBlog; color: string; soft: string; border: string; text: string }> = {
   Total: { icon: FaLayerGroup, color: "bg-slate-900", soft: "bg-slate-50", border: "border-slate-200", text: "text-slate-900" },
@@ -231,13 +251,6 @@ const blogsSeed: BlogRow[] = [
   },
 ];
 
-const categoriesSeed: TaxonomyRow[] = [
-  { id: "c1", name: "Recruitments", slug: "recruitments", totalBlogs: 18, date: "2026-05-28T10:58:20+05:30", status: "Public" },
-  { id: "c2", name: "Admit Cards", slug: "admit-cards", totalBlogs: 10, date: "2026-05-28T10:31:00+05:30", status: "Public" },
-  { id: "c3", name: "Answer Keys", slug: "answer-keys", totalBlogs: 8, date: "2026-05-26T10:00:00+05:30", status: "Private" },
-  { id: "c4", name: "Results", slug: "results", totalBlogs: 13, date: "2026-05-24T12:30:00+05:30", status: "Draft" },
-  { id: "c5", name: "Tips & Tricks", slug: "tips-and-tricks", totalBlogs: 22, date: "2026-05-12T08:00:00+05:30", status: "Trash" },
-];
 
 const tagsSeed: TaxonomyRow[] = [
   { id: "t1", name: "gd", slug: "gd", totalBlogs: 14, date: "2026-05-28T10:59:40+05:30", status: "Public" },
@@ -304,7 +317,9 @@ export default function BlogsAdminPage() {
   const [page, setPage] = useState(1);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [blogs, setBlogs] = useState(blogsSeed);
-  const [categories, setCategories] = useState(categoriesSeed);
+  const [categories, setCategories] = useState<TaxonomyRow[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  const [categoryLoading, setCategoryLoading] = useState(activeTab === "categories");
   const [tags, setTags] = useState(tagsSeed);
   const [activeBlog, setActiveBlog] = useState<BlogRow | null>(null);
   const [activeTaxonomy, setActiveTaxonomy] = useState<TaxonomyRow | null>(null);
@@ -318,11 +333,11 @@ export default function BlogsAdminPage() {
   const taxonomyRows = activeTab === "categories" ? categories : tags;
   const rows: Array<BlogRow | TaxonomyRow> = activeTab === "blogs" ? blogs : taxonomyRows;
 
-  const pushToast = (message: string, tone: OperationTone = "success") => {
+  const pushToast = useCallback((message: string, tone: OperationTone = "success") => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
     setToasts((prev) => [...prev, { id, message, tone }]);
     setTimeout(() => setToasts((prev) => prev.filter((toast) => toast.id !== id)), 2800);
-  };
+  }, []);
 
   const runWithProcessing = (label: string, tone: OperationTone, action: () => void, message: string) => {
     setProcessing({ label, tone });
@@ -333,6 +348,32 @@ export default function BlogsAdminPage() {
     }, 650);
   };
 
+  const loadCategories = useCallback(
+    async ({ showLoader = true, successMessage }: { showLoader?: boolean; successMessage?: string } = {}) => {
+      if (showLoader) setCategoryLoading(true);
+
+      try {
+        const response = await axios.get<BlogCategoryListResponse>("/api/v1/admin/blogs/category");
+
+        setCategories(response.data.data.map(mapBlogCategoryToTaxonomy));
+        setCategoriesLoaded(true);
+        if (successMessage) pushToast(successMessage);
+      } catch (error) {
+        const apiError = extractApiError(error);
+        pushToast(apiError.message, "danger");
+      } finally {
+        if (showLoader) setCategoryLoading(false);
+      }
+    },
+    [pushToast],
+  );
+
+  useEffect(() => {
+    if (activeTab === "categories" && !categoriesLoaded) {
+      void loadCategories();
+    }
+  }, [activeTab, categoriesLoaded, loadCategories]);
+
   const resetFilters = () => {
     setSearch("");
     setCardFilter("Total");
@@ -341,9 +382,16 @@ export default function BlogsAdminPage() {
     setOpenMenuId(null);
   };
 
-  const refresh = () => {
+  const refresh = async () => {
     setRefreshing(true);
     resetFilters();
+
+    if (activeTab === "categories") {
+      await loadCategories({ showLoader: false, successMessage: "Categories refreshed successfully." });
+      setRefreshing(false);
+      return;
+    }
+
     window.setTimeout(() => {
       setRefreshing(false);
       pushToast("List refreshed successfully.");
@@ -395,36 +443,33 @@ export default function BlogsAdminPage() {
     if (!taxonomyModal || !validateTaxonomyForm()) return;
     const cleanName = taxonomyModal.name.trim();
     const cleanSlug = taxonomyModal.slug.trim();
-    const target = taxonomyModal.tab === "categories" ? setCategories : setTags;
     const itemName = taxonomyModal.tab === "categories" ? "Category" : "Tag";
     const isEdit = Boolean(taxonomyModal.id);
 
-    if (taxonomyModal.tab === "categories" && !isEdit) {
-      setProcessing({ label: "Creating category...", tone: "success" });
+    if (taxonomyModal.tab === "categories") {
+      setProcessing({ label: `${isEdit ? "Updating" : "Creating"} category...`, tone: "success" });
 
       try {
-        const response = await axios.post<CreateBlogCategoryResponse>("/api/v1/admin/blogs/category", {
+        const payload = {
           name: cleanName,
           slug: cleanSlug,
           status: statusToApiStatus[taxonomyModal.status],
-        });
+        };
+        const response = taxonomyModal.id
+          ? await axios.put<BlogCategoryMutationResponse>(`/api/v1/admin/blogs/category/${taxonomyModal.id}`, payload)
+          : await axios.post<BlogCategoryMutationResponse>("/api/v1/admin/blogs/category", payload);
+        const savedCategory = response.data.data;
 
-        const createdCategory = response.data.data;
+        if (savedCategory) {
+          const savedRow = mapBlogCategoryToTaxonomy(savedCategory);
 
-        setCategories((prev) => [
-          {
-            id: createdCategory?.id ?? `categories-${Date.now()}`,
-            name: createdCategory?.name ?? cleanName,
-            slug: createdCategory?.slug ?? cleanSlug,
-            status: createdCategory?.status ? apiStatusToStatus[createdCategory.status] : taxonomyModal.status,
-            totalBlogs: createdCategory?.total_blogs ?? 0,
-            date: createdCategory?.createdAt ?? new Date().toISOString(),
-          },
-          ...prev,
-        ]);
+          setCategories((prev) => (isEdit ? prev.map((item) => (item.id === savedRow.id ? savedRow : item)) : [savedRow, ...prev]));
+          setActiveTaxonomy((prev) => (prev?.id === savedRow.id ? savedRow : prev));
+        }
+
         setTaxonomyModal(null);
         setTaxonomyErrors({});
-        pushToast(response.data.message || "Category created successfully.");
+        pushToast(response.data.message || `Category ${isEdit ? "updated" : "created"} successfully.`);
       } catch (error) {
         const apiError = extractApiError(error);
         const nextErrors: { name?: string; slug?: string } = {};
@@ -448,7 +493,7 @@ export default function BlogsAdminPage() {
       `${isEdit ? "Updating" : "Creating"} ${itemName.toLowerCase()}...`,
       "success",
       () => {
-        target((prev) =>
+        setTags((prev) =>
           taxonomyModal.id
             ? prev.map((item) => (item.id === taxonomyModal.id ? { ...item, name: cleanName, slug: cleanSlug, status: taxonomyModal.status } : item))
             : [
@@ -468,6 +513,48 @@ export default function BlogsAdminPage() {
       },
       `${itemName} ${isEdit ? "updated" : "created"} successfully.`,
     );
+  };
+
+  const updateCategoryStatus = async (categoryId: string, status: Status) => {
+    setProcessing({ label: "Moving category to trash...", tone: "warning" });
+
+    try {
+      const response = await axios.patch<BlogCategoryMutationResponse>(`/api/v1/admin/blogs/category/${categoryId}`, {
+        status: statusToApiStatus[status],
+      });
+      const updatedCategory = response.data.data;
+
+      if (updatedCategory) {
+        const updatedRow = mapBlogCategoryToTaxonomy(updatedCategory);
+
+        setCategories((prev) => prev.map((item) => (item.id === updatedRow.id ? updatedRow : item)));
+        setActiveTaxonomy((prev) => (prev?.id === updatedRow.id ? updatedRow : prev));
+      }
+
+      pushToast(response.data.message || "Category moved to trash successfully.", "warning");
+    } catch (error) {
+      const apiError = extractApiError(error);
+      pushToast(apiError.message, "danger");
+    } finally {
+      setProcessing(null);
+    }
+  };
+
+  const deleteCategory = async (categoryId: string) => {
+    setProcessing({ label: "Deleting category...", tone: "danger" });
+
+    try {
+      const response = await axios.delete<{ success: boolean; message: string }>(`/api/v1/admin/blogs/category/${categoryId}`);
+
+      setCategories((prev) => prev.filter((item) => item.id !== categoryId));
+      setActiveTaxonomy((prev) => (prev?.id === categoryId ? null : prev));
+      pushToast(response.data.message || "Category deleted successfully.", "danger");
+    } catch (error) {
+      const apiError = extractApiError(error);
+      pushToast(apiError.message, "danger");
+    } finally {
+      setProcessing(null);
+    }
   };
 
   const filtered = useMemo(() => {
@@ -574,7 +661,7 @@ export default function BlogsAdminPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={refresh}
+                onClick={() => void refresh()}
                 disabled={refreshing}
                 title="Refresh"
                 className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-gray-300 text-gray-500 transition hover:border-blue-500 hover:text-blue-600 disabled:cursor-wait disabled:opacity-70"
@@ -643,7 +730,7 @@ export default function BlogsAdminPage() {
           </div>
         </div>
 
-        {tabLoading || refreshing ? (
+        {tabLoading || refreshing || (activeTab === "categories" && categoryLoading) ? (
           <LoadingRows />
         ) : (
           <div className="overflow-x-auto">
@@ -857,16 +944,19 @@ export default function BlogsAdminPage() {
                                     message: "This will permanently remove this item.",
                                     confirmText: "Delete",
                                     tone: "danger",
-                                    onConfirm: () =>
+                                    onConfirm: () => {
+                                      if (activeTab === "categories") {
+                                        void deleteCategory(row.id);
+                                        return;
+                                      }
+
                                       runWithProcessing(
                                         `Deleting ${itemName.toLowerCase()}...`,
                                         "danger",
-                                        () => {
-                                          if (activeTab === "categories") setCategories((prev) => prev.filter((item) => item.id !== row.id));
-                                          else setTags((prev) => prev.filter((item) => item.id !== row.id));
-                                        },
+                                        () => setTags((prev) => prev.filter((item) => item.id !== row.id)),
                                         `${itemName} deleted successfully.`,
-                                      ),
+                                      );
+                                    },
                                   });
                                   setOpenMenuId(null);
                                 }}
@@ -883,16 +973,19 @@ export default function BlogsAdminPage() {
                                     message: "This item will be moved to trash.",
                                     confirmText: "Move to Trash",
                                     tone: "warning",
-                                    onConfirm: () =>
+                                    onConfirm: () => {
+                                      if (activeTab === "categories") {
+                                        void updateCategoryStatus(row.id, "Trash");
+                                        return;
+                                      }
+
                                       runWithProcessing(
                                         `Moving ${itemName.toLowerCase()} to trash...`,
                                         "warning",
-                                        () => {
-                                          if (activeTab === "categories") setCategories((prev) => prev.map((item) => (item.id === row.id ? { ...item, status: "Trash" } : item)));
-                                          else setTags((prev) => prev.map((item) => (item.id === row.id ? { ...item, status: "Trash" } : item)));
-                                        },
+                                        () => setTags((prev) => prev.map((item) => (item.id === row.id ? { ...item, status: "Trash" } : item))),
                                         `${itemName} moved to trash successfully.`,
-                                      ),
+                                      );
+                                    },
                                   });
                                   setOpenMenuId(null);
                                 }}
