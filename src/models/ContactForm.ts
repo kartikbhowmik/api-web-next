@@ -44,7 +44,7 @@ const ContactFormSchema = new Schema(
 
     status: {
       type: String,
-      enum: ["submitted", "replied"],
+      enum: ["submitted", "replied", "spam", "trash"],
       default: "submitted",
       index: true,
     },
