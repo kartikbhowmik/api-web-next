@@ -90,6 +90,8 @@ export default function PaymentsAdminPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [payments, setPayments] = useState<PaymentRow[]>(initialPayments);
   const [currentPage, setCurrentPage] = useState(1);
+  const [refreshing, setRefreshing] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const [openActionsFor, setOpenActionsFor] = useState<string | null>(null);
   const [viewingRecord, setViewingRecord] = useState<PaymentRow | null>(null);
   const actionRef = useRef<HTMLDivElement | null>(null);
@@ -145,16 +147,27 @@ export default function PaymentsAdminPage() {
     setOpenActionsFor(null);
   };
 
+  const showToast = (message: string) => {
+    setToast(message);
+    window.setTimeout(() => setToast(null), 2800);
+  };
+
   const handleRefresh = () => {
+    setRefreshing(true);
     setPayments([...initialPayments]);
     setActiveFilter("all");
     setSearchTerm("");
     setCurrentPage(1);
     setOpenActionsFor(null);
+    window.setTimeout(() => {
+      setRefreshing(false);
+      showToast("Payments refreshed successfully.");
+    }, 550);
   };
 
   return (
     <section className="space-y-8">
+      {toast && <div className="pointer-events-none fixed right-5 top-5 z-[90] w-full max-w-sm"><div className="admin-toast relative flex items-center gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-700 shadow-2xl"><FaCheckCircle className="text-emerald-500" />{toast}</div></div>}
       <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-3">
         {(Object.keys(statusMeta) as PaymentStatus[]).map((status) => {
           const meta = statusMeta[status];
@@ -181,7 +194,7 @@ export default function PaymentsAdminPage() {
       <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
-            <button onClick={handleRefresh} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white" title="Refresh"><FaSync /></button>
+            <button onClick={handleRefresh} disabled={refreshing} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white disabled:cursor-wait disabled:opacity-70" title="Refresh"><FaSync className={refreshing ? "animate-spin" : ""} /></button>
             <button onClick={() => { setActiveFilter("all"); setCurrentPage(1); }} className={`h-8 cursor-pointer rounded border px-4 font-semibold transition-colors duration-300 ${activeFilter === "all" ? "border-blue-500 bg-blue-500 text-white" : "border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white"}`}>All</button>
             {(["success", "failed", "pending"] as PaymentStatus[]).map((status) => {
               const meta = statusMeta[status];
@@ -205,7 +218,7 @@ export default function PaymentsAdminPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] border-collapse text-sm">
+          <table className="w-full min-w-[920px] border-collapse text-xs">
             <thead><tr className="bg-orange-100 text-left text-slate-800"><th className="border border-slate-300 px-4 py-3 text-center">Serial no</th><th className="border border-slate-300 px-4 py-3">Username</th><th className="border border-slate-300 px-4 py-3">Amount</th><th className="border border-slate-300 px-4 py-3">PYQ Set</th><th className="border border-slate-300 px-4 py-3">Validity</th><th className="border border-slate-300 px-4 py-3">Payment ID</th><th className="border border-slate-300 px-4 py-3">Status</th><th className="border border-slate-300 px-4 py-3 text-center">Actions</th></tr></thead>
             <tbody>
               {paginatedRows.map((row, index) => (
@@ -224,7 +237,7 @@ export default function PaymentsAdminPage() {
                       <button onClick={() => setOpenActionsFor((prev) => (prev === row.id ? null : row.id))} className="rounded p-2 text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 cursor-pointer" title="Actions"><FaEllipsisH /></button>
                       {openActionsFor === row.id && (
                         <div className="absolute right-0 top-10 z-20 min-w-28 animate-in fade-in zoom-in-95 rounded-lg border border-gray-200 bg-white p-1 shadow-xl duration-150">
-                          <button onClick={() => { setViewingRecord(row); setOpenActionsFor(null); }} className="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 transition hover:bg-orange-50 hover:text-orange-600 cursor-pointer">View</button>
+                          <button onClick={() => { setViewingRecord(row); setOpenActionsFor(null); }} className="w-full rounded-md px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-orange-50 hover:text-orange-600 cursor-pointer">View</button>
                         </div>
                       )}
                     </div>

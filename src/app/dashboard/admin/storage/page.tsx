@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   FaArrowLeft,
   FaArrowRight,
+  FaCheckCircle,
   FaAws,
   FaBook,
   FaEllipsisH,
@@ -20,6 +21,7 @@ import {
   FaRegEdit,
   FaRegTrashAlt,
   FaSearch,
+  FaSpinner,
   FaSync,
   FaTrash,
   FaVideo,
@@ -127,6 +129,9 @@ export default function UploadsAdminPage() {
   const [s3CardFilter, setS3CardFilter] = useState<S3Filter>("Total");
   const [s3PillFilter, setS3PillFilter] = useState<S3Filter>("Total");
   const [searchTerm, setSearchTerm] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [processing, setProcessing] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const perPage = 5;
@@ -141,7 +146,13 @@ export default function UploadsAdminPage() {
     setMenuOpenId(null);
   };
 
+  const showToast = (message: string) => {
+    setToast(message);
+    window.setTimeout(() => setToast(null), 2800);
+  };
+
   const handleRefresh = () => {
+    setRefreshing(true);
     setSearchTerm("");
     setMenuOpenId(null);
     setCurrentPage(1);
@@ -152,6 +163,19 @@ export default function UploadsAdminPage() {
       setS3CardFilter("Total");
       setS3PillFilter("Total");
     }
+    window.setTimeout(() => {
+      setRefreshing(false);
+      showToast(`${activeTab === "youtube" ? "Youtube" : "AWS S3"} storage refreshed successfully.`);
+    }, 550);
+  };
+
+  const runStorageAction = (label: string, message: string) => {
+    setProcessing(label);
+    setMenuOpenId(null);
+    window.setTimeout(() => {
+      setProcessing(null);
+      showToast(message);
+    }, 650);
   };
 
   const filteredRows = useMemo(() => {
@@ -275,6 +299,9 @@ export default function UploadsAdminPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button onClick={(e) => { e.stopPropagation(); handleRefresh(); }} disabled={refreshing} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors hover:bg-blue-500 hover:text-white disabled:cursor-wait disabled:opacity-70" title="Refresh">
+            <FaSync className={refreshing ? "animate-spin" : ""} />
+          </button>
           {(activeTab === "youtube" ? youtubePills : s3Cards.map((s) => s.label)).map((pill) => {
             const active = activeTab === "youtube" ? youtubePillFilter === pill : s3PillFilter === pill;
             const def = (activeTab === "youtube" ? youtubeCards : s3Cards).find((d) => d.label === pill)!;
@@ -298,9 +325,6 @@ export default function UploadsAdminPage() {
               </button>
             );
           })}
-          <button onClick={(e) => { e.stopPropagation(); handleRefresh(); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors hover:bg-blue-500 hover:text-white" title="Refresh">
-            <FaSync />
-          </button>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -320,13 +344,13 @@ export default function UploadsAdminPage() {
             )}
           </div>
           <div className="flex w-full items-center sm:w-auto">
-            <input value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setCurrentPage(1); }} placeholder="Search by name, source, type, status..." className="h-9 w-full rounded-l border border-gray-300 px-3 text-sm outline-none focus:border-orange-400 sm:w-80" />
+            <input value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setCurrentPage(1); }} placeholder="Search..." className="h-9 w-full rounded-l border border-gray-300 px-3 text-sm outline-none focus:border-orange-400 sm:w-80" />
             <button className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-r border border-l-0 border-gray-300 text-gray-700 hover:bg-gray-100"><FaSearch /></button>
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1050px] border-collapse text-sm">
+          <table className="w-full min-w-[1050px] border-collapse text-xs">
             <thead>
               <tr className="bg-orange-100 text-left text-slate-800">
                 <th className="border border-slate-300 px-4 py-3 text-center">Serial No</th>
@@ -364,9 +388,9 @@ export default function UploadsAdminPage() {
                     </button>
                     {menuOpenId === row.id && (
                       <div className={`absolute right-5 z-20 min-w-[140px] rounded border border-gray-200 bg-white p-1 shadow-lg ${idx >= paginatedRows.length - 2 ? "bottom-10" : "top-10"}`}>
-                        <button className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-sm hover:bg-gray-100"><FaExternalLinkAlt className="text-emerald-600" />Open</button>
-                        <button className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-sm hover:bg-gray-100"><FaRegEdit className="text-blue-600" />Edite</button>
-                        <button className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-sm hover:bg-gray-100"><FaRegTrashAlt className="text-rose-600" />Trash</button>
+                        <button className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaExternalLinkAlt className="text-emerald-600" />Open</button>
+                        <button className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaRegEdit className="text-blue-600" />Edite</button>
+                        <button onClick={() => runStorageAction("Moving file to trash...", "Storage item moved to trash.")} className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaRegTrashAlt className="text-rose-600" />Trash</button>
                       </div>
                     )}
                   </td>
@@ -387,6 +411,8 @@ export default function UploadsAdminPage() {
           </div>
         </div>
       </div>
+      {processing && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm"><div className="admin-processing-card flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl"><FaSpinner className="animate-spin text-orange-500" />{processing}</div></div>}
+      {toast && <div className="pointer-events-none fixed right-4 top-4 z-[80] w-full max-w-sm"><div className="admin-toast relative flex items-center gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-700 shadow-2xl"><FaCheckCircle className="text-emerald-500" />{toast}</div></div>}
     </section>
   );
 }

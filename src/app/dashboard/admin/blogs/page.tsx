@@ -551,7 +551,7 @@ export default function BlogsAdminPage() {
                     setSearch(event.target.value);
                     setPage(1);
                   }}
-                  placeholder={`Search ${activeTab}...`}
+                  placeholder="Search..."
                   className="w-full rounded-full border border-gray-300 py-2 pl-9 pr-9 text-sm focus:border-blue-500 focus:outline-none"
                 />
                 {search && (
@@ -573,7 +573,7 @@ export default function BlogsAdminPage() {
         ) : (
           <div className="overflow-x-auto">
             {activeTab === "blogs" ? (
-              <table className="w-full min-w-[1040px] text-left text-sm">
+              <table className="w-full min-w-[1040px] text-left text-xs">
                 <thead>
                   <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
                     <th className="px-3 py-3">S.No</th>
@@ -653,10 +653,10 @@ export default function BlogsAdminPage() {
                         </button>
                         {openMenuId === row.id && (
                           <div className="absolute right-3 top-10 z-20 w-40 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
-                            <button onClick={() => setActiveBlog(row)} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-blue-600 hover:bg-blue-50">
+                            <button onClick={() => setActiveBlog(row)} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-blue-600 hover:bg-blue-50">
                               <FaEye /> View
                             </button>
-                            <Link href={`/dashboard/admin/blogs/edit/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50">
+                            <Link href={`/dashboard/admin/blogs/edit/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-emerald-600 hover:bg-emerald-50">
                               <FaRegEdit /> Edit
                             </Link>
                             {row.status === "Trash" ? (
@@ -677,7 +677,7 @@ export default function BlogsAdminPage() {
                                   });
                                   setOpenMenuId(null);
                                 }}
-                                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-rose-600 hover:bg-rose-50"
                               >
                                 <FaRegTrashAlt /> Delete
                               </button>
@@ -699,7 +699,7 @@ export default function BlogsAdminPage() {
                                   });
                                   setOpenMenuId(null);
                                 }}
-                                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-orange-600 hover:bg-orange-50"
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-orange-600 hover:bg-orange-50"
                               >
                                 <FaTrash /> Trash
                               </button>
@@ -712,7 +712,7 @@ export default function BlogsAdminPage() {
                 </tbody>
               </table>
             ) : (
-              <table className="w-full min-w-[820px] text-left text-sm">
+              <table className="w-full min-w-[820px] text-left text-xs">
                 <thead>
                   <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
                     <th className="px-3 py-3">S.No</th>
@@ -759,7 +759,7 @@ export default function BlogsAdminPage() {
                                 setActiveTaxonomy(row);
                                 setOpenMenuId(null);
                               }}
-                              className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-blue-600 hover:bg-blue-50"
+                              className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-blue-600 hover:bg-blue-50"
                             >
                               <FaEye /> View
                             </button>
@@ -769,7 +769,7 @@ export default function BlogsAdminPage() {
                                 setTaxonomyModal({ tab: activeTab, id: row.id, name: row.name, slug: row.slug, status: row.status });
                                 setOpenMenuId(null);
                               }}
-                              className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50"
+                              className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-emerald-600 hover:bg-emerald-50"
                             >
                               <FaRegEdit /> Edit
                             </button>
@@ -795,7 +795,7 @@ export default function BlogsAdminPage() {
                                   });
                                   setOpenMenuId(null);
                                 }}
-                                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-rose-600 hover:bg-rose-50"
                               >
                                 <FaRegTrashAlt /> Delete
                               </button>
@@ -821,7 +821,7 @@ export default function BlogsAdminPage() {
                                   });
                                   setOpenMenuId(null);
                                 }}
-                                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-orange-600 hover:bg-orange-50"
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-orange-600 hover:bg-orange-50"
                               >
                                 <FaTrash /> Trash
                               </button>
@@ -988,7 +988,7 @@ export default function BlogsAdminPage() {
 
       {processing && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm">
-          <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
+          <div className="admin-processing-card flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
             <FaSpinner className={`animate-spin ${processing.tone === "danger" ? "text-rose-600" : processing.tone === "warning" ? "text-orange-500" : "text-emerald-600"}`} />
             {processing.label}
           </div>
@@ -999,7 +999,7 @@ export default function BlogsAdminPage() {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ${
+            className={`admin-toast relative flex items-start gap-3 rounded-2xl border bg-white px-4 py-3 text-sm font-semibold shadow-2xl transition-all duration-300 ${
               toast.tone === "danger"
                 ? "border-rose-200 bg-rose-50 text-rose-800"
                 : toast.tone === "warning"

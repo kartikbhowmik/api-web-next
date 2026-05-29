@@ -340,7 +340,7 @@ export default function PyqsAdminClient({ initialTab }: PyqsAdminClientProps) {
           <div className="flex flex-col gap-2 sm:flex-row">
             <label className="relative min-w-0 sm:w-80">
               <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={`Search ${tabSingular[activeTab].toLowerCase()}...`} className="w-full rounded-full border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500" />
+              <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search..." className="w-full rounded-full border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500" />
             </label>
             <button type="button" onClick={refresh} disabled={refreshing} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:border-blue-500 hover:text-blue-600 disabled:cursor-wait disabled:opacity-70">
               <FaSync className={refreshing ? "animate-spin" : ""} /> Refresh
@@ -383,7 +383,7 @@ export default function PyqsAdminClient({ initialTab }: PyqsAdminClientProps) {
 
       {processing && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm">
-          <div className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
+          <div className="admin-processing-card flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
             <FaSpinner className={`animate-spin ${processing.tone === "danger" ? "text-rose-600" : processing.tone === "warning" ? "text-orange-500" : "text-emerald-600"}`} />{processing.label}
           </div>
         </div>
@@ -391,7 +391,7 @@ export default function PyqsAdminClient({ initialTab }: PyqsAdminClientProps) {
 
       <div className="pointer-events-none fixed right-4 top-4 z-[80] flex w-full max-w-sm flex-col gap-2">
         {toasts.map((toast) => (
-          <div key={toast.id} className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${toast.tone === "danger" ? "border-rose-200 bg-rose-50 text-rose-800" : toast.tone === "warning" ? "border-orange-200 bg-orange-50 text-orange-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+          <div key={toast.id} className={`admin-toast relative flex items-start gap-3 rounded-2xl border bg-white px-4 py-3 text-sm font-semibold shadow-2xl ${toast.tone === "danger" ? "border-rose-200 bg-rose-50 text-rose-800" : toast.tone === "warning" ? "border-orange-200 bg-orange-50 text-orange-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
             <span className={`mt-0.5 grid h-5 w-5 place-items-center rounded-full text-white ${toast.tone === "danger" ? "bg-rose-600" : toast.tone === "warning" ? "bg-orange-500" : "bg-emerald-600"}`}>{toast.tone === "danger" || toast.tone === "warning" ? <FaExclamationTriangle className="text-[10px]" /> : <FaCheckCircle className="text-xs" />}</span>{toast.message}
           </div>
         ))}
@@ -413,7 +413,7 @@ type TableCommonProps = {
 
 function SetsTable({ rows, ...props }: TableCommonProps & { rows: SetRow[] }) {
   return (
-    <table className="w-full min-w-[1160px] text-left text-sm">
+    <table className="w-full min-w-[1160px] text-left text-xs">
       <TableHead columns={["S.No", "Name", "Total Questions", "Free Users", "Paid Users", "Date", "Category", "Status", "Actions"]} />
       <tbody>{rows.map((row, index) => <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50"><td className="px-3 py-3">{(props.safePage - 1) * props.perPage + index + 1}</td><NameCell name={row.name} slug={row.slug} /><td className="px-3 py-3">{row.totalQuestions}</td><td className="px-3 py-3">{row.totalFreeUsers}</td><td className="px-3 py-3">{row.totalPaidUsers}</td><td className="px-3 py-3 text-gray-600">{row.date}</td><td className="px-3 py-3"><CategoryPill value={row.category} /></td><td className="px-3 py-3"><StatusPill status={row.status} /></td><td className="relative px-3 py-3 text-right"><ActionMenu tab="sets" row={row} {...props} /></td></tr>)}</tbody>
     </table>
@@ -422,7 +422,7 @@ function SetsTable({ rows, ...props }: TableCommonProps & { rows: SetRow[] }) {
 
 function QuestionsTable({ rows, ...props }: TableCommonProps & { rows: QuestionRow[] }) {
   return (
-    <table className="w-full min-w-[1320px] text-left text-sm">
+    <table className="w-full min-w-[1320px] text-left text-xs">
       <TableHead columns={["S.No", "Question", "Bookmarks", "Set Name", "Subject", "Chapter", "Date", "Category", "Status", "Actions"]} />
       <tbody>{rows.map((row, index) => <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50"><td className="px-3 py-3">{(props.safePage - 1) * props.perPage + index + 1}</td><td className="px-3 py-3"><div className="max-w-md font-semibold text-gray-900">{row.question}</div><div className="text-xs text-gray-500">{row.slug}</div></td><td className="px-3 py-3"><span className="inline-flex items-center gap-1"><FaBookmark className="text-blue-500" />{row.totalBookmarks}</span></td><td className="px-3 py-3">{row.setName}</td><td className="px-3 py-3"><CategoryPill value={row.subject} /></td><td className="px-3 py-3">{row.chapter}</td><td className="px-3 py-3 text-gray-600">{row.date}</td><td className="px-3 py-3"><CategoryPill value={row.category} /></td><td className="px-3 py-3"><StatusPill status={row.status} /></td><td className="relative px-3 py-3 text-right"><ActionMenu tab="pyqs" row={row} {...props} /></td></tr>)}</tbody>
     </table>
@@ -431,7 +431,7 @@ function QuestionsTable({ rows, ...props }: TableCommonProps & { rows: QuestionR
 
 function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: CategoryRow[] }) {
   return (
-    <table className="w-full min-w-[920px] text-left text-sm">
+    <table className="w-full min-w-[920px] text-left text-xs">
       <TableHead columns={["S.No", "Name", "Total Sets", "Total Questions", "Date", "Status", "Actions"]} />
       <tbody>{rows.map((row, index) => <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50"><td className="px-3 py-3">{(props.safePage - 1) * props.perPage + index + 1}</td><NameCell name={row.name} slug={row.slug} /><td className="px-3 py-3">{row.totalSets}</td><td className="px-3 py-3">{row.totalQuestions}</td><td className="px-3 py-3 text-gray-600">{row.date}</td><td className="px-3 py-3"><StatusPill status={row.status} /></td><td className="relative px-3 py-3 text-right"><ActionMenu tab="categories" row={row} {...props} /></td></tr>)}</tbody>
     </table>
@@ -440,7 +440,7 @@ function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: Category
 
 function TaxonomyTable({ tab, rows, ...props }: TableCommonProps & { tab: "subjects" | "chapters"; rows: SimpleTaxonomyRow[] }) {
   return (
-    <table className="w-full min-w-[820px] text-left text-sm">
+    <table className="w-full min-w-[820px] text-left text-xs">
       <TableHead columns={["S.No", "Name", "Total Questions", "Date", "Status", "Actions"]} />
       <tbody>{rows.map((row, index) => <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50"><td className="px-3 py-3">{(props.safePage - 1) * props.perPage + index + 1}</td><NameCell name={row.name} slug={row.slug} /><td className="px-3 py-3">{row.totalQuestions}</td><td className="px-3 py-3 text-gray-600">{row.date}</td><td className="px-3 py-3"><StatusPill status={row.status} /></td><td className="relative px-3 py-3 text-right"><ActionMenu tab={tab} row={row} {...props} /></td></tr>)}</tbody>
     </table>
@@ -471,12 +471,12 @@ function ActionMenu({ tab, row, openMenuId, setOpenMenuId, setConfirmAction, run
       <button type="button" className="cursor-pointer rounded-md p-2 text-gray-500 hover:bg-gray-100" onClick={(event) => { event.stopPropagation(); setOpenMenuId(openMenuId === row.id ? null : row.id); }}><FaEllipsisH /></button>
       {openMenuId === row.id && (
         <div className="absolute right-3 top-10 z-20 w-40 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
-          <Link href={`/dashboard/admin/pyqs/view/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-blue-600 hover:bg-blue-50"><FaEye /> View</Link>
-          <Link href={`/dashboard/admin/pyqs/edit/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50"><FaRegEdit /> Edit</Link>
+          <Link href={`/dashboard/admin/pyqs/view/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-blue-600 hover:bg-blue-50"><FaEye /> View</Link>
+          <Link href={`/dashboard/admin/pyqs/edit/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-emerald-600 hover:bg-emerald-50"><FaRegEdit /> Edit</Link>
           {row.status === "trash" ? (
-            <button type="button" onClick={() => { setConfirmAction({ title: `Delete ${itemName}`, message: `This will permanently remove this ${itemName.toLowerCase()}. This action cannot be undone.`, confirmText: "Delete", tone: "danger", onConfirm: () => runWithProcessing(`Deleting ${itemName.toLowerCase()}...`, "danger", () => deleteRow(row.id), `${itemName} deleted successfully.`) }); setOpenMenuId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"><FaRegTrashAlt /> Delete</button>
+            <button type="button" onClick={() => { setConfirmAction({ title: `Delete ${itemName}`, message: `This will permanently remove this ${itemName.toLowerCase()}. This action cannot be undone.`, confirmText: "Delete", tone: "danger", onConfirm: () => runWithProcessing(`Deleting ${itemName.toLowerCase()}...`, "danger", () => deleteRow(row.id), `${itemName} deleted successfully.`) }); setOpenMenuId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-rose-600 hover:bg-rose-50"><FaRegTrashAlt /> Delete</button>
           ) : (
-            <button type="button" onClick={() => { setConfirmAction({ title: `Move ${itemName} to Trash`, message: `This ${itemName.toLowerCase()} will be moved to trash and can be deleted permanently later.`, confirmText: "Move to Trash", tone: "warning", onConfirm: () => runWithProcessing(`Moving ${itemName.toLowerCase()} to trash...`, "warning", () => updateRowStatus(row.id, "trash"), `${itemName} moved to trash successfully.`) }); setOpenMenuId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-orange-600 hover:bg-orange-50"><FaTrash /> Trash</button>
+            <button type="button" onClick={() => { setConfirmAction({ title: `Move ${itemName} to Trash`, message: `This ${itemName.toLowerCase()} will be moved to trash and can be deleted permanently later.`, confirmText: "Move to Trash", tone: "warning", onConfirm: () => runWithProcessing(`Moving ${itemName.toLowerCase()} to trash...`, "warning", () => updateRowStatus(row.id, "trash"), `${itemName} moved to trash successfully.`) }); setOpenMenuId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-orange-600 hover:bg-orange-50"><FaTrash /> Trash</button>
           )}
         </div>
       )}

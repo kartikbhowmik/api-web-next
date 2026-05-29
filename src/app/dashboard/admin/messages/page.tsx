@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   FaArrowLeft,
   FaArrowRight,
+  FaCheckCircle,
   FaEnvelope,
   FaExclamationCircle,
   FaEye,
@@ -76,6 +77,8 @@ export default function MessagesAdminPage() {
   const [editingRecord, setEditingRecord] = useState<MessageRow | null>(null);
   const [editForm, setEditForm] = useState<EditableMessage | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [processing, setProcessing] = useState<string | null>(null);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -109,18 +112,30 @@ export default function MessagesAdminPage() {
     });
   }, [activeFilter, searchTerm, messages]);
 
+  const refresh = () => {
+    setRefreshing(true);
+    setActiveFilter("All");
+    setSearchTerm("");
+    window.setTimeout(() => {
+      setRefreshing(false);
+      showToast("Messages refreshed successfully.");
+    }, 550);
+  };
+
   const handleDeleteAction = () => {
     if (!pendingDelete) return;
-
-    if (pendingDelete.status === "Trash") {
-      setMessages((prev) => prev.filter((item) => item.id !== pendingDelete.id));
-      showToast("Trash record permanently deleted.");
-    } else {
-      setMessages((prev) => prev.map((item) => (item.id === pendingDelete.id ? { ...item, status: "Trash" } : item)));
-      showToast("Record moved to Trash.");
-    }
-
-    setPendingDelete(null);
+    setProcessing(pendingDelete.status === "Trash" ? "Deleting message..." : "Moving message to trash...");
+    window.setTimeout(() => {
+      if (pendingDelete.status === "Trash") {
+        setMessages((prev) => prev.filter((item) => item.id !== pendingDelete.id));
+        showToast("Trash record permanently deleted.");
+      } else {
+        setMessages((prev) => prev.map((item) => (item.id === pendingDelete.id ? { ...item, status: "Trash" } : item)));
+        showToast("Record moved to Trash.");
+      }
+      setPendingDelete(null);
+      setProcessing(null);
+    }, 650);
   };
 
   const openEditPopup = (record: MessageRow) => {
@@ -147,12 +162,12 @@ export default function MessagesAdminPage() {
 
   return (
     <section className="space-y-8">
-      {toast && <div className="fixed right-5 top-5 z-[90] animate-in slide-in-from-top-3 fade-in rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 shadow-lg">{toast}</div>}
+      {toast && <div className="pointer-events-none fixed right-5 top-5 z-[90] w-full max-w-sm"><div className="admin-toast relative flex items-center gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-700 shadow-2xl"><FaCheckCircle className="text-emerald-500" />{toast}</div></div>}
+      {processing && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm"><div className="admin-processing-card flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl"><FaSync className="animate-spin text-blue-600" />{processing}</div></div>}
 
       <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-5">
         {cards.map((item) => {
           const Icon = item.icon;
-          const isActive = activeFilter === item.label;
           return (
             <article
               key={item.label}
@@ -172,6 +187,7 @@ export default function MessagesAdminPage() {
       <div className="mt-8 min-h-72 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
+            <button onClick={refresh} disabled={refreshing} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white disabled:cursor-wait disabled:opacity-70" title="Refresh"><FaSync className={refreshing ? "animate-spin" : ""} /></button>
             {cards.map((card) => {
               const isActive = activeFilter === card.label;
               return (
@@ -184,7 +200,6 @@ export default function MessagesAdminPage() {
                 </button>
               );
             })}
-            <button onClick={() => { setActiveFilter("All"); setSearchTerm(""); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white" title="Reset filters"><FaSync /></button>
           </div>
 
           <div className="flex w-full items-center lg:w-auto">
@@ -194,7 +209,7 @@ export default function MessagesAdminPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] border-collapse text-sm">
+          <table className="w-full min-w-[820px] border-collapse text-xs">
             <thead><tr className="bg-orange-100 text-left text-slate-800"><th className="border border-slate-300 px-4 py-3 text-center">Serial No.</th><th className="border border-slate-300 px-4 py-3">Full Name</th><th className="border border-slate-300 px-4 py-3">Email</th><th className="border border-slate-300 px-4 py-3">Subject</th><th className="border border-slate-300 px-4 py-3">Status</th><th className="border border-slate-300 px-4 py-3">Date</th><th className="border border-slate-300 px-4 py-3 text-center">Actions</th></tr></thead>
             <tbody>
               {filteredMessages.map((item, idx) => (

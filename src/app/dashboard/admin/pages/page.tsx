@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { FaEye, FaFileAlt, FaGlobe, FaLock, FaPenNib, FaPlus, FaRegEdit, FaRegTrashAlt, FaSearch, FaSyncAlt, FaTimes } from "react-icons/fa";
+import { FaCheckCircle, FaEye, FaFileAlt, FaGlobe, FaLock, FaPenNib, FaPlus, FaRegEdit, FaRegTrashAlt, FaSearch, FaSpinner, FaSyncAlt, FaTimes } from "react-icons/fa";
 
 type PageStatus = "Public" | "Private" | "Draft" | "Trash";
 type PageFilter = "All" | PageStatus;
@@ -62,6 +62,8 @@ export default function PagesAdminPage() {
   const [editingRecord, setEditingRecord] = useState<PageRow | null>(null);
   const [editForm, setEditForm] = useState<EditablePage | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [processing, setProcessing] = useState<string | null>(null);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -115,21 +117,24 @@ export default function PagesAdminPage() {
 
   const handleDeleteAction = () => {
     if (!pendingDelete) return;
-
-    if (pendingDelete.status === "Trash") {
-      setPages((prev) => prev.filter((item) => item.id !== pendingDelete.id));
-      showToast("Trash page permanently deleted.");
-    } else {
-      setPages((prev) => prev.map((item) => (item.id === pendingDelete.id ? { ...item, status: "Trash" } : item)));
-      showToast("Page moved to Trash.");
-    }
-
-    setPendingDelete(null);
+    setProcessing(pendingDelete.status === "Trash" ? "Deleting page..." : "Moving page to trash...");
+    window.setTimeout(() => {
+      if (pendingDelete.status === "Trash") {
+        setPages((prev) => prev.filter((item) => item.id !== pendingDelete.id));
+        showToast("Trash page permanently deleted.");
+      } else {
+        setPages((prev) => prev.map((item) => (item.id === pendingDelete.id ? { ...item, status: "Trash" } : item)));
+        showToast("Page moved to Trash.");
+      }
+      setPendingDelete(null);
+      setProcessing(null);
+    }, 650);
   };
 
   return (
     <section className="space-y-8">
-      {toast && <div className="fixed right-5 top-5 z-[90] animate-in slide-in-from-top-3 fade-in rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 shadow-lg">{toast}</div>}
+      {toast && <div className="pointer-events-none fixed right-5 top-5 z-[90] w-full max-w-sm"><div className="admin-toast relative flex items-center gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-700 shadow-2xl"><FaCheckCircle className="text-emerald-500" />{toast}</div></div>}
+      {processing && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm"><div className="admin-processing-card flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl"><FaSpinner className="animate-spin text-orange-500" />{processing}</div></div>}
 
       <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-5">
         {pageSummaryCards.map((item) => {
@@ -153,6 +158,22 @@ export default function PagesAdminPage() {
       <div className="min-h-72 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
+            <button onClick={() => {
+              setRefreshing(true);
+              setPages(initialPages);
+              setActiveFilter("All");
+              setSearchTerm("");
+              setPendingDelete(null);
+              setViewingRecord(null);
+              setEditingRecord(null);
+              setEditForm(null);
+              window.setTimeout(() => {
+                setRefreshing(false);
+                showToast("Page list refreshed.");
+              }, 550);
+            }} disabled={refreshing} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white disabled:cursor-wait disabled:opacity-70" title="Refresh data">
+              <FaSyncAlt className={refreshing ? "animate-spin" : ""} />
+            </button>
             {pageSummaryCards.map((card) => {
               const isActive = activeFilter === card.label;
               return (
@@ -165,18 +186,6 @@ export default function PagesAdminPage() {
                 </button>
               );
             })}
-            <button onClick={() => {
-              setPages(initialPages);
-              setActiveFilter("All");
-              setSearchTerm("");
-              setPendingDelete(null);
-              setViewingRecord(null);
-              setEditingRecord(null);
-              setEditForm(null);
-              showToast("Page list refreshed.");
-            }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white" title="Refresh data">
-              <FaSyncAlt />
-            </button>
           </div>
 
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-end lg:w-auto">
@@ -202,7 +211,7 @@ export default function PagesAdminPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-[760px] w-full border-collapse text-sm">
+          <table className="min-w-[760px] w-full border-collapse text-xs">
             <thead>
               <tr className="bg-orange-100 text-left text-slate-800">
                 <th className="border border-slate-300 px-4 py-3 text-center">Serial No</th>

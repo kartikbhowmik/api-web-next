@@ -94,6 +94,8 @@ export default function UsersAdminPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
   const counts = useMemo(() => ({
     Total: initialUsers.length,
@@ -134,8 +136,22 @@ export default function UsersAdminPage() {
   const pageWindowStart = Math.floor((safeCurrentPage - 1) / 5) * 5 + 1;
   const pageNumbers = Array.from({ length: Math.min(5, totalPages - pageWindowStart + 1) }, (_, idx) => pageWindowStart + idx);
 
+  const refreshUsers = () => {
+    setRefreshing(true);
+    setActiveFilter("Total");
+    setSearchTerm("");
+    setCurrentPage(1);
+    setOpenMenuUserId(null);
+    window.setTimeout(() => {
+      setRefreshing(false);
+      setToast("Users refreshed successfully.");
+      window.setTimeout(() => setToast(null), 2800);
+    }, 550);
+  };
+
   return (
     <section className="space-y-8">
+      {toast && <div className="pointer-events-none fixed right-5 top-5 z-[90] w-full max-w-sm"><div className="admin-toast relative flex items-center gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-700 shadow-2xl"><FaCheckCircle className="text-emerald-500" />{toast}</div></div>}
       <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-5">
         {userSummaryCards.map((item) => {
           const Icon = item.icon;
@@ -154,6 +170,7 @@ export default function UsersAdminPage() {
       <div className="min-h-72 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
+            <button onClick={refreshUsers} disabled={refreshing} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white disabled:cursor-wait disabled:opacity-70" title="Refresh data"><FaSyncAlt className={refreshing ? "animate-spin" : ""} /></button>
             {userSummaryCards.map((card) => {
               const isActive = activeFilter === card.label;
               const cardLabel = card.label === "Both" ? "Local + Google" : card.label;
@@ -163,7 +180,6 @@ export default function UsersAdminPage() {
                 </button>
               );
             })}
-            <button onClick={() => { setActiveFilter("Total"); setSearchTerm(""); setCurrentPage(1); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white" title="Refresh data"><FaSyncAlt /></button>
           </div>
 
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-end lg:w-auto">
@@ -176,7 +192,7 @@ export default function UsersAdminPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-[980px] w-full border-collapse text-sm">
+          <table className="min-w-[980px] w-full border-collapse text-xs">
             <thead><tr className="bg-orange-100 text-left text-slate-800"><th className="border border-slate-300 px-4 py-3 text-center">Serial No</th><th className="border border-slate-300 px-4 py-3">Name</th><th className="border border-slate-300 px-4 py-3">Email</th><th className="border border-slate-300 px-4 py-3">Join on</th><th className="border border-slate-300 px-4 py-3">Last Login</th><th className="border border-slate-300 px-4 py-3">Auth Provider</th><th className="border border-slate-300 px-4 py-3">Type</th><th className="border border-slate-300 px-4 py-3">Status</th><th className="border border-slate-300 px-4 py-3 text-center">Actions</th></tr></thead>
             <tbody>{paginatedUsers.length > 0 ? paginatedUsers.map((user, idx) => <tr key={user.id} className="hover:bg-slate-50"><td className="border border-slate-300 px-4 py-3 text-center">{String((currentPage - 1) * ROWS_PER_PAGE + idx + 1).padStart(2, "0")}</td><td className="border border-slate-300 px-4 py-3">{user.name}</td><td className="border border-slate-300 px-4 py-3"><span className="cursor-pointer text-blue-600 hover:underline">{user.email}</span></td><td className="border border-slate-300 px-4 py-3">{user.joinedOn}</td><td className="border border-slate-300 px-4 py-3">{user.lastLogin}</td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${providerPillClassMap[user.authProvider]}`}>{user.authProvider}</span></td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${typePillClassMap[user.type]}`}>{user.type}</span></td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillClassMap[user.status]}`}>{user.status}</span></td><td className="relative border border-slate-300 px-4 py-3 text-center"><button onClick={() => setOpenMenuUserId((prev) => prev === user.id ? null : user.id)} className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-gray-300 text-gray-700 transition hover:bg-gray-100"><FaEllipsisH /></button><div className={`absolute right-4 top-12 z-20 w-36 origin-top-right rounded-lg border border-gray-200 bg-white p-1 text-left shadow-xl transition-all duration-200 ${openMenuUserId === user.id ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}><button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"><FaUsers className="text-xs" /> Profile</button><button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"><FaUserEdit className="text-xs" /> Edit</button></div></td></tr>) : <tr><td colSpan={9} className="border border-slate-300 px-4 py-10 text-center text-sm text-slate-500">No users found.</td></tr>}</tbody>
           </table>
