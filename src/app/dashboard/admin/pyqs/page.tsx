@@ -1,8 +1,19 @@
-export default function PyqsAdminPage() {
+import { Suspense } from "react";
+import PyqsAdminClient, { type PyqAdminTab } from "./PyqsAdminClient";
+
+type PyqsAdminPageProps = {
+  searchParams: Promise<{ tab?: string }>;
+};
+
+const tabs: PyqAdminTab[] = ["sets", "pyqs", "categories", "subjects", "chapters"];
+
+export default async function PyqsAdminPage({ searchParams }: PyqsAdminPageProps) {
+  const params = await searchParams;
+  const initialTab = tabs.includes(params.tab as PyqAdminTab) ? (params.tab as PyqAdminTab) : "sets";
+
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-gray-900">Pyqs Page Title</h2>
-      <p className="mt-3 text-gray-600">Pagr Title</p>
-    </section>
+    <Suspense fallback={<div className="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-500 shadow-sm">Loading PYQ dashboard...</div>}>
+      <PyqsAdminClient initialTab={initialTab} />
+    </Suspense>
   );
 }
