@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   FaArrowLeft,
   FaArrowRight,
@@ -84,6 +85,7 @@ const tabs = [
 
 const cards: CardFilter[] = ["Total", "Public", "Private", "Draft", "Trash"];
 const pills: PillFilter[] = ["All", "Public", "Private", "Draft", "Trash"];
+const validTabs = new Set<TabKey>(tabs.map((tab) => tab.key));
 
 const cardStyles: Record<CardFilter, { icon: typeof FaBlog; color: string; soft: string; border: string; text: string }> = {
   Total: { icon: FaLayerGroup, color: "bg-slate-900", soft: "bg-slate-50", border: "border-slate-200", text: "text-slate-900" },
@@ -258,8 +260,12 @@ function LoadingRows() {
 }
 
 export default function BlogsAdminPage() {
-  const [activeTab, setActiveTab] = useState<TabKey>("blogs");
-  const [loadedTabs, setLoadedTabs] = useState<Set<TabKey>>(new Set(["blogs"]));
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab") as TabKey | null;
+  const activeTab = tabParam && validTabs.has(tabParam) ? tabParam : "blogs";
+  const [loadedTabs, setLoadedTabs] = useState<Set<TabKey>>(() => new Set([activeTab]));
   const [tabLoading, setTabLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [cardFilter, setCardFilter] = useState<CardFilter>("Total");
@@ -315,8 +321,12 @@ export default function BlogsAdminPage() {
   };
 
   const switchTab = (tab: TabKey) => {
-    setActiveTab(tab);
     resetFilters();
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === "blogs") params.delete("tab");
+    else params.set("tab", tab);
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
     if (loadedTabs.has(tab)) return;
 
     setTabLoading(true);

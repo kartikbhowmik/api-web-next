@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   FaArrowLeft,
   FaArrowRight,
@@ -53,6 +54,7 @@ const mainTabs: { key: MainTab; label: string; icon: React.ComponentType<{ class
   { key: "youtube", label: "Youtube", icon: FaYoutube },
   { key: "s3", label: "AWS S3", icon: FaAws },
 ];
+const validTabs = new Set<MainTab>(mainTabs.map((tab) => tab.key));
 
 const youtubeCards: CardDef<YoutubeFilter>[] = [
   { label: "Total", icon: FaFolder, colorClass: "text-blue-500", borderClass: "border-blue-500", hoverClass: "hover:bg-blue-500", activeBgClass: "bg-blue-500" },
@@ -115,7 +117,11 @@ const statusColors: Record<Status, string> = {
 };
 
 export default function UploadsAdminPage() {
-  const [activeTab, setActiveTab] = useState<MainTab>("youtube");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab") as MainTab | null;
+  const activeTab = tabParam && validTabs.has(tabParam) ? tabParam : "youtube";
   const [youtubeCardFilter, setYoutubeCardFilter] = useState<YoutubeFilter>("Total");
   const [youtubePillFilter, setYoutubePillFilter] = useState<YoutubeFilter>("Total");
   const [s3CardFilter, setS3CardFilter] = useState<S3Filter>("Total");
@@ -124,6 +130,16 @@ export default function UploadsAdminPage() {
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const perPage = 5;
+
+  const switchTab = (tab: MainTab) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === "youtube") params.delete("tab");
+    else params.set("tab", tab);
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    setCurrentPage(1);
+    setMenuOpenId(null);
+  };
 
   const handleRefresh = () => {
     setSearchTerm("");
@@ -205,9 +221,7 @@ export default function UploadsAdminPage() {
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setActiveTab(tab.key);
-                setCurrentPage(1);
-                setMenuOpenId(null);
+                switchTab(tab.key);
               }}
               className={`cursor-pointer whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition-all duration-300 ${
                 activeTab === tab.key
