@@ -25,8 +25,8 @@ const PYQSubjectSchema = new Schema(
 
     status: {
       type: String,
-      enum: ["public", "private"],
-      default: "public",
+      enum: ["public", "private", "draft", "trash"],
+      default: "draft",
       index: true,
     },
   },

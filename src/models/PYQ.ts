@@ -56,7 +56,7 @@ const PYQSchema = new Schema(
 
     status: {
       type: String,
-      enum: ["public", "private", "draft"],
+      enum: ["public", "private", "draft", "trash"],
       default: "draft",
       index: true,
     },

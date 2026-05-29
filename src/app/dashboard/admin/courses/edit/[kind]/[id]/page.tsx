@@ -50,5 +50,5 @@ export default async function EditCourseEntityPage({ params }: EditCourseEntityP
   const { kind, id } = await params;
   const safeKind = validKinds.includes(kind as CourseEditorKind) ? (kind as CourseEditorKind) : "course";
 
-  return <CourseEditorForm kind={safeKind} mode="edit" initialValues={demoValues[safeKind][id]} />;
+  return <CourseEditorForm kind={safeKind} mode="edit" entityId={id} initialValues={demoValues[safeKind][id]} />;
 }

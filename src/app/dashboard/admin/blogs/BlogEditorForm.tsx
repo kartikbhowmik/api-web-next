@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   FaArrowLeft,
   FaCheck,
@@ -42,6 +43,7 @@ type BlogFormState = {
 type BlogEditorFormProps = {
   mode: "create" | "edit";
   initialValues?: Partial<BlogFormState>;
+  entityId?: string;
 };
 
 const defaultValues: BlogFormState = {
@@ -70,11 +72,13 @@ function slugify(value: string) {
     .replace(/^-+|-+$/g, "");
 }
 
-export default function BlogEditorForm({ mode, initialValues }: BlogEditorFormProps) {
+export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEditorFormProps) {
+  const router = useRouter();
   const [form, setForm] = useState<BlogFormState>({ ...defaultValues, ...initialValues });
   const [slugEdited, setSlugEdited] = useState(Boolean(initialValues?.slug));
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof BlogFormState, string>>>({});
 
   const tagList = useMemo(
@@ -107,15 +111,43 @@ export default function BlogEditorForm({ mode, initialValues }: BlogEditorFormPr
     return Object.keys(nextErrors).length === 0;
   };
 
-  const saveBlog = () => {
+  const normalizeApiErrors = (issues?: Array<{ field?: string; message?: string }>) => {
+    return (issues ?? []).reduce<Partial<Record<keyof BlogFormState, string>>>((acc, issue) => {
+      if (issue.field && issue.field in defaultValues) acc[issue.field as keyof BlogFormState] = issue.message ?? "Invalid value";
+      return acc;
+    }, {});
+  };
+
+  const buildPayload = () => ({
+    ...form,
+    tags: tagList,
+  });
+
+  const saveBlog = async () => {
     if (!validate()) return;
 
     setSaving(true);
-    window.setTimeout(() => {
-      setSaving(false);
-      setToast(mode === "create" ? "Blog draft created successfully." : "Blog updated successfully.");
+    setApiError(null);
+    try {
+      const response = await fetch(mode === "create" ? "/api/v1/admin/blogs" : `/api/v1/admin/blogs/${entityId}`, {
+        method: mode === "create" ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildPayload()),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setErrors(normalizeApiErrors(payload.errors));
+        setApiError(payload.message ?? "Unable to save blog.");
+        return;
+      }
+      setToast(payload.message ?? (mode === "create" ? "Blog draft created successfully." : "Blog updated successfully."));
+      router.refresh();
       window.setTimeout(() => setToast(null), 2800);
-    }, 750);
+    } catch {
+      setApiError("Network error while saving blog. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -312,6 +344,8 @@ export default function BlogEditorForm({ mode, initialValues }: BlogEditorFormPr
           </div>
         </aside>
       </div>
+
+      {apiError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{apiError}</div>}
 
       {saving && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm">

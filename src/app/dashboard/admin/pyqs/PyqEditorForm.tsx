@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FaArrowLeft, FaBook, FaBoxes, FaCheckCircle, FaEye, FaFileAlt, FaFolder, FaLink, FaListOl, FaQuestionCircle, FaSave, FaSpinner, FaTags } from "react-icons/fa";
 
 export type PyqEditorKind = "set" | "pyq" | "category" | "subject" | "chapter";
@@ -36,6 +37,7 @@ type PyqEditorFormProps = {
   kind: PyqEditorKind;
   mode: "create" | "edit";
   initialValues?: Partial<PyqFormState>;
+  entityId?: string;
 };
 
 const titles: Record<PyqEditorKind, { label: string; icon: React.ReactNode; backTab: string }> = {
@@ -80,11 +82,13 @@ function toNumber(value: string) {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
 
-export default function PyqEditorForm({ kind, mode, initialValues }: PyqEditorFormProps) {
+export default function PyqEditorForm({ kind, mode, initialValues, entityId }: PyqEditorFormProps) {
+  const router = useRouter();
   const [form, setForm] = useState({ ...defaults, ...initialValues });
   const [slugEdited, setSlugEdited] = useState(Boolean(initialValues?.slug));
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const meta = titles[kind];
 
@@ -109,14 +113,63 @@ export default function PyqEditorForm({ kind, mode, initialValues }: PyqEditorFo
     return Object.keys(nextErrors).length === 0;
   };
 
-  const save = () => {
+  const normalizeApiErrors = (issues?: Array<{ field?: string; message?: string }>) => {
+    return (issues ?? []).reduce<Record<string, string | undefined>>((acc, issue) => {
+      if (issue.field) acc[issue.field] = issue.message ?? "Invalid value";
+      return acc;
+    }, {});
+  };
+
+  const endpointMap: Record<PyqEditorKind, string> = {
+    set: "/api/v1/admin/pyq-sets",
+    pyq: "/api/v1/admin/pyqs",
+    category: "/api/v1/admin/pyq-categories",
+    subject: "/api/v1/admin/pyq-subjects",
+    chapter: "/api/v1/admin/pyq-chapters",
+  };
+
+  const buildPayload = () => {
+    if (kind === "pyq") {
+      return {
+        question: form.question,
+        options: form.options.split("\n").map((text) => ({ text: text.trim() })).filter((option) => option.text),
+        answer: form.answer,
+        video: form.thumbnail,
+        level: form.level,
+        pyq_set_id: form.pyq_set_id,
+        subject_id: form.subject_id,
+        chapter_id: form.chapter_id,
+        total_bookmarks: form.total_bookmarks,
+        status: form.status,
+      };
+    }
+    return form;
+  };
+
+  const save = async () => {
     if (!validate()) return;
     setSaving(true);
-    window.setTimeout(() => {
-      setSaving(false);
-      setToast(`${meta.label} ${mode === "create" ? "created" : "updated"} successfully.`);
+    setApiError(null);
+    try {
+      const response = await fetch(mode === "create" ? endpointMap[kind] : `${endpointMap[kind]}/${entityId}`, {
+        method: mode === "create" ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildPayload()),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setErrors(normalizeApiErrors(payload.errors));
+        setApiError(payload.message ?? `Unable to save ${meta.label.toLowerCase()}.`);
+        return;
+      }
+      setToast(payload.message ?? `${meta.label} ${mode === "create" ? "created" : "updated"} successfully.`);
+      router.refresh();
       window.setTimeout(() => setToast(null), 2800);
-    }, 750);
+    } catch {
+      setApiError(`Network error while saving ${meta.label.toLowerCase()}. Please try again.`);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const primaryName = kind === "pyq" ? form.question : form.name;
@@ -139,6 +192,8 @@ export default function PyqEditorForm({ kind, mode, initialValues }: PyqEditorFo
           <button type="button" onClick={save} disabled={saving} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-70">{saving ? <FaSpinner className="animate-spin" /> : <FaSave />} Save</button>
         </div>
       </div>
+
+      {apiError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{apiError}</div>}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-5">
