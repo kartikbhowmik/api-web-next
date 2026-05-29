@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import axios from "axios";
+import { extractApiError } from "@/lib/api-client";
 import {
   FaArrowLeft,
   FaArrowRight,
@@ -18,6 +20,7 @@ import {
 import { MdMarkEmailUnread } from "react-icons/md";
 
 type MessageStatus = "New" | "Replied" | "Spam" | "Trash";
+type ApiMessageStatus = "submitted" | "replied" | "spam" | "trash";
 type MessageFilter = "All" | MessageStatus;
 
 type MessageCard = {
@@ -34,11 +37,37 @@ type MessageRow = {
   fullName: string;
   email: string;
   subject: string;
+  message: string;
+  replyContent: string;
   status: MessageStatus;
   date: string;
 };
 
-type EditableMessage = Omit<MessageRow, "id">;
+type EditableMessage = Pick<MessageRow, "fullName" | "email" | "subject" | "message" | "replyContent" | "status">;
+
+type MessageApiData = {
+  id: string;
+  fullname: string;
+  email: string;
+  subject: string;
+  message: string;
+  reply_content: string;
+  status: ApiMessageStatus;
+  createdAt: string;
+  updatedAt?: string;
+};
+
+type MessageListResponse = {
+  success: boolean;
+  message: string;
+  data: MessageApiData[];
+};
+
+type MessageMutationResponse = {
+  success: boolean;
+  message: string;
+  data?: MessageApiData;
+};
 
 const cards: MessageCard[] = [
   { label: "All", icon: FaEnvelope, colorClass: "text-blue-500", borderClass: "border-blue-500", hoverClass: "hover:bg-blue-500", activeBgClass: "bg-blue-500" },
@@ -48,18 +77,41 @@ const cards: MessageCard[] = [
   { label: "Trash", icon: FaRegTrashAlt, colorClass: "text-rose-500", borderClass: "border-rose-500", hoverClass: "hover:bg-rose-500", activeBgClass: "bg-rose-500" },
 ];
 
-const initialMessages: MessageRow[] = [
-  { id: "m1", fullName: "Kartik Bhowmik", email: "kartikbhowmik158@gmail.com", subject: "Feedback", status: "New", date: "01 Apr 2026" },
-  { id: "m2", fullName: "Rohit Sharma", email: "rohitsharma@gmail.com", subject: "Feedback", status: "Replied", date: "03 Apr 2026" },
-  { id: "m3", fullName: "Hitesh Choudhary", email: "hiteshchoudhary@gmail.com", subject: "Support Request", status: "Spam", date: "05 Apr 2026" },
-  { id: "m4", fullName: "Piyush Garg", email: "piyushgarg@gmail.com", subject: "Payment Failure", status: "Trash", date: "08 Apr 2026" },
-  { id: "m5", fullName: "Ananya Sen", email: "ananyasen@example.com", subject: "Course Inquiry", status: "New", date: "10 Apr 2026" },
-  { id: "m6", fullName: "Vikram Malhotra", email: "vikram.m@gmail.com", subject: "Refund Status", status: "Replied", date: "12 Apr 2026" },
-  { id: "m7", fullName: "Sarah Jenkins", email: "sarah.j@outlook.com", subject: "Promo Offers", status: "Spam", date: "15 Apr 2026" },
-  { id: "m8", fullName: "Kabir Das", email: "kabirdas@gmail.com", subject: "Certificate Mistake", status: "New", date: "18 Apr 2026" },
-  { id: "m9", fullName: "Meera Patel", email: "meera.patel@yahoo.com", subject: "Corporate Portal", status: "Replied", date: "21 Apr 2026" },
-  { id: "m10", fullName: "David Miller", email: "davidm@example.com", subject: "Broken Link", status: "Trash", date: "25 Apr 2026" },
-];
+
+const statusToApiStatus: Record<MessageStatus, ApiMessageStatus> = {
+  New: "submitted",
+  Replied: "replied",
+  Spam: "spam",
+  Trash: "trash",
+};
+
+const apiStatusToStatus: Record<ApiMessageStatus, MessageStatus> = {
+  submitted: "New",
+  replied: "Replied",
+  spam: "Spam",
+  trash: "Trash",
+};
+
+function formatMessageDate(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return value;
+
+  return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function mapMessageToRow(message: MessageApiData): MessageRow {
+  return {
+    id: message.id,
+    fullName: message.fullname,
+    email: message.email,
+    subject: message.subject,
+    message: message.message,
+    replyContent: message.reply_content,
+    status: apiStatusToStatus[message.status],
+    date: formatMessageDate(message.createdAt),
+  };
+}
 
 const statusPillStyles: Record<MessageStatus, string> = {
   New: "bg-purple-100 text-purple-700 border-purple-200",
@@ -71,19 +123,45 @@ const statusPillStyles: Record<MessageStatus, string> = {
 export default function MessagesAdminPage() {
   const [activeFilter, setActiveFilter] = useState<MessageFilter>("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [messages, setMessages] = useState<MessageRow[]>(initialMessages);
+  const [messages, setMessages] = useState<MessageRow[]>([]);
   const [pendingDelete, setPendingDelete] = useState<MessageRow | null>(null);
   const [viewingRecord, setViewingRecord] = useState<MessageRow | null>(null);
   const [editingRecord, setEditingRecord] = useState<MessageRow | null>(null);
   const [editForm, setEditForm] = useState<EditableMessage | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
   const [processing, setProcessing] = useState<string | null>(null);
+  const perPage = 10;
 
-  const showToast = (message: string) => {
+  const showToast = useCallback((message: string) => {
     setToast(message);
     setTimeout(() => setToast(null), 2200);
-  };
+  }, []);
+
+  const loadMessages = useCallback(
+    async ({ showLoader = true, successMessage }: { showLoader?: boolean; successMessage?: string } = {}) => {
+      if (showLoader) setLoading(true);
+
+      try {
+        const response = await axios.get<MessageListResponse>("/api/v1/admin/messages");
+
+        setMessages(response.data.data.map(mapMessageToRow));
+        if (successMessage) showToast(successMessage);
+      } catch (error) {
+        const apiError = extractApiError(error);
+        showToast(apiError.message);
+      } finally {
+        if (showLoader) setLoading(false);
+      }
+    },
+    [showToast],
+  );
+
+  useEffect(() => {
+    void loadMessages();
+  }, [loadMessages]);
 
   const counts = useMemo(() => {
     const byStatus = messages.reduce(
@@ -107,35 +185,63 @@ export default function MessagesAdminPage() {
     const q = searchTerm.trim().toLowerCase();
     return messages.filter((item) => {
       const matchesFilter = activeFilter === "All" || item.status === activeFilter;
-      const matchesSearch = q.length === 0 || [item.fullName, item.email, item.subject, item.status, item.date].some((v) => v.toLowerCase().includes(q));
+      const matchesSearch = q.length === 0 || [item.fullName, item.email, item.subject, item.message, item.status, item.date].some((v) => v.toLowerCase().includes(q));
       return matchesFilter && matchesSearch;
     });
   }, [activeFilter, searchTerm, messages]);
 
-  const refresh = () => {
+  const totalPages = Math.max(1, Math.ceil(filteredMessages.length / perPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedMessages = filteredMessages.slice((safePage - 1) * perPage, safePage * perPage);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeFilter, searchTerm]);
+
+  const refresh = async () => {
     setRefreshing(true);
     setActiveFilter("All");
     setSearchTerm("");
-    window.setTimeout(() => {
-      setRefreshing(false);
-      showToast("Messages refreshed successfully.");
-    }, 550);
+    setCurrentPage(1);
+    await loadMessages({ showLoader: false, successMessage: "Messages refreshed successfully." });
+    setRefreshing(false);
   };
 
-  const handleDeleteAction = () => {
+  const handleDeleteAction = async () => {
     if (!pendingDelete) return;
-    setProcessing(pendingDelete.status === "Trash" ? "Deleting message..." : "Moving message to trash...");
-    window.setTimeout(() => {
-      if (pendingDelete.status === "Trash") {
+    const isPermanentDelete = pendingDelete.status === "Trash";
+
+    setProcessing(isPermanentDelete ? "Deleting message..." : "Moving message to trash...");
+
+    try {
+      if (isPermanentDelete) {
+        const response = await axios.delete<{ success: boolean; message: string }>(`/api/v1/admin/messages/${pendingDelete.id}`);
+
         setMessages((prev) => prev.filter((item) => item.id !== pendingDelete.id));
-        showToast("Trash record permanently deleted.");
+        setViewingRecord((prev) => (prev?.id === pendingDelete.id ? null : prev));
+        showToast(response.data.message || "Trash record permanently deleted.");
       } else {
-        setMessages((prev) => prev.map((item) => (item.id === pendingDelete.id ? { ...item, status: "Trash" } : item)));
-        showToast("Record moved to Trash.");
+        const response = await axios.patch<MessageMutationResponse>(`/api/v1/admin/messages/${pendingDelete.id}`, {
+          status: "trash",
+        });
+        const updatedMessage = response.data.data;
+
+        if (updatedMessage) {
+          const updatedRow = mapMessageToRow(updatedMessage);
+          setMessages((prev) => prev.map((item) => (item.id === updatedRow.id ? updatedRow : item)));
+          setViewingRecord((prev) => (prev?.id === updatedRow.id ? updatedRow : prev));
+        }
+
+        showToast(response.data.message || "Record moved to Trash.");
       }
+
       setPendingDelete(null);
+    } catch (error) {
+      const apiError = extractApiError(error);
+      showToast(apiError.message);
+    } finally {
       setProcessing(null);
-    }, 650);
+    }
   };
 
   const openEditPopup = (record: MessageRow) => {
@@ -144,20 +250,43 @@ export default function MessagesAdminPage() {
       fullName: record.fullName,
       email: record.email,
       subject: record.subject,
+      message: record.message,
+      replyContent: record.replyContent,
       status: record.status,
-      date: record.date,
     });
   };
 
-  const handleEditUpdate = () => {
+  const handleEditUpdate = async () => {
     if (!editingRecord || !editForm) return;
 
-    setMessages((prev) =>
-      prev.map((item) => (item.id === editingRecord.id ? { ...item, ...editForm } : item)),
-    );
-    setEditingRecord(null);
-    setEditForm(null);
-    showToast("Record updated successfully.");
+    setProcessing("Updating message...");
+
+    try {
+      const response = await axios.patch<MessageMutationResponse>(`/api/v1/admin/messages/${editingRecord.id}`, {
+        fullname: editForm.fullName,
+        email: editForm.email,
+        subject: editForm.subject,
+        message: editForm.message,
+        reply_content: editForm.replyContent,
+        status: statusToApiStatus[editForm.status],
+      });
+      const updatedMessage = response.data.data;
+
+      if (updatedMessage) {
+        const updatedRow = mapMessageToRow(updatedMessage);
+        setMessages((prev) => prev.map((item) => (item.id === updatedRow.id ? updatedRow : item)));
+        setViewingRecord((prev) => (prev?.id === updatedRow.id ? updatedRow : prev));
+      }
+
+      setEditingRecord(null);
+      setEditForm(null);
+      showToast(response.data.message || "Record updated successfully.");
+    } catch (error) {
+      const apiError = extractApiError(error);
+      showToast(apiError.message);
+    } finally {
+      setProcessing(null);
+    }
   };
 
   return (
@@ -187,7 +316,7 @@ export default function MessagesAdminPage() {
       <div className="mt-8 min-h-72 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
-            <button onClick={refresh} disabled={refreshing} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white disabled:cursor-wait disabled:opacity-70" title="Refresh"><FaSync className={refreshing ? "animate-spin" : ""} /></button>
+            <button onClick={() => void refresh()} disabled={refreshing} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white disabled:cursor-wait disabled:opacity-70" title="Refresh"><FaSync className={refreshing ? "animate-spin" : ""} /></button>
             {cards.map((card) => {
               const isActive = activeFilter === card.label;
               return (
@@ -212,20 +341,34 @@ export default function MessagesAdminPage() {
           <table className="w-full min-w-[820px] border-collapse text-xs">
             <thead><tr className="bg-orange-100 text-left text-slate-800"><th className="border border-slate-300 px-4 py-3 text-center">Serial No.</th><th className="border border-slate-300 px-4 py-3">Full Name</th><th className="border border-slate-300 px-4 py-3">Email</th><th className="border border-slate-300 px-4 py-3">Subject</th><th className="border border-slate-300 px-4 py-3">Status</th><th className="border border-slate-300 px-4 py-3">Date</th><th className="border border-slate-300 px-4 py-3 text-center">Actions</th></tr></thead>
             <tbody>
-              {filteredMessages.map((item, idx) => (
-                <tr key={item.id} className="transition-colors duration-150 hover:bg-slate-50">
-                  <td className="border border-slate-300 px-4 py-3 text-center font-medium text-gray-600">{String(idx + 1).padStart(2, "0")}</td>
-                  <td className="border border-slate-300 px-4 py-3 font-medium text-gray-800">{item.fullName}</td><td className="border border-slate-300 px-4 py-3 text-gray-600">{item.email}</td><td className="border border-slate-300 px-4 py-3 text-gray-700">{item.subject}</td>
-                  <td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillStyles[item.status]}`}>{item.status}</span></td>
-                  <td className="border border-slate-300 px-4 py-3 text-gray-600">{item.date}</td>
-                  <td className="border border-slate-300 px-4 py-3"><div className="flex items-center justify-center gap-4 text-base"><button onClick={() => setViewingRecord(item)} className="cursor-pointer text-emerald-600 transition-colors hover:text-emerald-800" title="Read message"><FaEye /></button><button onClick={() => openEditPopup(item)} className="cursor-pointer text-blue-600 transition-colors hover:text-blue-800" title="Edit message"><FaRegEdit /></button><button onClick={() => setPendingDelete(item)} className="cursor-pointer text-rose-600 transition-colors hover:text-rose-800" title="Delete message"><FaRegTrashAlt /></button></div></td>
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="border border-slate-300 px-4 py-10 text-center text-sm font-semibold text-gray-500">
+                    Loading messages...
+                  </td>
                 </tr>
-              ))}
+              ) : paginatedMessages.length ? (
+                paginatedMessages.map((item, idx) => (
+                  <tr key={item.id} className="transition-colors duration-150 hover:bg-slate-50">
+                    <td className="border border-slate-300 px-4 py-3 text-center font-medium text-gray-600">{String((safePage - 1) * perPage + idx + 1).padStart(2, "0")}</td>
+                    <td className="border border-slate-300 px-4 py-3 font-medium text-gray-800">{item.fullName}</td><td className="border border-slate-300 px-4 py-3 text-gray-600">{item.email}</td><td className="border border-slate-300 px-4 py-3 text-gray-700">{item.subject}</td>
+                    <td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillStyles[item.status]}`}>{item.status}</span></td>
+                    <td className="border border-slate-300 px-4 py-3 text-gray-600">{item.date}</td>
+                    <td className="border border-slate-300 px-4 py-3"><div className="flex items-center justify-center gap-4 text-base"><button onClick={() => setViewingRecord(item)} className="cursor-pointer text-emerald-600 transition-colors hover:text-emerald-800" title="Read message"><FaEye /></button><button onClick={() => openEditPopup(item)} className="cursor-pointer text-blue-600 transition-colors hover:text-blue-800" title="Edit message"><FaRegEdit /></button><button onClick={() => setPendingDelete(item)} className="cursor-pointer text-rose-600 transition-colors hover:text-rose-800" title="Delete message"><FaRegTrashAlt /></button></div></td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={7} className="border border-slate-300 px-4 py-10 text-center text-sm font-semibold text-gray-500">
+                    No messages found.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
 
-        <div className="flex flex-wrap flex-col gap-3 pt-4 text-sm sm:flex-row sm:items-center sm:justify-between"><span className="text-xs text-slate-600 sm:text-sm">Showing <b>10</b> recoards <b>(01-10)</b> out-of <b>96</b>.</span><div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:justify-center sm:gap-3 sm:overflow-visible sm:px-0 text-sm"><button className="flex h-8 w-8 cursor-pointer flex-none items-center justify-center rounded border border-orange-400 bg-white font-semibold text-orange-500 transition-colors duration-300 hover:bg-orange-500 hover:text-white"><FaArrowLeft /></button>{Array.from({ length: 10 }, (_, idx) => idx + 1).map((pageNo) => (<button key={pageNo} className={`flex h-8 w-8 cursor-pointer flex-none items-center justify-center rounded border border-orange-400 font-semibold transition-colors duration-300 ${pageNo === 1 ? "bg-orange-500 text-white" : "bg-white text-orange-500 hover:bg-orange-500 hover:text-white"}`}>{pageNo}</button>))}<button className="flex h-8 w-8 cursor-pointer flex-none items-center justify-center rounded border border-orange-400 bg-white font-semibold text-orange-500 transition-colors duration-300 hover:bg-orange-500 hover:text-white"><FaArrowRight /></button></div></div>
+        <div className="flex flex-col gap-3 pt-4 text-sm sm:flex-row sm:items-center sm:justify-between"><span className="text-xs text-slate-600 sm:text-sm">Showing <b>{paginatedMessages.length}</b> records <b>({filteredMessages.length ? (safePage - 1) * perPage + 1 : 0}-{(safePage - 1) * perPage + paginatedMessages.length})</b> out of <b>{filteredMessages.length}</b>.</span><div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 text-sm sm:mx-0 sm:justify-center sm:gap-3 sm:overflow-visible sm:px-0"><button type="button" onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))} disabled={safePage === 1} className="flex h-8 w-8 cursor-pointer flex-none items-center justify-center rounded border border-orange-400 bg-white font-semibold text-orange-500 transition-colors duration-300 hover:bg-orange-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"><FaArrowLeft /></button>{Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNo) => (<button key={pageNo} type="button" onClick={() => setCurrentPage(pageNo)} className={`flex h-8 w-8 cursor-pointer flex-none items-center justify-center rounded border border-orange-400 font-semibold transition-colors duration-300 ${pageNo === safePage ? "bg-orange-500 text-white" : "bg-white text-orange-500 hover:bg-orange-500 hover:text-white"}`}>{pageNo}</button>))}<button type="button" onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))} disabled={safePage === totalPages} className="flex h-8 w-8 cursor-pointer flex-none items-center justify-center rounded border border-orange-400 bg-white font-semibold text-orange-500 transition-colors duration-300 hover:bg-orange-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"><FaArrowRight /></button></div></div>
       </div>
 
       {pendingDelete && (
@@ -234,10 +377,10 @@ export default function MessagesAdminPage() {
           <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <button onClick={() => setPendingDelete(null)} className="absolute right-3 top-3 cursor-pointer text-gray-400 hover:text-gray-600"><FaTimes /></button>
             <h3 className="text-lg font-semibold text-gray-900">{pendingDelete.status === "Trash" ? "Permanently delete record?" : "Move this record to Trash?"}</h3>
-            <p className="mt-2 text-sm text-gray-600">{pendingDelete.status === "Trash" ? "This trash record will be permanently removed from the list." : "This record will be moved to Trash. You can restore later when API is added."}</p>
+            <p className="mt-2 text-sm text-gray-600">{pendingDelete.status === "Trash" ? "This trash record will be permanently removed from the list." : "This record will be moved to Trash. You can restore it by editing the status before permanent deletion."}</p>
             <div className="mt-6 flex items-center justify-end gap-3">
               <button onClick={() => setPendingDelete(null)} className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button>
-              <button onClick={handleDeleteAction} className="cursor-pointer rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Delete</button>
+              <button onClick={() => void handleDeleteAction()} className="cursor-pointer rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Delete</button>
             </div>
           </div>
         </div>
@@ -254,6 +397,8 @@ export default function MessagesAdminPage() {
               <p><span className="font-semibold">Email:</span> {viewingRecord.email}</p>
               <p><span className="font-semibold">Subject:</span> {viewingRecord.subject}</p>
               <p><span className="font-semibold">Date:</span> {viewingRecord.date}</p>
+              <p className="sm:col-span-2"><span className="font-semibold">Message:</span> {viewingRecord.message}</p>
+              {viewingRecord.replyContent && <p className="sm:col-span-2"><span className="font-semibold">Reply:</span> {viewingRecord.replyContent}</p>}
               <p className="sm:col-span-2"><span className="font-semibold">Status:</span> <span className={`ml-2 inline-flex rounded-full border px-2 py-0.5 text-xs ${statusPillStyles[viewingRecord.status]}`}>{viewingRecord.status}</span></p>
             </div>
           </div>
@@ -270,14 +415,15 @@ export default function MessagesAdminPage() {
               <input value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })} className="h-10 rounded border border-gray-300 px-3 text-sm" placeholder="Full name" />
               <input value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="h-10 rounded border border-gray-300 px-3 text-sm" placeholder="Email" />
               <input value={editForm.subject} onChange={(e) => setEditForm({ ...editForm, subject: e.target.value })} className="h-10 rounded border border-gray-300 px-3 text-sm" placeholder="Subject" />
-              <input value={editForm.date} onChange={(e) => setEditForm({ ...editForm, date: e.target.value })} className="h-10 rounded border border-gray-300 px-3 text-sm" placeholder="Date (e.g. 01 Apr 2026)" />
-              <select value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value as MessageStatus })} className="h-10 rounded border border-gray-300 px-3 text-sm sm:col-span-2">
+              <select value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value as MessageStatus })} className="h-10 rounded border border-gray-300 px-3 text-sm">
                 <option value="New">New</option><option value="Replied">Replied</option><option value="Spam">Spam</option><option value="Trash">Trash</option>
               </select>
+              <textarea value={editForm.message} onChange={(e) => setEditForm({ ...editForm, message: e.target.value })} className="min-h-28 rounded border border-gray-300 px-3 py-2 text-sm sm:col-span-2" placeholder="Message" />
+              <textarea value={editForm.replyContent} onChange={(e) => setEditForm({ ...editForm, replyContent: e.target.value })} className="min-h-24 rounded border border-gray-300 px-3 py-2 text-sm sm:col-span-2" placeholder="Internal reply note" />
             </div>
             <div className="mt-6 flex items-center justify-end gap-3">
               <button onClick={() => { setEditingRecord(null); setEditForm(null); }} className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Cancel</button>
-              <button onClick={handleEditUpdate} className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Update</button>
+              <button onClick={() => void handleEditUpdate()} className="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Update</button>
             </div>
           </div>
         </div>
