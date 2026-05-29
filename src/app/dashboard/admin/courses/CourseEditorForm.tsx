@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   FaArrowLeft,
   FaBookOpen,
@@ -62,6 +63,7 @@ type CourseEditorFormProps = {
   kind: CourseEditorKind;
   mode: "create" | "edit";
   initialValues?: Partial<CourseFormState & ClassFormState & CategoryFormState>;
+  entityId?: string;
 };
 
 const titles: Record<CourseEditorKind, string> = {
@@ -117,12 +119,14 @@ function toNumber(value: string) {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
 
-export default function CourseEditorForm({ kind, mode, initialValues }: CourseEditorFormProps) {
+export default function CourseEditorForm({ kind, mode, initialValues, entityId }: CourseEditorFormProps) {
+  const router = useRouter();
   const defaultValues = kind === "course" ? courseDefaults : kind === "class" ? classDefaults : categoryDefaults;
   const [form, setForm] = useState({ ...defaultValues, ...initialValues });
   const [slugEdited, setSlugEdited] = useState(Boolean(initialValues?.slug));
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const title = titles[kind];
 
@@ -157,15 +161,53 @@ export default function CourseEditorForm({ kind, mode, initialValues }: CourseEd
     return Object.keys(nextErrors).length === 0;
   };
 
-  const save = () => {
+  const normalizeApiErrors = (issues?: Array<{ field?: string; message?: string }>) => {
+    return (issues ?? []).reduce<Record<string, string | undefined>>((acc, issue) => {
+      if (issue.field) acc[issue.field] = issue.message ?? "Invalid value";
+      return acc;
+    }, {});
+  };
+
+  const endpoint = kind === "course" ? "/api/v1/admin/courses" : kind === "class" ? "/api/v1/admin/classes" : "/api/v1/admin/course-categories";
+
+  const buildPayload = () => {
+    if (kind === "course") {
+      const values = form as CourseFormState;
+      return values;
+    }
+    if (kind === "class") {
+      const values = form as ClassFormState;
+      return { ...values, notes: values.notes };
+    }
+    const values = form as CategoryFormState;
+    return values;
+  };
+
+  const save = async () => {
     if (!validate()) return;
 
     setSaving(true);
-    window.setTimeout(() => {
-      setSaving(false);
-      setToast(`${title} ${mode === "create" ? "created" : "updated"} successfully.`);
+    setApiError(null);
+    try {
+      const response = await fetch(mode === "create" ? endpoint : `${endpoint}/${entityId}`, {
+        method: mode === "create" ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildPayload()),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setErrors(normalizeApiErrors(payload.errors));
+        setApiError(payload.message ?? `Unable to save ${title.toLowerCase()}.`);
+        return;
+      }
+      setToast(payload.message ?? `${title} ${mode === "create" ? "created" : "updated"} successfully.`);
+      router.refresh();
       window.setTimeout(() => setToast(null), 2800);
-    }, 750);
+    } catch {
+      setApiError(`Network error while saving ${title.toLowerCase()}. Please try again.`);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -193,6 +235,8 @@ export default function CourseEditorForm({ kind, mode, initialValues }: CourseEd
           </button>
         </div>
       </div>
+
+      {apiError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{apiError}</div>}
 
       {kind === "course" && "name" in form && <CourseFields form={form as CourseFormState} errors={errors} slugEdited={slugEdited} setSlugEdited={setSlugEdited} updateField={updateField} />}
       {kind === "class" && "title" in form && <ClassFields form={form as ClassFormState} errors={errors} notesList={notesList} slugEdited={slugEdited} setSlugEdited={setSlugEdited} updateField={updateField} />}

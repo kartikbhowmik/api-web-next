@@ -44,7 +44,7 @@ const CommentSchema = new Schema(
 
     status: {
       type: String,
-      enum: ["submited", "approved", "rejected"],
+      enum: ["submited", "approved", "rejected", "trash"],
       default: "submited",
     },
   },

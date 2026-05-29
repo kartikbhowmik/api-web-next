@@ -22,6 +22,18 @@ const CourseCategorySchema = new Schema(
       type: Number,
       default: 0,
     },
+
+    total_classes: {
+      type: Number,
+      default: 0,
+    },
+
+    status: {
+      type: String,
+      enum: ["public", "private", "draft", "trash"],
+      default: "draft",
+      index: true,
+    },
   },
   {
     timestamps: true,

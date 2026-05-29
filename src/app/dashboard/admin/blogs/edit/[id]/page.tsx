@@ -34,5 +34,5 @@ const demoBlogs: Record<string, Parameters<typeof BlogEditorForm>[0]["initialVal
 export default async function EditBlogPage({ params }: EditBlogPageProps) {
   const { id } = await params;
 
-  return <BlogEditorForm mode="edit" initialValues={demoBlogs[id]} />;
+  return <BlogEditorForm mode="edit" entityId={id} initialValues={demoBlogs[id]} />;
 }

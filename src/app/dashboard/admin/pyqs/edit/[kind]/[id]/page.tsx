@@ -28,5 +28,5 @@ export default async function EditPyqEntityPage({ params }: EditPyqEntityPagePro
   const { kind, id } = await params;
   const safeKind = validKinds.includes(kind as PyqEditorKind) ? (kind as PyqEditorKind) : "set";
 
-  return <PyqEditorForm kind={safeKind} mode="edit" initialValues={demoValues[safeKind][id]} />;
+  return <PyqEditorForm kind={safeKind} mode="edit" entityId={id} initialValues={demoValues[safeKind][id]} />;
 }
