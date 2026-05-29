@@ -1,21 +1,91 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import axios from "axios";
+import { extractApiError } from "@/lib/api-client";
 import { FaBlog, FaComments, FaGraduationCap, FaRegFile, FaEnvelope, FaUpload, FaMoneyBillWave, FaUsers } from "react-icons/fa";
 
-const stats = [
-  { label: "Blogs", link: "/dashboard/admin/blogs", value: "232", icon: FaBlog },
-  { label: "Classes", link: "/dashboard/admin/courses", value: "126", icon: FaGraduationCap },
-  { label: "PYQs", link: "/dashboard/admin/pyqs", value: "23,224", icon: FaRegFile },
-  { label: "Users", link: "/dashboard/admin/users", value: "1,245", icon: FaUsers },
-  { label: "Comments", link: "/dashboard/admin/comments", value: "234", icon: FaComments },
-  { label: "Messages", link: "/dashboard/admin/messages", value: "96", icon: FaEnvelope },
-  { label: "Storage", link: "/dashboard/admin/storage", value: "24 MB", icon: FaUpload },
-  { label: "Revenue", link: "/dashboard/admin/payments", value: "12,346", icon: FaMoneyBillWave },
+const statConfig = [
+  { label: "Blogs", link: "/dashboard/admin/blogs", key: "blogs", icon: FaBlog },
+  { label: "Classes", link: "/dashboard/admin/courses", key: "classes", icon: FaGraduationCap },
+  { label: "PYQs", link: "/dashboard/admin/pyqs", key: "pyqs", icon: FaRegFile },
+  { label: "Users", link: "/dashboard/admin/users", key: "users", icon: FaUsers },
+  { label: "Comments", link: "/dashboard/admin/comments", key: "comments", icon: FaComments },
+  { label: "Messages", link: "/dashboard/admin/messages", key: "messages", icon: FaEnvelope },
+  { label: "Storage", link: "/dashboard/admin/storage", key: "storageBytes", icon: FaUpload },
+  { label: "Revenue", link: "/dashboard/admin/payments", key: "revenue", icon: FaMoneyBillWave },
 ];
 
+type DashboardStats = {
+  blogs: number;
+  classes: number;
+  pyqs: number;
+  users: number;
+  comments: number;
+  messages: number;
+  storageBytes: number;
+  revenue: number;
+};
+
+type DashboardStatsResponse = {
+  success: boolean;
+  message: string;
+  data: DashboardStats;
+};
+
+const initialStats: DashboardStats = {
+  blogs: 0,
+  classes: 0,
+  pyqs: 0,
+  users: 0,
+  comments: 0,
+  messages: 0,
+  storageBytes: 0,
+  revenue: 0,
+};
+
+function formatBytes(bytes: number) {
+  if (!bytes) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${(bytes / 1024 ** exponent).toLocaleString("en-IN", { maximumFractionDigits: exponent === 0 ? 0 : 1 })} ${units[exponent]}`;
+}
+
+function formatStatValue(key: keyof DashboardStats, value: number) {
+  if (key === "storageBytes") return formatBytes(value);
+  if (key === "revenue") return value.toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+  return value.toLocaleString("en-IN");
+}
+
 export default function AdminDashboardPage() {
+  const [stats, setStats] = useState<DashboardStats>(initialStats);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function fetchStats() {
+      try {
+        const response = await axios.get<DashboardStatsResponse>("/api/v1/admin/dashboard");
+        if (mounted) setStats(response.data.data);
+      } catch (error) {
+        const apiError = extractApiError(error);
+        if (mounted) setErrorMessage(apiError.message);
+      }
+    }
+
+    fetchStats();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   return (
     <section>
+      {errorMessage && <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{errorMessage}</div>}
       <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-5">
-        {stats.map((item) => {
+        {statConfig.map((item) => {
           const Icon = item.icon;
           return (
             <a href={item.link} key={item.label} className="block min-w-[220px] flex-none sm:min-w-0 sm:flex-auto">
@@ -24,7 +94,7 @@ export default function AdminDashboardPage() {
                   <h2 className="text-sm font-medium text-gray-500 group-hover:text-orange-500">{item.label}</h2>
                   <Icon className="text-lg text-gray-500 transition-transform duration-300 group-hover:scale-110 group-hover:text-orange-500" />
                 </div>
-                <p className="text-2xl font-bold text-gray-700 transition-colors duration-300 group-hover:text-orange-500">{item.value}</p>
+                <p className="text-2xl font-bold text-gray-700 transition-colors duration-300 group-hover:text-orange-500">{formatStatValue(item.key as keyof DashboardStats, stats[item.key as keyof DashboardStats])}</p>
               </article>
             </a>
           );

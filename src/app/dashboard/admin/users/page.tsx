@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import axios from "axios";
+import { extractApiError } from "@/lib/api-client";
 import { FaCheckCircle, FaChevronLeft, FaChevronRight, FaEllipsisH, FaGoogle, FaPlus, FaSearch, FaSyncAlt, FaTrashAlt, FaUserClock, FaUserEdit, FaUserShield, FaUserSlash, FaUsers } from "react-icons/fa";
 
 type UserStatus = "Active" | "Suspended" | "Deleting";
@@ -41,35 +43,6 @@ const userSummaryCards: UserSummaryCard[] = [
   { label: "Today Login", icon: FaUserClock, colorClass: "text-violet-500", borderClass: "border-violet-500", activeBgClass: "bg-violet-500", hoverClass: "hover:bg-violet-500" },
 ];
 
-const baseUsers: UserRow[] = [
-  { id: "u1", name: "Riya Sharma", email: "riya.sharma@example.com", status: "Active", lastLogin: "2h ago", joinedOn: "15 May 2026", authProvider: "Local + Google", type: "Paid" },
-  { id: "u2", name: "Ankit Verma", email: "ankit.verma@example.com", status: "Active", lastLogin: "1d ago", joinedOn: "11 May 2026", authProvider: "Google", type: "Paid" },
-  { id: "u3", name: "Maya Sen", email: "maya.sen@example.com", status: "Suspended", lastLogin: "5d ago", joinedOn: "06 May 2026", authProvider: "Local", type: "Free" },
-  { id: "u4", name: "Kabir Patel", email: "kabir.patel@example.com", status: "Deleting", lastLogin: "12d ago", joinedOn: "03 May 2026", authProvider: "Google", type: "Free" },
-  { id: "u5", name: "Fatima Noor", email: "fatima.noor@example.com", status: "Active", lastLogin: "31m ago", joinedOn: "01 May 2026", authProvider: "Local + Google", type: "Paid" },
-  { id: "u6", name: "Nikhil Das", email: "nikhil.das@example.com", status: "Active", lastLogin: "3h ago", joinedOn: "28 Apr 2026", authProvider: "Google", type: "Free" },
-  { id: "u7", name: "Sana Khan", email: "sana.khan@example.com", status: "Suspended", lastLogin: "9d ago", joinedOn: "24 Apr 2026", authProvider: "Local", type: "Paid" },
-  { id: "u8", name: "Rahul Roy", email: "rahul.roy@example.com", status: "Active", lastLogin: "6h ago", joinedOn: "20 Apr 2026", authProvider: "Local", type: "Free" },
-  { id: "u9", name: "Isha Dutta", email: "isha.dutta@example.com", status: "Active", lastLogin: "2d ago", joinedOn: "18 Apr 2026", authProvider: "Google", type: "Paid" },
-  { id: "u10", name: "Arjun Nair", email: "arjun.nair@example.com", status: "Deleting", lastLogin: "15d ago", joinedOn: "16 Apr 2026", authProvider: "Local + Google", type: "Free" },
-];
-
-const initialUsers: UserRow[] = Array.from({ length: 100 }, (_, index) => {
-  const base = baseUsers[index % baseUsers.length];
-  const day = String((index % 28) + 1).padStart(2, "0");
-  const monthOptions = ["May", "Apr", "Mar", "Feb", "Jan"];
-  const month = monthOptions[index % monthOptions.length];
-
-  return {
-    ...base,
-    id: `u${index + 1}`,
-    name: `${base.name} ${index + 1}`,
-    email: `user${index + 1}@example.com`,
-    joinedOn: `${day} ${month} 2026`,
-    lastLogin: index % 5 === 0 ? `${(index % 10) + 1}m ago` : index % 2 === 0 ? `${(index % 12) + 1}h ago` : `${(index % 7) + 1}d ago`,
-  };
-});
-
 const statusPillClassMap: Record<UserStatus, string> = {
   Active: "bg-emerald-100 text-emerald-700 border-emerald-200",
   Suspended: "bg-rose-100 text-rose-700 border-rose-200",
@@ -89,30 +62,115 @@ const ROWS_PER_PAGE = 10;
 
 const isTodayLogin = (lastLogin: string) => lastLogin.includes("h ago") || lastLogin.includes("m ago");
 
+type UserApiData = {
+  id: string;
+  name: string;
+  email: string;
+  statusLabel: UserStatus;
+  authProviderLabel: AuthProvider;
+  type: UserPlanType;
+  last_login: string | null;
+  joinedOn: string;
+  createdAt: string;
+};
+
+type UsersListResponse = {
+  success: boolean;
+  message: string;
+  data: UserApiData[];
+};
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function formatLastLogin(value: string | null) {
+  if (!value) return "Never";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+
+  const diffSeconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (diffSeconds < 60) return "now";
+
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays}d ago`;
+}
+
+function mapApiUser(user: UserApiData): UserRow {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    status: user.statusLabel,
+    lastLogin: formatLastLogin(user.last_login),
+    joinedOn: formatDate(user.joinedOn || user.createdAt),
+    authProvider: user.authProviderLabel,
+    type: user.type,
+  };
+}
+
 export default function UsersAdminPage() {
+  const [users, setUsers] = useState<UserRow[]>([]);
   const [activeFilter, setActiveFilter] = useState<UserFilter>("Total");
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const fetchUsers = useCallback(async ({ showToast = false }: { showToast?: boolean } = {}) => {
+    setRefreshing(true);
+    setErrorMessage(null);
+
+    try {
+      const response = await axios.get<UsersListResponse>("/api/v1/admin/users");
+      setUsers(response.data.data.map(mapApiUser));
+      if (showToast) {
+        setToast("Users refreshed successfully.");
+        window.setTimeout(() => setToast(null), 2800);
+      }
+    } catch (error) {
+      const apiError = extractApiError(error);
+      setErrorMessage(apiError.message);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
+  const tableUsers = users;
+
   const counts = useMemo(() => ({
-    Total: initialUsers.length,
-    Active: initialUsers.filter((u) => u.status === "Active").length,
-    Suspended: initialUsers.filter((u) => u.status === "Suspended").length,
-    Deleting: initialUsers.filter((u) => u.status === "Deleting").length,
-    Local: initialUsers.filter((u) => u.authProvider === "Local").length,
-    Google: initialUsers.filter((u) => u.authProvider === "Google").length,
-    Both: initialUsers.filter((u) => u.authProvider === "Local + Google").length,
-    Free: initialUsers.filter((u) => u.type === "Free").length,
-    Paid: initialUsers.filter((u) => u.type === "Paid").length,
-    "Today Login": initialUsers.filter((u) => isTodayLogin(u.lastLogin)).length,
-  }), []);
+    Total: tableUsers.length,
+    Active: tableUsers.filter((u) => u.status === "Active").length,
+    Suspended: tableUsers.filter((u) => u.status === "Suspended").length,
+    Deleting: tableUsers.filter((u) => u.status === "Deleting").length,
+    Local: tableUsers.filter((u) => u.authProvider === "Local").length,
+    Google: tableUsers.filter((u) => u.authProvider === "Google").length,
+    Both: tableUsers.filter((u) => u.authProvider === "Local + Google").length,
+    Free: tableUsers.filter((u) => u.type === "Free").length,
+    Paid: tableUsers.filter((u) => u.type === "Paid").length,
+    "Today Login": tableUsers.filter((u) => isTodayLogin(u.lastLogin)).length,
+  }), [tableUsers]);
 
   const filteredUsers = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return initialUsers.filter((item) => {
+    return tableUsers.filter((item) => {
       const matchesOneFilter =
         activeFilter === "Total" ||
         item.status === activeFilter ||
@@ -124,7 +182,7 @@ export default function UsersAdminPage() {
       const matchesSearch = q.length === 0 || [item.name, item.email, item.status, item.authProvider, item.type, item.joinedOn].some((value) => value.toLowerCase().includes(q));
       return matchesOneFilter && matchesSearch;
     });
-  }, [activeFilter, searchTerm]);
+  }, [activeFilter, searchTerm, tableUsers]);
 
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ROWS_PER_PAGE));
 
@@ -137,16 +195,11 @@ export default function UsersAdminPage() {
   const pageNumbers = Array.from({ length: Math.min(5, totalPages - pageWindowStart + 1) }, (_, idx) => pageWindowStart + idx);
 
   const refreshUsers = () => {
-    setRefreshing(true);
     setActiveFilter("Total");
     setSearchTerm("");
     setCurrentPage(1);
     setOpenMenuUserId(null);
-    window.setTimeout(() => {
-      setRefreshing(false);
-      setToast("Users refreshed successfully.");
-      window.setTimeout(() => setToast(null), 2800);
-    }, 550);
+    fetchUsers({ showToast: true });
   };
 
   return (
@@ -168,6 +221,7 @@ export default function UsersAdminPage() {
       </div>
 
       <div className="min-h-72 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        {errorMessage && <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{errorMessage}</div>}
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="-mx-1 flex flex-wrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
             <button onClick={refreshUsers} disabled={refreshing} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors duration-300 hover:bg-blue-500 hover:text-white disabled:cursor-wait disabled:opacity-70" title="Refresh data"><FaSyncAlt className={refreshing ? "animate-spin" : ""} /></button>
@@ -194,7 +248,7 @@ export default function UsersAdminPage() {
         <div className="overflow-x-auto">
           <table className="min-w-[980px] w-full border-collapse text-xs">
             <thead><tr className="bg-orange-100 text-left text-slate-800"><th className="border border-slate-300 px-4 py-3 text-center">Serial No</th><th className="border border-slate-300 px-4 py-3">Name</th><th className="border border-slate-300 px-4 py-3">Email</th><th className="border border-slate-300 px-4 py-3">Join on</th><th className="border border-slate-300 px-4 py-3">Last Login</th><th className="border border-slate-300 px-4 py-3">Auth Provider</th><th className="border border-slate-300 px-4 py-3">Type</th><th className="border border-slate-300 px-4 py-3">Status</th><th className="border border-slate-300 px-4 py-3 text-center">Actions</th></tr></thead>
-            <tbody>{paginatedUsers.length > 0 ? paginatedUsers.map((user, idx) => <tr key={user.id} className="hover:bg-slate-50"><td className="border border-slate-300 px-4 py-3 text-center">{String((currentPage - 1) * ROWS_PER_PAGE + idx + 1).padStart(2, "0")}</td><td className="border border-slate-300 px-4 py-3">{user.name}</td><td className="border border-slate-300 px-4 py-3"><span className="cursor-pointer text-blue-600 hover:underline">{user.email}</span></td><td className="border border-slate-300 px-4 py-3">{user.joinedOn}</td><td className="border border-slate-300 px-4 py-3">{user.lastLogin}</td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${providerPillClassMap[user.authProvider]}`}>{user.authProvider}</span></td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${typePillClassMap[user.type]}`}>{user.type}</span></td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillClassMap[user.status]}`}>{user.status}</span></td><td className="relative border border-slate-300 px-4 py-3 text-center"><button onClick={() => setOpenMenuUserId((prev) => prev === user.id ? null : user.id)} className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-gray-300 text-gray-700 transition hover:bg-gray-100"><FaEllipsisH /></button><div className={`absolute right-4 top-12 z-20 w-36 origin-top-right rounded-lg border border-gray-200 bg-white p-1 text-left shadow-xl transition-all duration-200 ${openMenuUserId === user.id ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}><button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"><FaUsers className="text-xs" /> Profile</button><button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"><FaUserEdit className="text-xs" /> Edit</button></div></td></tr>) : <tr><td colSpan={9} className="border border-slate-300 px-4 py-10 text-center text-sm text-slate-500">No users found.</td></tr>}</tbody>
+            <tbody>{paginatedUsers.length > 0 ? paginatedUsers.map((user, idx) => <tr key={user.id} className="hover:bg-slate-50"><td className="border border-slate-300 px-4 py-3 text-center">{String((currentPage - 1) * ROWS_PER_PAGE + idx + 1).padStart(2, "0")}</td><td className="border border-slate-300 px-4 py-3">{user.name}</td><td className="border border-slate-300 px-4 py-3"><span className="cursor-pointer text-blue-600 hover:underline">{user.email}</span></td><td className="border border-slate-300 px-4 py-3">{user.joinedOn}</td><td className="border border-slate-300 px-4 py-3">{user.lastLogin}</td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${providerPillClassMap[user.authProvider]}`}>{user.authProvider}</span></td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${typePillClassMap[user.type]}`}>{user.type}</span></td><td className="border border-slate-300 px-4 py-3"><span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusPillClassMap[user.status]}`}>{user.status}</span></td><td className="relative border border-slate-300 px-4 py-3 text-center"><button onClick={() => setOpenMenuUserId((prev) => prev === user.id ? null : user.id)} className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-gray-300 text-gray-700 transition hover:bg-gray-100"><FaEllipsisH /></button><div className={`absolute right-4 top-12 z-20 w-36 origin-top-right rounded-lg border border-gray-200 bg-white p-1 text-left shadow-xl transition-all duration-200 ${openMenuUserId === user.id ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}><button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"><FaUsers className="text-xs" /> Profile</button><button className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"><FaUserEdit className="text-xs" /> Edit</button></div></td></tr>) : <tr><td colSpan={9} className="border border-slate-300 px-4 py-10 text-center text-sm text-slate-500">{loading ? "Loading users..." : "No users found."}</td></tr>}</tbody>
           </table>
         </div>
 
