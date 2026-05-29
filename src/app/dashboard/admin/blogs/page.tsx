@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import axios from "axios";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { extractApiError } from "@/lib/api-client";
 import {
   FaArrowLeft,
   FaArrowRight,
@@ -33,6 +35,7 @@ import {
 
 type TabKey = "blogs" | "categories" | "tags";
 type Status = "Public" | "Private" | "Draft" | "Trash";
+type ApiStatus = "public" | "private" | "draft" | "trash";
 type CardFilter = "Total" | Status;
 type PillFilter = "All" | Status;
 type OperationTone = "success" | "danger" | "warning";
@@ -86,6 +89,33 @@ const tabs = [
 const cards: CardFilter[] = ["Total", "Public", "Private", "Draft", "Trash"];
 const pills: PillFilter[] = ["All", "Public", "Private", "Draft", "Trash"];
 const validTabs = new Set<TabKey>(tabs.map((tab) => tab.key));
+
+const statusToApiStatus: Record<Status, ApiStatus> = {
+  Public: "public",
+  Private: "private",
+  Draft: "draft",
+  Trash: "trash",
+};
+
+const apiStatusToStatus: Record<ApiStatus, Status> = {
+  public: "Public",
+  private: "Private",
+  draft: "Draft",
+  trash: "Trash",
+};
+
+type CreateBlogCategoryResponse = {
+  success: boolean;
+  message: string;
+  data?: {
+    id: string;
+    name: string;
+    slug: string;
+    status: ApiStatus;
+    total_blogs: number;
+    createdAt: string;
+  };
+};
 
 const cardStyles: Record<CardFilter, { icon: typeof FaBlog; color: string; soft: string; border: string; text: string }> = {
   Total: { icon: FaLayerGroup, color: "bg-slate-900", soft: "bg-slate-50", border: "border-slate-200", text: "text-slate-900" },
@@ -361,13 +391,58 @@ export default function BlogsAdminPage() {
     return Object.keys(errors).length === 0;
   };
 
-  const saveTaxonomy = () => {
+  const saveTaxonomy = async () => {
     if (!taxonomyModal || !validateTaxonomyForm()) return;
     const cleanName = taxonomyModal.name.trim();
     const cleanSlug = taxonomyModal.slug.trim();
     const target = taxonomyModal.tab === "categories" ? setCategories : setTags;
     const itemName = taxonomyModal.tab === "categories" ? "Category" : "Tag";
     const isEdit = Boolean(taxonomyModal.id);
+
+    if (taxonomyModal.tab === "categories" && !isEdit) {
+      setProcessing({ label: "Creating category...", tone: "success" });
+
+      try {
+        const response = await axios.post<CreateBlogCategoryResponse>("/api/v1/admin/blogs/category", {
+          name: cleanName,
+          slug: cleanSlug,
+          status: statusToApiStatus[taxonomyModal.status],
+        });
+
+        const createdCategory = response.data.data;
+
+        setCategories((prev) => [
+          {
+            id: createdCategory?.id ?? `categories-${Date.now()}`,
+            name: createdCategory?.name ?? cleanName,
+            slug: createdCategory?.slug ?? cleanSlug,
+            status: createdCategory?.status ? apiStatusToStatus[createdCategory.status] : taxonomyModal.status,
+            totalBlogs: createdCategory?.total_blogs ?? 0,
+            date: createdCategory?.createdAt ?? new Date().toISOString(),
+          },
+          ...prev,
+        ]);
+        setTaxonomyModal(null);
+        setTaxonomyErrors({});
+        pushToast(response.data.message || "Category created successfully.");
+      } catch (error) {
+        const apiError = extractApiError(error);
+        const nextErrors: { name?: string; slug?: string } = {};
+
+        apiError.errors.forEach((item) => {
+          if (item.field === "name" || item.field === "slug") {
+            nextErrors[item.field] = item.message;
+          }
+        });
+
+        setTaxonomyErrors(nextErrors);
+        pushToast(apiError.message, "danger");
+      } finally {
+        setProcessing(null);
+      }
+
+      return;
+    }
 
     runWithProcessing(
       `${isEdit ? "Updating" : "Creating"} ${itemName.toLowerCase()}...`,
