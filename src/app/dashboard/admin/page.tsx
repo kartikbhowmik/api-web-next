@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import axios from "axios";
 import { extractApiError } from "@/lib/api-client";
 import { FaBlog, FaComments, FaGraduationCap, FaRegFile, FaEnvelope, FaUpload, FaMoneyBillWave, FaUsers } from "react-icons/fa";
@@ -57,9 +58,16 @@ function formatStatValue(key: keyof DashboardStats, value: number) {
   return value.toLocaleString("en-IN");
 }
 
+function StatValueSkeleton() {
+  return (
+    <span className="inline-flex h-9 w-24 animate-pulse rounded-xl bg-gradient-to-r from-gray-100 via-gray-200 to-gray-100" aria-label="Loading value" />
+  );
+}
+
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<DashboardStats>(initialStats);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let mounted = true;
@@ -71,6 +79,8 @@ export default function AdminDashboardPage() {
       } catch (error) {
         const apiError = extractApiError(error);
         if (mounted) setErrorMessage(apiError.message);
+      } finally {
+        if (mounted) setIsLoading(false);
       }
     }
 
@@ -88,15 +98,17 @@ export default function AdminDashboardPage() {
         {statConfig.map((item) => {
           const Icon = item.icon;
           return (
-            <a href={item.link} key={item.label} className="block min-w-[220px] flex-none sm:min-w-0 sm:flex-auto">
+            <Link href={item.link} prefetch key={item.label} className="block min-w-[220px] flex-none sm:min-w-0 sm:flex-auto">
               <article className="group min-w-[220px] flex-none rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-xl sm:min-w-0 sm:flex-auto sm:p-5">
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-sm font-medium text-gray-500 group-hover:text-orange-500">{item.label}</h2>
                   <Icon className="text-lg text-gray-500 transition-transform duration-300 group-hover:scale-110 group-hover:text-orange-500" />
                 </div>
-                <p className="text-2xl font-bold text-gray-700 transition-colors duration-300 group-hover:text-orange-500">{formatStatValue(item.key as keyof DashboardStats, stats[item.key as keyof DashboardStats])}</p>
+                <p className="flex min-h-9 items-center text-2xl font-bold text-gray-700 transition-colors duration-300 group-hover:text-orange-500">
+                  {isLoading ? <StatValueSkeleton /> : formatStatValue(item.key as keyof DashboardStats, stats[item.key as keyof DashboardStats])}
+                </p>
               </article>
-            </a>
+            </Link>
           );
         })}
       </div>

@@ -247,6 +247,23 @@ function LoadingRows() {
   );
 }
 
+function CardValueSkeleton() {
+  return <span className="inline-flex h-9 w-16 animate-pulse rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100" aria-label="Loading value" />;
+}
+
+function EmptyTableState({ title, description, icon: Icon }: { title: string; description: string; icon: typeof FaBlog }) {
+  return (
+    <div className="mx-auto flex max-w-md flex-col items-center justify-center py-12 text-center">
+      <div className="relative mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-blue-50 to-violet-50 text-2xl text-blue-600 ring-1 ring-blue-100">
+        <Icon />
+        <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-white text-xs text-slate-400 shadow-sm ring-1 ring-slate-200">0</span>
+      </div>
+      <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+      <p className="mt-1 text-sm leading-6 text-slate-500">{description}</p>
+    </div>
+  );
+}
+
 export default function BlogsAdminPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -658,6 +675,7 @@ export default function BlogsAdminPage() {
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * perPage, safePage * perPage);
   const pageButtons = Array.from({ length: totalPages }, (_, index) => index + 1);
+  const activeDataLoading = tabLoading || refreshing || (activeTab === "blogs" && blogLoading) || (activeTab === "categories" && categoryLoading) || (activeTab === "tags" && tagLoading);
 
   return (
     <section className="space-y-5 p-2 sm:p-4" onClick={() => setOpenMenuId(null)}>
@@ -713,7 +731,7 @@ export default function BlogsAdminPage() {
                   <Icon />
                 </span>
               </div>
-              <p className={`text-3xl font-bold ${active ? style.text : "text-gray-900"}`}>{counts[label]}</p>
+              <p className={`flex min-h-9 items-center text-3xl font-bold ${active ? style.text : "text-gray-900"}`}>{activeDataLoading ? <CardValueSkeleton /> : counts[label]}</p>
             </button>
           );
         })}
@@ -794,7 +812,7 @@ export default function BlogsAdminPage() {
           </div>
         </div>
 
-        {tabLoading || refreshing || (activeTab === "blogs" && blogLoading) || (activeTab === "categories" && categoryLoading) || (activeTab === "tags" && tagLoading) ? (
+        {activeDataLoading ? (
           <LoadingRows />
         ) : (
           <div className="overflow-x-auto">
@@ -813,7 +831,17 @@ export default function BlogsAdminPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(paginated as BlogRow[]).map((row, index) => (
+                  {paginated.length === 0 ? (
+                    <tr>
+                      <td colSpan={8}>
+                        <EmptyTableState
+                          icon={search.trim() ? FaSearch : FaBlog}
+                          title={search.trim() ? "No blogs match your filters" : "No blogs yet"}
+                          description={search.trim() ? "Try clearing your search or changing the selected status filter to find more blog posts." : "Create your first blog post and it will appear here with category, tag, and engagement details."}
+                        />
+                      </td>
+                    </tr>
+                  ) : (paginated as BlogRow[]).map((row, index) => (
                     <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50">
                       <td className="px-3 py-3">{(safePage - 1) * perPage + index + 1}</td>
                       <td className="max-w-sm px-3 py-3">
@@ -942,7 +970,21 @@ export default function BlogsAdminPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(paginated as TaxonomyRow[]).map((row, index) => (
+                  {paginated.length === 0 ? (
+                    <tr>
+                      <td colSpan={6}>
+                        <EmptyTableState
+                          icon={search.trim() ? FaSearch : activeTab === "categories" ? FaFolder : FaTags}
+                          title={search.trim() ? `No ${activeTab} match your filters` : `No ${activeTab} yet`}
+                          description={
+                            search.trim()
+                              ? "Try clearing your search or changing the selected status filter to find more items."
+                              : `Create your first blog ${activeTab === "categories" ? "category" : "tag"} and it will appear here with status and usage details.`
+                          }
+                        />
+                      </td>
+                    </tr>
+                  ) : (paginated as TaxonomyRow[]).map((row, index) => (
                     <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50">
                       <td className="px-3 py-3">{(safePage - 1) * perPage + index + 1}</td>
                       <td className="px-3 py-3">
