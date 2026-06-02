@@ -1,26 +1,56 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  FaAd,
   FaArrowLeft,
+  FaBold,
   FaCheck,
   FaCheckCircle,
+  FaChevronDown,
   FaEye,
+  FaHeading,
   FaImage,
   FaInfoCircle,
+  FaItalic,
   FaLink,
+  FaListOl,
   FaListUl,
   FaPlayCircle,
+  FaPlus,
   FaSave,
   FaSearch,
   FaSpinner,
   FaTags,
   FaTimes,
+  FaTrash,
+  FaUnderline,
+  FaUserCircle,
 } from "react-icons/fa";
 
+// The editor below intentionally uses the browser's free rich-text editing API so
+// the admin surface remains dependency-light when package installation is not
+// available in the deployment environment.
+
 type BlogStatus = "public" | "private" | "draft";
+type RelationOption = { id: string; name: string; slug?: string; email?: string; total_blogs?: number; status?: string };
+type MediaType = "thumbnail" | "video" | "ad";
+type MediaAsset = {
+  id: string;
+  name: string;
+  category?: string;
+  key?: string;
+  url?: string;
+  yt_vdo_source?: string;
+  provider?: string;
+  link?: string;
+  status?: string;
+  image?: { id: string; name: string; key?: string; url?: string } | null;
+};
+type SlugCheck = { state: "idle" | "checking" | "success" | "error"; message: string };
+type SubmitState = "idle" | "saving" | "success";
 
 type BlogFormState = {
   title: string;
@@ -34,7 +64,7 @@ type BlogFormState = {
   ad: string;
   author: string;
   category: string;
-  tags: string;
+  tags: string[];
   allow_comments: boolean;
   show_comments: boolean;
   status: BlogStatus;
@@ -42,7 +72,7 @@ type BlogFormState = {
 
 type BlogEditorFormProps = {
   mode: "create" | "edit";
-  initialValues?: Partial<BlogFormState>;
+  initialValues?: Partial<Omit<BlogFormState, "tags"> & { tags: string | string[] }>;
   entityId?: string;
 };
 
@@ -58,10 +88,37 @@ const defaultValues: BlogFormState = {
   ad: "",
   author: "",
   category: "",
-  tags: "",
+  tags: [],
   allow_comments: true,
   show_comments: true,
   status: "draft",
+};
+
+const mediaConfig: Record<MediaType, { title: string; description: string; icon: typeof FaImage; empty: string; endpoint: string; accent: string }> = {
+  thumbnail: {
+    title: "Thumbnail",
+    description: "Select a 16:9 blog cover from storage.",
+    icon: FaImage,
+    empty: "Select thumbnail",
+    endpoint: "/api/v1/admin/blogs/media?type=thumbnail",
+    accent: "orange",
+  },
+  video: {
+    title: "YouTube video",
+    description: "Attach an existing YouTube video record.",
+    icon: FaPlayCircle,
+    empty: "Select video",
+    endpoint: "/api/v1/admin/blogs/media?type=video",
+    accent: "rose",
+  },
+  ad: {
+    title: "Advertisement",
+    description: "Attach a promotional ad placement.",
+    icon: FaAd,
+    empty: "Select ad",
+    endpoint: "/api/v1/admin/blogs/media?type=ad",
+    accent: "emerald",
+  },
 };
 
 function slugify(value: string) {
@@ -72,41 +129,145 @@ function slugify(value: string) {
     .replace(/^-+|-+$/g, "");
 }
 
-export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEditorFormProps) {
-  const router = useRouter();
-  const [form, setForm] = useState<BlogFormState>({ ...defaultValues, ...initialValues });
-  const [slugEdited, setSlugEdited] = useState(Boolean(initialValues?.slug));
-  const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const [apiError, setApiError] = useState<string | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<keyof BlogFormState, string>>>({});
-
-  const tagList = useMemo(
-    () =>
-      form.tags
+function normalizeInitialValues(initialValues?: BlogEditorFormProps["initialValues"]): Partial<BlogFormState> {
+  if (!initialValues) return {};
+  const tags = Array.isArray(initialValues.tags)
+    ? initialValues.tags
+    : (initialValues.tags ?? "")
         .split(",")
         .map((tag) => tag.trim())
-        .filter(Boolean),
-    [form.tags],
-  );
+        .filter(Boolean);
+  return { ...initialValues, tags };
+}
+
+function assetTitle(asset?: MediaAsset) {
+  if (!asset) return "";
+  return asset.name || asset.yt_vdo_source || asset.key || asset.link || asset.id;
+}
+
+export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEditorFormProps) {
+  const router = useRouter();
+  const editorRef = useRef<HTMLDivElement | null>(null);
+  const [form, setForm] = useState<BlogFormState>({ ...defaultValues, ...normalizeInitialValues(initialValues) });
+  const [slugEdited, setSlugEdited] = useState(Boolean(initialValues?.slug));
+  const [submitState, setSubmitState] = useState<SubmitState>("idle");
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<keyof BlogFormState, string>>>({});
+  const [slugCheck, setSlugCheck] = useState<SlugCheck>({ state: "idle", message: "" });
+  const [author, setAuthor] = useState<RelationOption | null>(null);
+  const [categories, setCategories] = useState<RelationOption[]>([]);
+  const [tags, setTags] = useState<RelationOption[]>([]);
+  const [tagSearch, setTagSearch] = useState("");
+  const [selectedTags, setSelectedTags] = useState<RelationOption[]>([]);
+  const [selectedMedia, setSelectedMedia] = useState<Partial<Record<MediaType, MediaAsset>>>({});
+  const [mediaModal, setMediaModal] = useState<MediaType | null>(null);
+  const [mediaItems, setMediaItems] = useState<MediaAsset[]>([]);
+  const [mediaSearch, setMediaSearch] = useState("");
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [lookupsLoading, setLookupsLoading] = useState(true);
+  const initialTagIdsRef = useRef(form.tags);
+
+  const selectedTagIds = useMemo(() => selectedTags.map((tag) => tag.id), [selectedTags]);
+  const filteredTagSuggestions = useMemo(() => {
+    const query = tagSearch.trim().toLowerCase();
+    return tags
+      .filter((tag) => !selectedTagIds.includes(tag.id))
+      .filter((tag) => !query || tag.name.toLowerCase().includes(query) || (tag.slug ?? "").toLowerCase().includes(query))
+      .slice(0, 6);
+  }, [selectedTagIds, tagSearch, tags]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadLookups() {
+      setLookupsLoading(true);
+      try {
+        const [meResponse, categoriesResponse, tagsResponse] = await Promise.all([
+          fetch("/api/v1/admin/blogs/me"),
+          fetch("/api/v1/admin/blogs/category"),
+          fetch("/api/v1/admin/blogs/tags"),
+        ]);
+        const [mePayload, categoriesPayload, tagsPayload] = await Promise.all([
+          meResponse.json().catch(() => ({})),
+          categoriesResponse.json().catch(() => ({})),
+          tagsResponse.json().catch(() => ({})),
+        ]);
+        if (!active) return;
+        if (meResponse.ok && mePayload.data) {
+          setAuthor(mePayload.data);
+          setForm((prev) => ({ ...prev, author: prev.author || mePayload.data.id }));
+        }
+        if (categoriesResponse.ok) setCategories(categoriesPayload.data ?? []);
+        if (tagsResponse.ok) {
+          const apiTags: RelationOption[] = tagsPayload.data ?? [];
+          setTags(apiTags);
+          setSelectedTags((prev) => {
+            if (prev.length) return prev;
+            return initialTagIdsRef.current.map((id) => apiTags.find((tag) => tag.id === id) ?? { id, name: id });
+          });
+        }
+      } catch {
+        if (active) setApiError("Unable to load author, categories, or tags. Please refresh and try again.");
+      } finally {
+        if (active) setLookupsLoading(false);
+      }
+    }
+    loadLookups();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    setForm((prev) => ({ ...prev, tags: selectedTagIds }));
+    setErrors((prev) => ({ ...prev, tags: undefined }));
+  }, [selectedTagIds]);
+
+  useEffect(() => {
+    if (!mediaModal) return;
+    const activeModal = mediaModal;
+    let active = true;
+    async function loadMedia() {
+      const config = mediaConfig[activeModal];
+      setMediaLoading(true);
+      try {
+        const response = await fetch(`${config.endpoint}&search=${encodeURIComponent(mediaSearch)}`);
+        const payload = await response.json().catch(() => ({}));
+        if (!active) return;
+        if (!response.ok) {
+          setMediaItems([]);
+          setApiError(payload.message ?? `Unable to load ${config.title.toLowerCase()} options.`);
+          return;
+        }
+        setMediaItems(payload.data ?? []);
+      } catch {
+        if (active) setApiError(`Unable to load ${config.title.toLowerCase()} options.`);
+      } finally {
+        if (active) setMediaLoading(false);
+      }
+    }
+    const timeout = window.setTimeout(loadMedia, 180);
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
+  }, [mediaModal, mediaSearch]);
 
   const updateField = <Key extends keyof BlogFormState>(key: Key, value: BlogFormState[Key]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }));
+    if (key === "slug") setSlugCheck({ state: "idle", message: "" });
   };
 
   const validate = () => {
     const nextErrors: Partial<Record<keyof BlogFormState, string>> = {};
-
     if (!form.title.trim()) nextErrors.title = "Title is required.";
     if (form.title.trim().length > 140) nextErrors.title = "Title must be 140 characters or less.";
     if (!form.slug.trim()) nextErrors.slug = "Slug is required.";
     if (form.slug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug)) nextErrors.slug = "Use lowercase letters, numbers, and hyphens.";
     if (!form.description.trim()) nextErrors.description = "Description is required.";
     if (!form.meta_description.trim()) nextErrors.meta_description = "Meta description is required.";
-    if (!form.author.trim()) nextErrors.author = "Author id is required.";
+    if (!form.author.trim()) nextErrors.author = "Author could not be resolved from your session.";
     if (!form.content.trim()) nextErrors.content = "Content is required.";
-
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -118,106 +279,194 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
     }, {});
   };
 
-  const buildPayload = () => ({
-    ...form,
-    tags: tagList,
-  });
+  const addTag = (tag: RelationOption) => {
+    setSelectedTags((prev) => (prev.some((item) => item.id === tag.id) ? prev : [...prev, tag]));
+    setTagSearch("");
+  };
+
+  const removeTag = (tagId: string) => setSelectedTags((prev) => prev.filter((tag) => tag.id !== tagId));
+
+  const handleTagTyping = (value: string) => {
+    if (/[,\n]/.test(value)) {
+      const parts = value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
+      parts.forEach((part) => {
+        const found = tags.find((tag) => tag.name.toLowerCase() === part.toLowerCase() || tag.slug?.toLowerCase() === slugify(part));
+        if (found) addTag(found);
+      });
+      setTagSearch("");
+      return;
+    }
+    setTagSearch(value);
+  };
+
+  const checkSlug = async () => {
+    const slug = form.slug.trim();
+    if (!slug) {
+      setErrors((prev) => ({ ...prev, slug: "Slug is required before checking." }));
+      return;
+    }
+    setSlugCheck({ state: "checking", message: "Checking slug availability..." });
+    try {
+      const params = new URLSearchParams({ slug });
+      if (mode === "edit" && entityId) params.set("excludeId", entityId);
+      const response = await fetch(`/api/v1/admin/blogs/slug?${params.toString()}`);
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.available) {
+        setSlugCheck({ state: "error", message: payload.message ?? "This slug is already in use." });
+        setErrors((prev) => ({ ...prev, slug: payload.message ?? "This slug is already in use." }));
+        return;
+      }
+      setErrors((prev) => ({ ...prev, slug: undefined }));
+      setSlugCheck({ state: "success", message: payload.message ?? "Slug is available." });
+    } catch {
+      setSlugCheck({ state: "error", message: "Unable to check slug right now." });
+    }
+  };
+
+  const runEditorCommand = (command: string, value?: string) => {
+    editorRef.current?.focus();
+    document.execCommand(command, false, value);
+    updateField("content", editorRef.current?.innerHTML ?? "");
+  };
+
+  const selectMedia = (type: MediaType, asset: MediaAsset) => {
+    setSelectedMedia((prev) => ({ ...prev, [type]: asset }));
+    updateField(type, asset.id);
+    setMediaModal(null);
+    setMediaSearch("");
+  };
+
+  const clearMedia = (type: MediaType) => {
+    setSelectedMedia((prev) => ({ ...prev, [type]: undefined }));
+    updateField(type, "");
+  };
 
   const saveBlog = async () => {
     if (!validate()) return;
-
-    setSaving(true);
+    setSubmitState("saving");
     setApiError(null);
     try {
       const response = await fetch(mode === "create" ? "/api/v1/admin/blogs" : `/api/v1/admin/blogs/${entityId}`, {
         method: mode === "create" ? "POST" : "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildPayload()),
+        body: JSON.stringify(form),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
         setErrors(normalizeApiErrors(payload.errors));
         setApiError(payload.message ?? "Unable to save blog.");
+        setSubmitState("idle");
         return;
       }
-      setToast(payload.message ?? (mode === "create" ? "Blog draft created successfully." : "Blog updated successfully."));
+      setSubmitState("success");
       router.refresh();
-      window.setTimeout(() => setToast(null), 2800);
+      window.setTimeout(() => router.push("/dashboard/admin/blogs"), 1600);
     } catch {
       setApiError("Network error while saving blog. Please try again.");
-    } finally {
-      setSaving(false);
+      setSubmitState("idle");
     }
+  };
+
+  const renderMediaPicker = (type: MediaType) => {
+    const config = mediaConfig[type];
+    const Icon = config.icon;
+    const selected = selectedMedia[type];
+    const title = assetTitle(selected);
+    const imageUrl = type === "ad" ? selected?.image?.url : selected?.url;
+
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase text-gray-500">{config.title}</p>
+            <p className="text-xs text-gray-400">{config.description}</p>
+          </div>
+          {form[type] && <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500">ID saved</span>}
+        </div>
+        {form[type] ? (
+          <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-sm">
+            <div className="aspect-video w-full">
+              {imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={imageUrl} alt={title || config.title} className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-900 to-slate-700 text-white">
+                  <Icon className="text-3xl" />
+                  <span className="max-w-[85%] truncate text-sm font-semibold">{title || form[type]}</span>
+                </div>
+              )}
+            </div>
+            <button type="button" onClick={() => clearMedia(type)} className="absolute right-3 top-3 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-white/95 text-slate-700 shadow-lg transition hover:bg-rose-600 hover:text-white" aria-label={`Remove ${config.title}`}>
+              <FaTimes />
+            </button>
+            <button type="button" onClick={() => setMediaModal(type)} className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-800 shadow transition hover:bg-blue-600 hover:text-white">
+              Change
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setMediaModal(type)} className="group flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-gradient-to-br from-slate-50 to-white text-slate-500 transition hover:-translate-y-0.5 hover:border-blue-400 hover:text-blue-600 hover:shadow-lg">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-xl shadow-sm transition group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white">
+              <FaPlus />
+            </span>
+            <span className="text-sm font-bold">{config.empty}</span>
+          </button>
+        )}
+      </div>
+    );
   };
 
   return (
     <section className="space-y-5 p-2 sm:p-4">
-      <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
         <div>
           <Link href="/dashboard/admin/blogs" className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-blue-600">
             <FaArrowLeft /> Back to blogs
           </Link>
           <h1 className="text-2xl font-bold text-gray-950">{mode === "create" ? "Create Blog" : "Edit Blog"}</h1>
-          <p className="mt-1 text-sm text-gray-500">Fields follow the Blog model so this page can connect cleanly to create and update APIs.</p>
+          <p className="mt-1 text-sm text-gray-500">Create SEO-ready content with API-driven authors, taxonomy, media, and slug checks.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={form.slug ? `/blog/${form.slug}` : "/blogs"} className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:border-blue-500 hover:text-blue-600">
             <FaEye /> Preview
           </Link>
-          <button
-            type="button"
-            onClick={saveBlog}
-            disabled={saving}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-75"
-          >
-            {saving ? <FaSpinner className="animate-spin" /> : <FaSave />}
-            {saving ? "Saving..." : mode === "create" ? "Create Blog" : "Save Changes"}
+          <button type="button" onClick={saveBlog} disabled={submitState === "saving"} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-75">
+            {submitState === "saving" ? <FaSpinner className="animate-spin" /> : <FaSave />}
+            Save
           </button>
         </div>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-5">
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-900">
               <FaInfoCircle className="text-blue-600" /> Core Details
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <label className="md:col-span-2">
                 <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Title</span>
-                <input
-                  value={form.title}
-                  onChange={(event) => {
-                    const title = event.target.value;
-                    updateField("title", title);
-                    if (!slugEdited) updateField("slug", slugify(title));
-                  }}
-                  className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-blue-500 ${errors.title ? "border-rose-500" : "border-gray-300"}`}
-                  placeholder="Enter blog title"
-                />
+                <input value={form.title} onChange={(event) => { const title = event.target.value; updateField("title", title); if (!slugEdited) updateField("slug", slugify(title)); }} className={`w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-blue-500 ${errors.title ? "border-rose-500" : "border-gray-300"}`} placeholder="Enter blog title" />
                 {errors.title && <span className="mt-1 block text-xs text-rose-600">{errors.title}</span>}
               </label>
 
               <label>
                 <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Slug</span>
-                <div className="relative">
-                  <FaLink className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    value={form.slug}
-                    onChange={(event) => {
-                      setSlugEdited(true);
-                      updateField("slug", slugify(event.target.value));
-                    }}
-                    className={`w-full rounded-lg border py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500 ${errors.slug ? "border-rose-500" : "border-gray-300"}`}
-                    placeholder="blog-post-slug"
-                  />
+                <div className="flex gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <FaLink className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input value={form.slug} onChange={(event) => { setSlugEdited(true); updateField("slug", slugify(event.target.value)); }} className={`w-full rounded-xl border py-2.5 pl-9 pr-3 text-sm outline-none focus:border-blue-500 ${errors.slug ? "border-rose-500" : "border-gray-300"}`} placeholder="blog-post-slug" />
+                  </div>
+                  <button type="button" onClick={checkSlug} disabled={slugCheck.state === "checking"} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-600 hover:text-white disabled:cursor-wait disabled:opacity-70">
+                    {slugCheck.state === "checking" ? <FaSpinner className="animate-spin" /> : <FaCheck />} Check
+                  </button>
                 </div>
                 {errors.slug && <span className="mt-1 block text-xs text-rose-600">{errors.slug}</span>}
+                {slugCheck.message && <span className={`mt-1 block text-xs font-semibold ${slugCheck.state === "success" ? "text-emerald-600" : slugCheck.state === "error" ? "text-rose-600" : "text-gray-500"}`}>{slugCheck.message}</span>}
               </label>
 
               <label>
                 <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Status</span>
-                <select value={form.status} onChange={(event) => updateField("status", event.target.value as BlogStatus)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500">
+                <select value={form.status} onChange={(event) => updateField("status", event.target.value as BlogStatus)} className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500">
                   <option value="draft">Draft</option>
                   <option value="public">Public</option>
                   <option value="private">Private</option>
@@ -226,117 +475,135 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
 
               <label className="md:col-span-2">
                 <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Description</span>
-                <textarea
-                  value={form.description}
-                  onChange={(event) => updateField("description", event.target.value)}
-                  rows={3}
-                  className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-blue-500 ${errors.description ? "border-rose-500" : "border-gray-300"}`}
-                  placeholder="Short reader-facing summary"
-                />
+                <textarea value={form.description} onChange={(event) => updateField("description", event.target.value)} rows={3} className={`w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-blue-500 ${errors.description ? "border-rose-500" : "border-gray-300"}`} placeholder="Short reader-facing summary" />
                 {errors.description && <span className="mt-1 block text-xs text-rose-600">{errors.description}</span>}
               </label>
 
               <label className="md:col-span-2">
                 <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Meta Description</span>
-                <textarea
-                  value={form.meta_description}
-                  onChange={(event) => updateField("meta_description", event.target.value)}
-                  rows={3}
-                  className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-blue-500 ${errors.meta_description ? "border-rose-500" : "border-gray-300"}`}
-                  placeholder="SEO description"
-                />
+                <textarea value={form.meta_description} onChange={(event) => updateField("meta_description", event.target.value)} rows={3} className={`w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-blue-500 ${errors.meta_description ? "border-rose-500" : "border-gray-300"}`} placeholder="SEO description" />
                 {errors.meta_description && <span className="mt-1 block text-xs text-rose-600">{errors.meta_description}</span>}
               </label>
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-900">
               <FaListUl className="text-emerald-600" /> Content
             </div>
             <div className="space-y-4">
               <label>
                 <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Content Navigator</span>
-                <input
-                  value={form.content_navigator}
-                  onChange={(event) => updateField("content_navigator", event.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-                  placeholder="Introduction, Exam Pattern, Strategy"
-                />
+                <input value={form.content_navigator} onChange={(event) => updateField("content_navigator", event.target.value)} className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500" placeholder="Introduction, Exam Pattern, Strategy" />
               </label>
-              <label>
-                <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Content</span>
-                <textarea
-                  value={form.content}
-                  onChange={(event) => updateField("content", event.target.value)}
-                  rows={14}
-                  className={`w-full rounded-lg border px-3 py-2 text-sm leading-6 outline-none focus:border-blue-500 ${errors.content ? "border-rose-500" : "border-gray-300"}`}
-                  placeholder="Write the blog content here. HTML or rich-text output can be stored in this field."
-                />
+              <div>
+                <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Content Editor</span>
+                <div className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${errors.content ? "border-rose-500" : "border-gray-300"}`}>
+                  <div className="flex flex-wrap gap-2 border-b border-slate-200 bg-slate-50 p-2">
+                    {[
+                      ["bold", FaBold],
+                      ["italic", FaItalic],
+                      ["underline", FaUnderline],
+                      ["insertUnorderedList", FaListUl],
+                      ["insertOrderedList", FaListOl],
+                    ].map(([command, Icon]) => (
+                      <button key={command as string} type="button" onClick={() => runEditorCommand(command as string)} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600">
+                        <Icon />
+                      </button>
+                    ))}
+                    <button type="button" onClick={() => runEditorCommand("formatBlock", "h2")} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-blue-300 hover:text-blue-600"><FaHeading /> H2</button>
+                    <button type="button" onClick={() => runEditorCommand("formatBlock", "p")} className="h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-blue-300 hover:text-blue-600">Paragraph</button>
+                  </div>
+                  <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(event) => updateField("content", event.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: form.content }} className="min-h-[360px] w-full px-4 py-3 text-sm leading-7 text-slate-800 outline-none prose-headings:font-bold empty:before:text-slate-400" />
+                </div>
                 {errors.content && <span className="mt-1 block text-xs text-rose-600">{errors.content}</span>}
-              </label>
+              </div>
             </div>
           </div>
         </div>
 
         <aside className="space-y-5">
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-900">
               <FaSearch className="text-violet-600" /> Relations
             </div>
             <div className="space-y-4">
-              <label>
-                <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Author ID</span>
-                <input value={form.author} onChange={(event) => updateField("author", event.target.value)} className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-blue-500 ${errors.author ? "border-rose-500" : "border-gray-300"}`} placeholder="User ObjectId" />
+              <div>
+                <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Author</span>
+                <div className={`rounded-2xl border bg-gradient-to-br from-slate-50 to-white p-4 ${errors.author ? "border-rose-500" : "border-slate-200"}`}>
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-600 text-xl text-white shadow-sm"><FaUserCircle /></span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-950">{author?.name ?? (lookupsLoading ? "Loading author..." : "Session author unavailable")}</p>
+                      <p className="truncate text-xs text-slate-500">{author?.email ?? "Author ID will be saved by the API"}</p>
+                    </div>
+                  </div>
+                </div>
                 {errors.author && <span className="mt-1 block text-xs text-rose-600">{errors.author}</span>}
-              </label>
+              </div>
+
               <label>
-                <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Category ID</span>
-                <input value={form.category} onChange={(event) => updateField("category", event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" placeholder="BlogCategory ObjectId" />
-              </label>
-              <label>
-                <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Tag IDs</span>
+                <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Category</span>
                 <div className="relative">
-                  <FaTags className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input value={form.tags} onChange={(event) => updateField("tags", event.target.value)} className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500" placeholder="comma,separated,ids" />
+                  <select value={form.category} onChange={(event) => updateField("category", event.target.value)} className="w-full appearance-none rounded-xl border border-gray-300 bg-white px-3 py-2.5 pr-9 text-sm outline-none focus:border-blue-500">
+                    <option value="">Select category</option>
+                    {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                  </select>
+                  <FaChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
                 </div>
               </label>
-              {tagList.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {tagList.map((tag) => (
-                    <span key={tag} className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">
-                      {tag}
-                    </span>
-                  ))}
+
+              <div>
+                <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Tags</span>
+                <div className="rounded-2xl border border-slate-200 p-2 focus-within:border-blue-500">
+                  <div className="flex flex-wrap gap-2">
+                    {selectedTags.map((tag) => (
+                      <span key={tag.id} className="inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700">
+                        {tag.name}
+                        <button type="button" onClick={() => removeTag(tag.id)} className="cursor-pointer text-violet-500 hover:text-rose-600" aria-label={`Remove ${tag.name}`}><FaTimes /></button>
+                      </span>
+                    ))}
+                    <div className="relative min-w-[180px] flex-1">
+                      <FaTags className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input value={tagSearch} onChange={(event) => handleTagTyping(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); if (filteredTagSuggestions[0]) addTag(filteredTagSuggestions[0]); } }} className="w-full rounded-lg py-1.5 pl-7 pr-2 text-sm outline-none" placeholder="Type tag, comma separated" />
+                    </div>
+                  </div>
                 </div>
-              )}
+                {tagSearch && filteredTagSuggestions.length > 0 && (
+                  <div className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+                    {filteredTagSuggestions.map((tag) => (
+                      <button key={tag.id} type="button" onClick={() => addTag(tag)} className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-sm hover:bg-violet-50">
+                        <span className="font-semibold text-slate-800">{tag.name}</span>
+                        <span className="text-xs text-slate-400">{tag.total_blogs ?? 0} blogs</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-900">
               <FaImage className="text-orange-500" /> Media & Ads
             </div>
-            <div className="space-y-4">
-              <input value={form.thumbnail} onChange={(event) => updateField("thumbnail", event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" placeholder="Thumbnail Storage ObjectId" />
-              <div className="relative">
-                <FaPlayCircle className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input value={form.video} onChange={(event) => updateField("video", event.target.value)} className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500" placeholder="Video Storage ObjectId" />
-              </div>
-              <input value={form.ad} onChange={(event) => updateField("ad", event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" placeholder="Ad ObjectId" />
+            <div className="space-y-5">
+              {renderMediaPicker("thumbnail")}
+              {renderMediaPicker("video")}
+              {renderMediaPicker("ad")}
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-900">
               <FaCheckCircle className="text-emerald-600" /> Comments
             </div>
             <div className="space-y-3">
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-gray-200 p-3 text-sm">
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200 p-3 text-sm">
                 <span>Allow comments</span>
                 <input type="checkbox" checked={form.allow_comments} onChange={(event) => updateField("allow_comments", event.target.checked)} className="h-4 w-4 cursor-pointer" />
               </label>
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-gray-200 p-3 text-sm">
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200 p-3 text-sm">
                 <span>Show comments</span>
                 <input type="checkbox" checked={form.show_comments} onChange={(event) => updateField("show_comments", event.target.checked)} className="h-4 w-4 cursor-pointer" />
               </label>
@@ -345,25 +612,81 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
         </aside>
       </div>
 
-      {apiError && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{apiError}</div>}
+      {apiError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{apiError}</div>}
 
-      {saving && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm">
-          <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
-            <FaSpinner className="animate-spin text-blue-600" /> Saving blog...
+      {mediaModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <div className="flex flex-col gap-3 border-b border-slate-200 p-5 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-slate-950">Choose {mediaConfig[mediaModal].title}</h2>
+                <p className="text-sm text-slate-500">Search and select one record. The API stores only the selected ObjectId.</p>
+              </div>
+              <button type="button" onClick={() => setMediaModal(null)} className="grid h-10 w-10 cursor-pointer place-items-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-100"><FaTimes /></button>
+            </div>
+            <div className="border-b border-slate-100 p-5">
+              <div className="relative">
+                <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input value={mediaSearch} onChange={(event) => setMediaSearch(event.target.value)} className="w-full rounded-2xl border border-slate-300 py-3 pl-11 pr-4 text-sm outline-none focus:border-blue-500" placeholder={`Search ${mediaConfig[mediaModal].title.toLowerCase()}...`} />
+              </div>
+            </div>
+            <div className="max-h-[56vh] overflow-y-auto p-5">
+              {mediaLoading ? (
+                <div className="flex min-h-48 items-center justify-center text-sm font-semibold text-slate-500"><FaSpinner className="mr-2 animate-spin text-blue-600" /> Loading media...</div>
+              ) : mediaItems.length ? (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {mediaItems.map((asset) => {
+                    const imageUrl = mediaModal === "ad" ? asset.image?.url : asset.url;
+                    return (
+                      <button key={asset.id} type="button" onClick={() => selectMedia(mediaModal, asset)} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl">
+                        <div className="aspect-video bg-slate-100">
+                          {imageUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={imageUrl} alt={assetTitle(asset)} className="h-full w-full object-cover" />
+                          ) : (
+                            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500">
+                              {mediaModal === "video" ? <FaPlayCircle className="text-3xl" /> : mediaModal === "ad" ? <FaAd className="text-3xl" /> : <FaImage className="text-3xl" />}
+                              <span className="px-4 text-center text-xs font-semibold">Preview unavailable</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-3">
+                          <p className="truncate text-sm font-bold text-slate-900">{assetTitle(asset)}</p>
+                          <p className="mt-1 truncate text-xs text-slate-500">{asset.yt_vdo_source || asset.key || asset.link || asset.id}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 text-center text-slate-500">
+                  <FaTrash className="mb-2 text-2xl" />
+                  <p className="text-sm font-semibold">No records found.</p>
+                  <p className="text-xs">Try another search keyword.</p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
 
-      {toast && (
-        <div className="fixed right-4 top-4 z-[60] flex max-w-sm items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 shadow-lg">
-          <span className="mt-0.5 grid h-5 w-5 place-items-center rounded-full bg-emerald-600 text-white">
-            <FaCheck className="text-xs" />
-          </span>
-          <span>{toast}</span>
-          <button type="button" onClick={() => setToast(null)} className="ml-2 cursor-pointer text-emerald-700 hover:text-emerald-900">
-            <FaTimes />
-          </button>
+      {submitState !== "idle" && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-md">
+          <div className="w-full max-w-md rounded-3xl border border-white/20 bg-white p-8 text-center shadow-2xl">
+            {submitState === "saving" ? (
+              <>
+                <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-blue-50 text-blue-600"><FaSpinner className="animate-spin text-3xl" /></div>
+                <h2 className="mt-5 text-2xl font-bold text-slate-950">Saving blog...</h2>
+                <p className="mt-2 text-sm text-slate-500">Validating relations, storing ObjectIds, and publishing your changes.</p>
+              </>
+            ) : (
+              <>
+                <div className="mx-auto grid h-16 w-16 animate-pulse place-items-center rounded-full bg-emerald-50 text-emerald-600"><FaCheck className="text-3xl" /></div>
+                <h2 className="mt-5 text-2xl font-bold text-slate-950">Blog saved successfully</h2>
+                <p className="mt-2 text-sm text-slate-500">Redirecting you back to the blogs dashboard.</p>
+              </>
+            )}
+          </div>
         </div>
       )}
     </section>

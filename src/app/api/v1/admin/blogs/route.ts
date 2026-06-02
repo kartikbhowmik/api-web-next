@@ -52,7 +52,8 @@ export async function POST(request: Request) {
     const parsedJson = await parseJsonBody(request);
     if (parsedJson.error) return parsedJson.error;
 
-    const parsedBody = blogSchema.safeParse(parsedJson.body);
+    const adminId = String((auth.admin as { _id?: unknown })._id ?? "");
+    const parsedBody = blogSchema.safeParse({ ...parsedJson.body, author: adminId });
     if (!parsedBody.success) return validationResponse(parsedBody.error.issues);
 
     const payload = normalizeBlogPayload(parsedBody.data);
