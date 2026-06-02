@@ -89,7 +89,9 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const type = (url.searchParams.get("type") ?? "thumbnail") as MediaType;
     const search = (url.searchParams.get("search") ?? "").trim();
-    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 24), 1), 60);
+    const page = Math.max(Number(url.searchParams.get("page") ?? 1), 1);
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 12), 1), 60);
+    const skip = (page - 1) * limit;
 
     if (!["thumbnail", "video", "ad"].includes(type)) {
       return jsonResponse({ success: false, message: "Unsupported media type" }, 400);
@@ -99,19 +101,27 @@ export async function GET(request: Request) {
 
     if (type === "ad") {
       const filter = regex ? { $or: [{ name: regex }, { link: regex }, { status: regex }] } : {};
-      const ads = (await Ad.find(filter).sort({ createdAt: -1 }).limit(limit).populate({ path: "image", select: "name key category provider mime_type extension" }).select("name link status image createdAt updatedAt").lean()) as unknown as AdLike[];
-      const data = await Promise.all(ads.map(serializeAd));
-      return jsonResponse({ success: true, message: "Ads fetched successfully", data }, 200);
+      const [total, ads] = await Promise.all([
+        Ad.countDocuments(filter),
+        Ad.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).populate({ path: "image", select: "name key category provider mime_type extension" }).select("name link status image createdAt updatedAt").lean(),
+      ]);
+      const data = await Promise.all((ads as unknown as AdLike[]).map(serializeAd));
+      const totalPages = Math.max(Math.ceil(total / limit), 1);
+      return jsonResponse({ success: true, message: "Ads fetched successfully", data, pagination: { page, limit, total, totalPages, hasNextPage: page < totalPages, hasPrevPage: page > 1 } }, 200);
     }
 
     const category = type === "video" ? "youtube_video" : "thumbnail";
     const filter: Record<string, unknown> = { category };
     if (regex) filter.$or = [{ name: regex }, { key: regex }, { yt_vdo_source: regex }, { mime_type: regex }];
 
-    const storage = (await Storage.find(filter).sort({ createdAt: -1 }).limit(limit).select("name key yt_vdo_source size mime_type extension provider category createdAt updatedAt").lean()) as unknown as StorageLike[];
-    const data = await Promise.all(storage.map(serializeStorage));
+    const [total, storage] = await Promise.all([
+      Storage.countDocuments(filter),
+      Storage.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).select("name key yt_vdo_source size mime_type extension provider category createdAt updatedAt").lean(),
+    ]);
+    const data = await Promise.all((storage as unknown as StorageLike[]).map(serializeStorage));
+    const totalPages = Math.max(Math.ceil(total / limit), 1);
 
-    return jsonResponse({ success: true, message: "Media fetched successfully", data }, 200);
+    return jsonResponse({ success: true, message: "Media fetched successfully", data, pagination: { page, limit, total, totalPages, hasNextPage: page < totalPages, hasPrevPage: page > 1 } }, 200);
   } catch (error) {
     console.error("GET /api/v1/admin/blogs/media failed", error);
     return jsonResponse({ success: false, message: "Unable to fetch media at the moment" }, 500);

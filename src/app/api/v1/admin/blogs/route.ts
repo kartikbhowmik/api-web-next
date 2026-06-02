@@ -34,7 +34,7 @@ export async function GET() {
       {
         success: true,
         message: "Blogs fetched successfully",
-        data: blogs.map((blog) => serializeBlog(blog as unknown as BlogDocumentLike)),
+        data: await Promise.all(blogs.map((blog) => serializeBlog(blog as unknown as BlogDocumentLike))),
       },
       200,
     );
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       {
         success: true,
         message: "Blog created successfully",
-        data: savedBlog ? serializeBlog(savedBlog as unknown as BlogDocumentLike) : serializeBlog(blog as unknown as BlogDocumentLike),
+        data: savedBlog ? await serializeBlog(savedBlog as unknown as BlogDocumentLike) : await serializeBlog(blog as unknown as BlogDocumentLike),
       },
       201,
     );

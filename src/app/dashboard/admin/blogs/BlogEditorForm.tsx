@@ -30,12 +30,8 @@ import {
   FaUserCircle,
 } from "react-icons/fa";
 
-// The editor below intentionally uses the browser's free rich-text editing API so
-// the admin surface remains dependency-light when package installation is not
-// available in the deployment environment.
-
 type BlogStatus = "public" | "private" | "draft";
-type RelationOption = { id: string; name: string; slug?: string; email?: string; total_blogs?: number; status?: string };
+type RelationOption = { id: string; name: string; slug?: string; email?: string; total_blogs?: number; status?: string; avatar_url?: string };
 type MediaType = "thumbnail" | "video" | "ad";
 type MediaAsset = {
   id: string;
@@ -50,6 +46,7 @@ type MediaAsset = {
   image?: { id: string; name: string; key?: string; url?: string } | null;
 };
 type SlugCheck = { state: "idle" | "checking" | "success" | "error"; message: string };
+type PaginationState = { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean };
 type SubmitState = "idle" | "saving" | "success";
 
 type BlogFormState = {
@@ -68,6 +65,16 @@ type BlogFormState = {
   allow_comments: boolean;
   show_comments: boolean;
   status: BlogStatus;
+};
+
+
+type ApiBlogData = Partial<Omit<BlogFormState, "thumbnail" | "video" | "ad" | "author" | "category" | "tags">> & {
+  thumbnail?: MediaAsset | string | null;
+  video?: MediaAsset | string | null;
+  ad?: MediaAsset | string | null;
+  author?: RelationOption | string | null;
+  category?: RelationOption | null;
+  tags?: RelationOption[];
 };
 
 type BlogEditorFormProps = {
@@ -145,6 +152,37 @@ function assetTitle(asset?: MediaAsset) {
   return asset.name || asset.yt_vdo_source || asset.key || asset.link || asset.id;
 }
 
+function getYoutubeVideoId(value?: string) {
+  const trimmed = value?.trim();
+  if (!trimmed) return "";
+
+  try {
+    const url = new URL(trimmed);
+    if (url.hostname.includes("youtu.be")) return url.pathname.split("/").filter(Boolean)[0] ?? "";
+    if (url.pathname.startsWith("/embed/")) return url.pathname.split("/").filter(Boolean)[1] ?? "";
+    return url.searchParams.get("v") ?? trimmed;
+  } catch {
+    return trimmed;
+  }
+}
+
+function getYoutubeEmbedUrl(value?: string) {
+  const videoId = getYoutubeVideoId(value);
+  return videoId ? `https://www.youtube.com/embed/${encodeURIComponent(videoId)}` : "";
+}
+
+function getAssetVideoSource(asset?: MediaAsset) {
+  return asset?.yt_vdo_source || asset?.url || asset?.key || asset?.name || "";
+}
+
+function getAssetImageUrl(type: MediaType, asset?: MediaAsset) {
+  return type === "ad" ? asset?.image?.url : asset?.url;
+}
+
+function getMediaShellClass(type: MediaType) {
+  return type === "ad" ? "aspect-square" : "aspect-video";
+}
+
 export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEditorFormProps) {
   const router = useRouter();
   const editorRef = useRef<HTMLDivElement | null>(null);
@@ -163,8 +201,11 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
   const [mediaModal, setMediaModal] = useState<MediaType | null>(null);
   const [mediaItems, setMediaItems] = useState<MediaAsset[]>([]);
   const [mediaSearch, setMediaSearch] = useState("");
+  const [mediaPage, setMediaPage] = useState(1);
+  const [mediaPagination, setMediaPagination] = useState<PaginationState>({ page: 1, limit: 12, total: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false });
   const [mediaLoading, setMediaLoading] = useState(false);
   const [lookupsLoading, setLookupsLoading] = useState(true);
+  const [blogLoading, setBlogLoading] = useState(mode === "edit" && Boolean(entityId) && !initialValues);
   const initialTagIdsRef = useRef(form.tags);
 
   const selectedTagIds = useMemo(() => selectedTags.map((tag) => tag.id), [selectedTags]);
@@ -230,15 +271,17 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
       const config = mediaConfig[activeModal];
       setMediaLoading(true);
       try {
-        const response = await fetch(`${config.endpoint}&search=${encodeURIComponent(mediaSearch)}`);
+        const response = await fetch(`${config.endpoint}&search=${encodeURIComponent(mediaSearch)}&page=${mediaPage}&limit=${mediaPagination.limit}`);
         const payload = await response.json().catch(() => ({}));
         if (!active) return;
         if (!response.ok) {
           setMediaItems([]);
+          setMediaPagination((prev) => ({ ...prev, page: mediaPage, total: 0, totalPages: 1, hasNextPage: false, hasPrevPage: mediaPage > 1 }));
           setApiError(payload.message ?? `Unable to load ${config.title.toLowerCase()} options.`);
           return;
         }
         setMediaItems(payload.data ?? []);
+        setMediaPagination(payload.pagination ?? { page: mediaPage, limit: mediaPagination.limit, total: payload.data?.length ?? 0, totalPages: 1, hasNextPage: false, hasPrevPage: mediaPage > 1 });
       } catch {
         if (active) setApiError(`Unable to load ${config.title.toLowerCase()} options.`);
       } finally {
@@ -250,13 +293,83 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
       active = false;
       window.clearTimeout(timeout);
     };
-  }, [mediaModal, mediaSearch]);
+  }, [mediaModal, mediaPage, mediaPagination.limit, mediaSearch]);
 
   const updateField = <Key extends keyof BlogFormState>(key: Key, value: BlogFormState[Key]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }));
     if (key === "slug") setSlugCheck({ state: "idle", message: "" });
   };
+
+  const applyBlogData = (blog: ApiBlogData) => {
+    const nextTags = Array.isArray(blog.tags) ? blog.tags : [];
+    const thumbnail = blog.thumbnail && typeof blog.thumbnail === "object" ? blog.thumbnail : undefined;
+    const video = blog.video && typeof blog.video === "object" ? blog.video : undefined;
+    const ad = blog.ad && typeof blog.ad === "object" ? blog.ad : undefined;
+    const nextAuthor = blog.author && typeof blog.author === "object" ? blog.author : null;
+
+    setForm((prev) => ({
+      ...prev,
+      title: blog.title ?? prev.title,
+      slug: blog.slug ?? prev.slug,
+      description: blog.description ?? prev.description,
+      meta_description: blog.meta_description ?? prev.meta_description,
+      thumbnail: thumbnail?.id ?? (typeof blog.thumbnail === "string" ? blog.thumbnail : prev.thumbnail),
+      video: video?.id ?? (typeof blog.video === "string" ? blog.video : prev.video),
+      content: blog.content ?? prev.content,
+      content_navigator: blog.content_navigator ?? prev.content_navigator,
+      ad: ad?.id ?? (typeof blog.ad === "string" ? blog.ad : prev.ad),
+      author: nextAuthor?.id ?? (typeof blog.author === "string" ? blog.author : prev.author),
+      category: blog.category && typeof blog.category === "object" ? blog.category.id : prev.category,
+      tags: nextTags.map((tag) => tag.id),
+      allow_comments: blog.allow_comments ?? prev.allow_comments,
+      show_comments: blog.show_comments ?? prev.show_comments,
+      status: blog.status ?? prev.status,
+    }));
+    if (nextAuthor) setAuthor(nextAuthor);
+    setSelectedTags(nextTags);
+    setSelectedMedia({ thumbnail, video, ad });
+    setSlugEdited(Boolean(blog.slug));
+  };
+
+  useEffect(() => {
+    if (initialValues) {
+      const normalized = normalizeInitialValues(initialValues);
+      setForm((prev) => ({ ...prev, ...normalized }));
+    }
+  }, [initialValues]);
+
+
+  useEffect(() => {
+    if (mode !== "edit" || !entityId || initialValues) return;
+    let active = true;
+
+    async function loadBlog() {
+      setBlogLoading(true);
+      setApiError(null);
+      try {
+        const response = await fetch(`/api/v1/admin/blogs/${entityId}`);
+        const payload = await response.json().catch(() => ({}));
+        if (!active) return;
+
+        if (!response.ok || !payload.data) {
+          setApiError(payload.message ?? "Unable to load this blog for editing.");
+          return;
+        }
+
+        applyBlogData(payload.data);
+      } catch {
+        if (active) setApiError("Unable to load this blog for editing.");
+      } finally {
+        if (active) setBlogLoading(false);
+      }
+    }
+
+    loadBlog();
+    return () => {
+      active = false;
+    };
+  }, [entityId, initialValues, mode]);
 
   const validate = () => {
     const nextErrors: Partial<Record<keyof BlogFormState, string>> = {};
@@ -329,11 +442,18 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
     updateField("content", editorRef.current?.innerHTML ?? "");
   };
 
+  const setEditorLink = () => {
+    const url = window.prompt("Paste URL", "https://");
+    if (!url?.trim()) return;
+    runEditorCommand("createLink", url.trim());
+  };
+
   const selectMedia = (type: MediaType, asset: MediaAsset) => {
     setSelectedMedia((prev) => ({ ...prev, [type]: asset }));
     updateField(type, asset.id);
     setMediaModal(null);
     setMediaSearch("");
+    setMediaPage(1);
   };
 
   const clearMedia = (type: MediaType) => {
@@ -372,7 +492,9 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
     const Icon = config.icon;
     const selected = selectedMedia[type];
     const title = assetTitle(selected);
-    const imageUrl = type === "ad" ? selected?.image?.url : selected?.url;
+    const imageUrl = getAssetImageUrl(type, selected);
+    const embedUrl = type === "video" ? getYoutubeEmbedUrl(getAssetVideoSource(selected)) : "";
+    const shellClass = getMediaShellClass(type);
 
     return (
       <div className="space-y-2">
@@ -385,26 +507,28 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
         </div>
         {form[type] ? (
           <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-sm">
-            <div className="aspect-video w-full">
-              {imageUrl ? (
+            <div className={`${shellClass} w-full`}>
+              {embedUrl ? (
+                <iframe src={embedUrl} title={title || "Selected YouTube video"} className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+              ) : imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={imageUrl} alt={title || config.title} className="h-full w-full object-cover" />
+                <img src={imageUrl} alt={title || config.title} className={`h-full w-full ${type === "ad" ? "object-contain" : "object-cover"}`} />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-900 to-slate-700 text-white">
                   <Icon className="text-3xl" />
-                  <span className="max-w-[85%] truncate text-sm font-semibold">{title || form[type]}</span>
+                  <span className="max-w-[85%] truncate text-sm font-semibold">{type === "video" ? getYoutubeVideoId(getAssetVideoSource(selected)) || title || form[type] : title || form[type]}</span>
                 </div>
               )}
             </div>
             <button type="button" onClick={() => clearMedia(type)} className="absolute right-3 top-3 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-white/95 text-slate-700 shadow-lg transition hover:bg-rose-600 hover:text-white" aria-label={`Remove ${config.title}`}>
               <FaTimes />
             </button>
-            <button type="button" onClick={() => setMediaModal(type)} className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-800 shadow transition hover:bg-blue-600 hover:text-white">
+            <button type="button" onClick={() => { setMediaModal(type); setMediaPage(1); }} className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-800 shadow transition hover:bg-blue-600 hover:text-white">
               Change
             </button>
           </div>
         ) : (
-          <button type="button" onClick={() => setMediaModal(type)} className="group flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-gradient-to-br from-slate-50 to-white text-slate-500 transition hover:-translate-y-0.5 hover:border-blue-400 hover:text-blue-600 hover:shadow-lg">
+          <button type="button" onClick={() => { setMediaModal(type); setMediaPage(1); }} className={`group flex ${shellClass} w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-gradient-to-br from-slate-50 to-white text-slate-500 transition hover:-translate-y-0.5 hover:border-blue-400 hover:text-blue-600 hover:shadow-lg`}>
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-xl shadow-sm transition group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white">
               <FaPlus />
             </span>
@@ -429,12 +553,18 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
           <Link href={form.slug ? `/blog/${form.slug}` : "/blogs"} className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:border-blue-500 hover:text-blue-600">
             <FaEye /> Preview
           </Link>
-          <button type="button" onClick={saveBlog} disabled={submitState === "saving"} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-75">
+          <button type="button" onClick={saveBlog} disabled={submitState === "saving" || blogLoading} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-75">
             {submitState === "saving" ? <FaSpinner className="animate-spin" /> : <FaSave />}
             Save
           </button>
         </div>
       </div>
+
+      {blogLoading && (
+        <div className="flex items-center gap-2 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700">
+          <FaSpinner className="animate-spin" /> Loading blog content and selected media...
+        </div>
+      )}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-5">
@@ -500,19 +630,14 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
                 <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Content Editor</span>
                 <div className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${errors.content ? "border-rose-500" : "border-gray-300"}`}>
                   <div className="flex flex-wrap gap-2 border-b border-slate-200 bg-slate-50 p-2">
-                    {[
-                      ["bold", FaBold],
-                      ["italic", FaItalic],
-                      ["underline", FaUnderline],
-                      ["insertUnorderedList", FaListUl],
-                      ["insertOrderedList", FaListOl],
-                    ].map(([command, Icon]) => (
-                      <button key={command as string} type="button" onClick={() => runEditorCommand(command as string)} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600">
-                        <Icon />
-                      </button>
-                    ))}
+                    <button type="button" onClick={() => runEditorCommand("bold")} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600" aria-label="Bold"><FaBold /></button>
+                    <button type="button" onClick={() => runEditorCommand("italic")} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600" aria-label="Italic"><FaItalic /></button>
+                    <button type="button" onClick={() => runEditorCommand("underline")} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600" aria-label="Underline"><FaUnderline /></button>
+                    <button type="button" onClick={() => runEditorCommand("insertUnorderedList")} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600" aria-label="Bullet list"><FaListUl /></button>
+                    <button type="button" onClick={() => runEditorCommand("insertOrderedList")} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600" aria-label="Numbered list"><FaListOl /></button>
                     <button type="button" onClick={() => runEditorCommand("formatBlock", "h2")} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-blue-300 hover:text-blue-600"><FaHeading /> H2</button>
                     <button type="button" onClick={() => runEditorCommand("formatBlock", "p")} className="h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-blue-300 hover:text-blue-600">Paragraph</button>
+                    <button type="button" onClick={setEditorLink} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-blue-300 hover:text-blue-600"><FaLink /> Link</button>
                   </div>
                   <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(event) => updateField("content", event.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: form.content }} className="min-h-[360px] w-full px-4 py-3 text-sm leading-7 text-slate-800 outline-none prose-headings:font-bold empty:before:text-slate-400" />
                 </div>
@@ -532,7 +657,12 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
                 <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Author</span>
                 <div className={`rounded-2xl border bg-gradient-to-br from-slate-50 to-white p-4 ${errors.author ? "border-rose-500" : "border-slate-200"}`}>
                   <div className="flex items-center gap-3">
-                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-600 text-xl text-white shadow-sm"><FaUserCircle /></span>
+                    {author?.avatar_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={author.avatar_url} alt={author.name || "Author"} className="h-12 w-12 rounded-2xl object-cover shadow-sm ring-2 ring-blue-100" />
+                    ) : (
+                      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-600 text-xl text-white shadow-sm"><FaUserCircle /></span>
+                    )}
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-slate-950">{author?.name ?? (lookupsLoading ? "Loading author..." : "Session author unavailable")}</p>
                       <p className="truncate text-xs text-slate-500">{author?.email ?? "Author ID will be saved by the API"}</p>
@@ -627,7 +757,7 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
             <div className="border-b border-slate-100 p-5">
               <div className="relative">
                 <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input value={mediaSearch} onChange={(event) => setMediaSearch(event.target.value)} className="w-full rounded-2xl border border-slate-300 py-3 pl-11 pr-4 text-sm outline-none focus:border-blue-500" placeholder={`Search ${mediaConfig[mediaModal].title.toLowerCase()}...`} />
+                <input value={mediaSearch} onChange={(event) => { setMediaSearch(event.target.value); setMediaPage(1); }} className="w-full rounded-2xl border border-slate-300 py-3 pl-11 pr-4 text-sm outline-none focus:border-blue-500" placeholder={`Search ${mediaConfig[mediaModal].title.toLowerCase()}...`} />
               </div>
             </div>
             <div className="max-h-[56vh] overflow-y-auto p-5">
@@ -636,17 +766,21 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
               ) : mediaItems.length ? (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {mediaItems.map((asset) => {
-                    const imageUrl = mediaModal === "ad" ? asset.image?.url : asset.url;
+                    const imageUrl = getAssetImageUrl(mediaModal, asset);
+                    const embedUrl = mediaModal === "video" ? getYoutubeEmbedUrl(getAssetVideoSource(asset)) : "";
+                    const shellClass = getMediaShellClass(mediaModal);
                     return (
                       <button key={asset.id} type="button" onClick={() => selectMedia(mediaModal, asset)} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl">
-                        <div className="aspect-video bg-slate-100">
-                          {imageUrl ? (
+                        <div className={`${shellClass} bg-slate-100`}>
+                          {embedUrl ? (
+                            <iframe src={embedUrl} title={assetTitle(asset) || "YouTube video preview"} className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+                          ) : imageUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={imageUrl} alt={assetTitle(asset)} className="h-full w-full object-cover" />
+                            <img src={imageUrl} alt={assetTitle(asset)} className={`h-full w-full ${mediaModal === "ad" ? "object-contain" : "object-cover"}`} />
                           ) : (
                             <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500">
                               {mediaModal === "video" ? <FaPlayCircle className="text-3xl" /> : mediaModal === "ad" ? <FaAd className="text-3xl" /> : <FaImage className="text-3xl" />}
-                              <span className="px-4 text-center text-xs font-semibold">Preview unavailable</span>
+                              <span className="px-4 text-center text-xs font-semibold">{mediaModal === "video" ? getYoutubeVideoId(getAssetVideoSource(asset)) || "Video preview unavailable" : "Preview unavailable"}</span>
                             </div>
                           )}
                         </div>
@@ -665,6 +799,13 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
                   <p className="text-xs">Try another search keyword.</p>
                 </div>
               )}
+            </div>
+            <div className="flex flex-col gap-3 border-t border-slate-100 p-4 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+              <span className="font-semibold">Page {mediaPagination.page} of {mediaPagination.totalPages} · {mediaPagination.total} records</span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setMediaPage((page) => Math.max(1, page - 1))} disabled={!mediaPagination.hasPrevPage || mediaLoading} className="cursor-pointer rounded-full border border-slate-200 px-4 py-2 font-bold text-slate-700 hover:border-blue-400 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+                <button type="button" onClick={() => setMediaPage((page) => page + 1)} disabled={!mediaPagination.hasNextPage || mediaLoading} className="cursor-pointer rounded-full border border-slate-200 px-4 py-2 font-bold text-slate-700 hover:border-blue-400 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+              </div>
             </div>
           </div>
         </div>

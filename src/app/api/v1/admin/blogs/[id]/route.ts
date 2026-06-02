@@ -43,7 +43,7 @@ export async function GET(_request: Request, context: BlogRouteContext) {
     const blog = await getBlogById(blogId.id);
     if (!blog) return jsonResponse({ success: false, message: "Blog not found" }, 404);
 
-    return jsonResponse({ success: true, message: "Blog fetched successfully", data: serializeBlog(blog as unknown as BlogDocumentLike) }, 200);
+    return jsonResponse({ success: true, message: "Blog fetched successfully", data: await serializeBlog(blog as unknown as BlogDocumentLike) }, 200);
   } catch (error) {
     console.error("GET /api/v1/admin/blogs/[id] failed", error);
     return jsonResponse({ success: false, message: "Unable to fetch blog at the moment" }, 500);
@@ -84,7 +84,7 @@ export async function PATCH(request: Request, context: BlogRouteContext) {
 
     const blog = await getBlogById(blogId.id);
 
-    return jsonResponse({ success: true, message: "Blog updated successfully", data: serializeBlog(blog as unknown as BlogDocumentLike) }, 200);
+    return jsonResponse({ success: true, message: "Blog updated successfully", data: await serializeBlog(blog as unknown as BlogDocumentLike) }, 200);
   } catch (error) {
     if (isMongoDuplicateKeyError(error)) return duplicateBlogResponse();
 
