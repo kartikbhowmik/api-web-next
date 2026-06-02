@@ -633,12 +633,14 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
                   </div>
                   <span className="text-xs font-semibold text-slate-400">Stores clean HTML for publishing</span>
                 </div>
-                <TiptapEditor
-                  value={form.content}
-                  onChange={(html) => updateField("content", html)}
-                  error={Boolean(errors.content)}
-                  placeholder="Write the full blog post here..."
-                />
+                <div className="relative min-h-[620px] overflow-hidden rounded-2xl">
+                  <TiptapEditor
+                    value={form.content}
+                    onChange={(html) => updateField("content", html)}
+                    error={Boolean(errors.content)}
+                    placeholder="Write the full blog post here..."
+                  />
+                </div>
                 {errors.content && <span className="mt-1 block text-xs text-rose-600">{errors.content}</span>}
               </div>
             </div>
