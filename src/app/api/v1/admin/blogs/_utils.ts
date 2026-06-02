@@ -12,6 +12,8 @@ import { Blog } from "@/models/Blog";
 import { BlogCategory } from "@/models/BlogCategory";
 import { BlogTag } from "@/models/BlogTag";
 import { User } from "@/models/User";
+import { Storage } from "@/models/Storage";
+import { Ad } from "@/models/Ad";
 
 export { getAuthenticatedAdmin, isMongoDuplicateKeyError, jsonResponse, parseJsonBody, validationResponse };
 
@@ -118,7 +120,7 @@ export function duplicateBlogResponse() {
   );
 }
 
-export async function assertBlogRelations(data: { author?: string; category?: string; tags?: string[] }) {
+export async function assertBlogRelations(data: { author?: string; category?: string; tags?: string[]; thumbnail?: string; video?: string; ad?: string }) {
   if (data.author) {
     const author = await User.findById(data.author).select("_id status").lean();
     if (!author) return { error: jsonResponse({ success: false, message: "Selected author was not found", errors: [{ field: "author", message: "Selected author was not found" }] }, 400) };
@@ -133,6 +135,21 @@ export async function assertBlogRelations(data: { author?: string; category?: st
     const uniqueTags = [...new Set(data.tags)];
     const count = await BlogTag.countDocuments({ _id: { $in: uniqueTags } });
     if (count !== uniqueTags.length) return { error: jsonResponse({ success: false, message: "One or more selected tags were not found", errors: [{ field: "tags", message: "One or more selected tags were not found" }] }, 400) };
+  }
+
+  if (data.thumbnail) {
+    const thumbnail = await Storage.findOne({ _id: data.thumbnail, category: "thumbnail" }).select("_id").lean();
+    if (!thumbnail) return { error: jsonResponse({ success: false, message: "Selected thumbnail was not found", errors: [{ field: "thumbnail", message: "Selected thumbnail was not found" }] }, 400) };
+  }
+
+  if (data.video) {
+    const video = await Storage.findOne({ _id: data.video, category: "youtube_video" }).select("_id").lean();
+    if (!video) return { error: jsonResponse({ success: false, message: "Selected YouTube video was not found", errors: [{ field: "video", message: "Selected YouTube video was not found" }] }, 400) };
+  }
+
+  if (data.ad) {
+    const ad = await Ad.findById(data.ad).select("_id").lean();
+    if (!ad) return { error: jsonResponse({ success: false, message: "Selected ad was not found", errors: [{ field: "ad", message: "Selected ad was not found" }] }, 400) };
   }
 
   return {};

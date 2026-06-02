@@ -104,7 +104,7 @@ export async function getAuthenticatedAdmin() {
   }
 
   await connectToDatabase();
-  const admin = await User.findOne({ _id: payload.id, role: "admin", status: "active" }).select("_id").lean();
+  const admin = await User.findOne({ _id: payload.id, role: "admin", status: "active" }).select("_id full_name email username role status").lean();
 
   if (!admin) {
     return { error: jsonResponse({ success: false, message: "Admin access required" }, 403) };
