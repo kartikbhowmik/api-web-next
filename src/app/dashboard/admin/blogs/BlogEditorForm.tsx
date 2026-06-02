@@ -1,23 +1,19 @@
 "use client";
 
-import dynamic from 'next/dynamic';
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   FaAd,
   FaArrowLeft,
-  FaBold,
   FaCheck,
   FaCheckCircle,
   FaChevronDown,
   FaEye,
-  FaHeading,
   FaImage,
   FaInfoCircle,
-  FaItalic,
   FaLink,
-  FaListOl,
   FaListUl,
   FaPlayCircle,
   FaPlus,
@@ -27,7 +23,6 @@ import {
   FaTags,
   FaTimes,
   FaTrash,
-  FaUnderline,
   FaUserCircle,
 } from "react-icons/fa";
 
@@ -184,14 +179,23 @@ function getMediaShellClass(type: MediaType) {
   return type === "ad" ? "aspect-square" : "aspect-video";
 }
 
+function getPlainTextFromHtml(value: string) {
+  return value
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .trim();
+}
+
 // Disables server-side rendering for this component
-const TiptapEditor = dynamic(() => import('@/components/admin/TiptapEditor'), {
+const TiptapEditor = dynamic(() => import("@/components/admin/TiptapEditor"), {
   ssr: false,
-})
+});
 
 export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEditorFormProps) {
   const router = useRouter();
-  const editorRef = useRef<HTMLDivElement | null>(null);
   const [form, setForm] = useState<BlogFormState>({ ...defaultValues, ...normalizeInitialValues(initialValues) });
   const [slugEdited, setSlugEdited] = useState(Boolean(initialValues?.slug));
   const [submitState, setSubmitState] = useState<SubmitState>("idle");
@@ -386,7 +390,7 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
     if (!form.description.trim()) nextErrors.description = "Description is required.";
     if (!form.meta_description.trim()) nextErrors.meta_description = "Meta description is required.";
     if (!form.author.trim()) nextErrors.author = "Author could not be resolved from your session.";
-    if (!form.content.trim()) nextErrors.content = "Content is required.";
+    if (!getPlainTextFromHtml(form.content)) nextErrors.content = "Content is required.";
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -440,18 +444,6 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
     } catch {
       setSlugCheck({ state: "error", message: "Unable to check slug right now." });
     }
-  };
-
-  const runEditorCommand = (command: string, value?: string) => {
-    editorRef.current?.focus();
-    document.execCommand(command, false, value);
-    updateField("content", editorRef.current?.innerHTML ?? "");
-  };
-
-  const setEditorLink = () => {
-    const url = window.prompt("Paste URL", "https://");
-    if (!url?.trim()) return;
-    runEditorCommand("createLink", url.trim());
   };
 
   const selectMedia = (type: MediaType, asset: MediaAsset) => {
@@ -628,29 +620,25 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
               <FaListUl className="text-emerald-600" /> Content
             </div>
             
-            <h1 className="text-2xl font-bold mb-4">My Text Editor</h1>
-            <TiptapEditor />
-
             <div className="space-y-4">
               <label>
                 <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Content Navigator</span>
                 <input value={form.content_navigator} onChange={(event) => updateField("content_navigator", event.target.value)} className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500" placeholder="Introduction, Exam Pattern, Strategy" />
               </label>
               <div>
-                <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Content Editor</span>
-                <div className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${errors.content ? "border-rose-500" : "border-gray-300"}`}>
-                  <div className="flex flex-wrap gap-2 border-b border-slate-200 bg-slate-50 p-2">
-                    <button type="button" onClick={() => runEditorCommand("bold")} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600" aria-label="Bold"><FaBold /></button>
-                    <button type="button" onClick={() => runEditorCommand("italic")} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600" aria-label="Italic"><FaItalic /></button>
-                    <button type="button" onClick={() => runEditorCommand("underline")} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600" aria-label="Underline"><FaUnderline /></button>
-                    <button type="button" onClick={() => runEditorCommand("insertUnorderedList")} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600" aria-label="Bullet list"><FaListUl /></button>
-                    <button type="button" onClick={() => runEditorCommand("insertOrderedList")} className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600" aria-label="Numbered list"><FaListOl /></button>
-                    <button type="button" onClick={() => runEditorCommand("formatBlock", "h2")} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-blue-300 hover:text-blue-600"><FaHeading /> H2</button>
-                    <button type="button" onClick={() => runEditorCommand("formatBlock", "p")} className="h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-blue-300 hover:text-blue-600">Paragraph</button>
-                    <button type="button" onClick={setEditorLink} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-blue-300 hover:text-blue-600"><FaLink /> Link</button>
+                <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <span className="block text-xs font-semibold uppercase text-gray-500">Content Editor</span>
+                    <p className="text-xs text-slate-500">Use the rich text toolbar to write, format, and edit blog content.</p>
                   </div>
-                  <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={(event) => updateField("content", event.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: form.content }} className="min-h-[360px] w-full px-4 py-3 text-sm leading-7 text-slate-800 outline-none prose-headings:font-bold empty:before:text-slate-400" />
+                  <span className="text-xs font-semibold text-slate-400">Stores clean HTML for publishing</span>
                 </div>
+                <TiptapEditor
+                  value={form.content}
+                  onChange={(html) => updateField("content", html)}
+                  error={Boolean(errors.content)}
+                  placeholder="Write the full blog post here..."
+                />
                 {errors.content && <span className="mt-1 block text-xs text-rose-600">{errors.content}</span>}
               </div>
             </div>

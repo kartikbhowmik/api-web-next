@@ -136,3 +136,69 @@
 .ProseMirror:focus {
   outline: none;
 }
+
+.blog-tiptap-editor {
+  position: relative;
+}
+
+.blog-tiptap-editor:has(> p:only-child:empty)::before {
+  color: #94a3b8;
+  content: attr(data-placeholder);
+  left: 1rem;
+  pointer-events: none;
+  position: absolute;
+  top: 0.75rem;
+}
+
+.blog-tiptap-editor p {
+  margin-bottom: 1rem;
+}
+
+.blog-tiptap-editor h2,
+.blog-tiptap-editor h3,
+.blog-tiptap-editor h4 {
+  color: #0f172a;
+  font-weight: 800;
+  line-height: 1.25;
+  margin-bottom: 0.75rem;
+  margin-top: 1rem;
+}
+
+.blog-tiptap-editor h2 {
+  font-size: 1.5rem;
+}
+
+.blog-tiptap-editor h3 {
+  font-size: 1.25rem;
+}
+
+.blog-tiptap-editor h4 {
+  font-size: 1.125rem;
+}
+
+.blog-tiptap-editor ul,
+.blog-tiptap-editor ol {
+  margin-bottom: 1rem;
+  padding-left: 1.5rem;
+}
+
+.blog-tiptap-editor ul {
+  list-style: disc;
+}
+
+.blog-tiptap-editor ol {
+  list-style: decimal;
+}
+
+.blog-tiptap-editor blockquote {
+  border-left: 4px solid #3b82f6;
+  color: #475569;
+  font-style: italic;
+  margin: 1rem 0;
+  padding-left: 1rem;
+}
+
+.blog-tiptap-editor a {
+  color: #2563eb;
+  text-decoration: underline;
+}

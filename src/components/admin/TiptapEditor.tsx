@@ -1,47 +1,57 @@
-"use client"
+"use client";
 
-import { useEditor, EditorContent } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import Toolbar from './Toolbar'
+import { useEffect } from "react";
+import { EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import Toolbar from "./Toolbar";
 
-export default function TiptapEditor() {
+export type TiptapEditorProps = {
+  error?: boolean;
+  onChange: (html: string) => void;
+  placeholder?: string;
+  value: string;
+};
+
+export default function TiptapEditor({ error = false, onChange, placeholder = "Start writing blog content...", value }: TiptapEditorProps) {
   const editor = useEditor({
-    extensions: [StarterKit],
-    content: '<p>Start typing here... ✍️</p>',
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [2, 3, 4] },
+        link: {
+          autolink: true,
+          defaultProtocol: "https",
+          openOnClick: false,
+          protocols: ["http", "https", "mailto"],
+        },
+      }),
+    ],
+    content: value || "",
     immediatelyRender: false,
-    onUpdate: ({ editor }) => {
-      const html = editor.getHTML() // This string contains your raw HTML data
-      console.log('Save this string to your database:', html)
+    editorProps: {
+      attributes: {
+        class:
+          "blog-tiptap-editor min-h-[360px] w-full px-4 py-3 text-sm leading-7 text-slate-800 outline-none",
+        "data-placeholder": placeholder,
+      },
     },
-  })
+    onUpdate: ({ editor }) => {
+      onChange(editor.getHTML());
+    },
+  });
 
-  // Function to simulate saving on demand (e.g., clicking a submit button)
-  const handleSave = () => {
-    if (editor) {
-      const finalHtml = editor.getHTML()
-      alert(`Sent to API: ${finalHtml}`)
+  useEffect(() => {
+    if (!editor) return;
+
+    const currentHtml = editor.getHTML();
+    if (value !== currentHtml) {
+      editor.commands.setContent(value || "", { emitUpdate: false });
     }
-  }
+  }, [editor, value]);
 
   return (
-    <div className="w-full max-w-2xl mx-auto border border-gray-300 rounded-md shadow-sm">
-      {/* 1. Toolbar section */}
+    <div className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${error ? "border-rose-500" : "border-gray-300"}`}>
       <Toolbar editor={editor} />
-      
-      {/* 2. Text editing area */}
-      <div className="p-4 min-h-[200px]">
-        <EditorContent editor={editor} />
-      </div>
-
-      {/* 3. Action bar */}
-      <div className="flex justify-end p-2 bg-gray-50 border-t border-gray-200 rounded-b-md">
-        <button 
-          onClick={handleSave}
-          className="bg-green-600 text-white text-sm px-4 py-2 rounded font-medium hover:bg-green-700 transition"
-        >
-          Save Content
-        </button>
-      </div>
+      <EditorContent editor={editor} />
     </div>
-  )
+  );
 }
