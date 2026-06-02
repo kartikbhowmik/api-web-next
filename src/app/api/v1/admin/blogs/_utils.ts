@@ -1,3 +1,5 @@
+import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import mongoose from "mongoose";
 import { z } from "zod";
 
@@ -58,12 +60,50 @@ export const updateBlogSchema = blogSchema.partial().refine((value) => Object.ke
   message: "At least one field is required",
 });
 
+type StorageLike = {
+  _id?: unknown;
+  name?: string;
+  key?: string;
+  yt_vdo_source?: string;
+  size?: number;
+  mime_type?: string;
+  extension?: string;
+  provider?: string;
+  category?: string;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+};
+
+type AdLike = {
+  _id?: unknown;
+  name?: string;
+  link?: string;
+  status?: string;
+  image?: StorageLike | string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+};
+
+type UserLike = {
+  _id?: unknown;
+  full_name?: string;
+  username?: string;
+  email?: string;
+  avatar?: StorageLike | string | null;
+};
+
 export type BlogDocumentLike = {
   _id: unknown;
   title: string;
   slug: string;
   description?: string;
   meta_description?: string;
+  thumbnail?: StorageLike | string | null;
+  video?: StorageLike | string | null;
+  content?: string;
+  content_navigator?: string;
+  ad?: AdLike | string | null;
+  author?: UserLike | string | null;
   category?: { _id?: unknown; name?: string; slug?: string } | string | null;
   tags?: Array<{ _id?: unknown; name?: string; slug?: string } | string>;
   total_bookmarks?: number;
@@ -76,19 +116,86 @@ export type BlogDocumentLike = {
   updatedAt?: Date | string;
 };
 
+
+async function signedUrl(key?: string) {
+  if (!key || !process.env.S3_BUCKET_NAME || !process.env.AWS_REGION || !process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) return undefined;
+  try {
+    const client = new S3Client({
+      region: process.env.AWS_REGION,
+      credentials: {
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+      },
+    });
+    return await getSignedUrl(client, new GetObjectCommand({ Bucket: process.env.S3_BUCKET_NAME, Key: key }), { expiresIn: 300 });
+  } catch {
+    return undefined;
+  }
+}
+
+async function serializeStorage(value: StorageLike | string | null | undefined) {
+  if (!value) return null;
+  if (typeof value === "string") return { id: value, name: "", key: "", url: undefined, yt_vdo_source: "" };
+
+  return {
+    id: String(value._id ?? ""),
+    name: value.name ?? value.yt_vdo_source ?? value.key ?? "Untitled media",
+    key: value.key ?? "",
+    url: await signedUrl(value.key),
+    yt_vdo_source: value.yt_vdo_source ?? "",
+    provider: value.provider ?? "",
+    category: value.category ?? "",
+    mime_type: value.mime_type ?? "",
+    extension: value.extension ?? "",
+  };
+}
+
+async function serializeAd(value: AdLike | string | null | undefined) {
+  if (!value) return null;
+  if (typeof value === "string") return { id: value, name: "", link: "", status: "", image: null };
+
+  return {
+    id: String(value._id ?? ""),
+    name: value.name ?? "Untitled ad",
+    link: value.link ?? "",
+    status: value.status ?? "",
+    image: value.image && typeof value.image === "object" ? await serializeStorage(value.image) : null,
+  };
+}
+
+async function serializeAuthor(value: UserLike | string | null | undefined) {
+  if (!value) return null;
+  if (typeof value === "string") return { id: value, name: "", email: "", username: "", avatar_url: undefined };
+
+  const avatar = value.avatar && typeof value.avatar === "object" ? await serializeStorage(value.avatar) : null;
+  return {
+    id: String(value._id ?? ""),
+    name: value.full_name ?? value.username ?? "Admin user",
+    email: value.email ?? "",
+    username: value.username ?? "",
+    avatar_url: avatar?.url,
+  };
+}
+
 function serializeRelation(value: { _id?: unknown; name?: string; slug?: string } | string | null | undefined) {
   if (!value) return null;
   if (typeof value === "string") return { id: value, name: "", slug: "" };
   return { id: String(value._id ?? ""), name: value.name ?? "", slug: value.slug ?? "" };
 }
 
-export function serializeBlog(blog: BlogDocumentLike) {
+export async function serializeBlog(blog: BlogDocumentLike) {
   return {
     id: String(blog._id),
     title: blog.title,
     slug: blog.slug,
     description: blog.description ?? "",
     meta_description: blog.meta_description ?? "",
+    thumbnail: await serializeStorage(blog.thumbnail),
+    video: await serializeStorage(blog.video),
+    content: blog.content ?? "",
+    content_navigator: blog.content_navigator ?? "",
+    ad: await serializeAd(blog.ad),
+    author: await serializeAuthor(blog.author),
     category: serializeRelation(blog.category),
     tags: (blog.tags ?? []).map((tag) => serializeRelation(tag)).filter(Boolean),
     total_bookmarks: blog.total_bookmarks ?? 0,
@@ -185,8 +292,12 @@ export async function syncTaxonomyCounts({ oldCategory, oldTags, newCategory, ne
 
 export async function getBlogById(id: string) {
   return Blog.findById(id)
+    .populate({ path: "thumbnail", select: "name key yt_vdo_source size mime_type extension provider category createdAt updatedAt" })
+    .populate({ path: "video", select: "name key yt_vdo_source size mime_type extension provider category createdAt updatedAt" })
+    .populate({ path: "ad", select: "name link status image createdAt updatedAt", populate: { path: "image", select: "name key category provider mime_type extension" } })
+    .populate({ path: "author", select: "full_name username email avatar", populate: { path: "avatar", select: "name key category provider mime_type extension" } })
     .populate({ path: "category", select: "name slug" })
     .populate({ path: "tags", select: "name slug" })
-    .select("title slug description meta_description category tags total_bookmarks total_likes total_comments allow_comments show_comments status createdAt updatedAt")
+    .select("title slug description meta_description thumbnail video content content_navigator ad author category tags total_bookmarks total_likes total_comments allow_comments show_comments status createdAt updatedAt")
     .lean();
 }
