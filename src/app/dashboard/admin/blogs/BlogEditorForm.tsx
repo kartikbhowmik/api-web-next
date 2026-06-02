@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -182,6 +183,11 @@ function getAssetImageUrl(type: MediaType, asset?: MediaAsset) {
 function getMediaShellClass(type: MediaType) {
   return type === "ad" ? "aspect-square" : "aspect-video";
 }
+
+// Disables server-side rendering for this component
+const TiptapEditor = dynamic(() => import('@/components/admin/TiptapEditor'), {
+  ssr: false,
+})
 
 export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEditorFormProps) {
   const router = useRouter();
@@ -621,6 +627,10 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
             <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-900">
               <FaListUl className="text-emerald-600" /> Content
             </div>
+            
+            <h1 className="text-2xl font-bold mb-4">My Text Editor</h1>
+            <TiptapEditor />
+
             <div className="space-y-4">
               <label>
                 <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Content Navigator</span>
