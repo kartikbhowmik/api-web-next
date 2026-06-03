@@ -11,6 +11,7 @@ import {
   FaCheckCircle,
   FaChevronDown,
   FaEye,
+  FaFileAlt,
   FaImage,
   FaInfoCircle,
   FaLink,
@@ -44,6 +45,14 @@ type MediaAsset = {
 type SlugCheck = { state: "idle" | "checking" | "success" | "error"; message: string };
 type PaginationState = { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean };
 type SubmitState = "idle" | "saving" | "success";
+
+type NavigatorItem = {
+  id: string;
+  name: string;
+  level: number;
+  number: string;
+  children: NavigatorItem[];
+};
 
 type BlogFormState = {
   title: string;
@@ -177,6 +186,41 @@ function getAssetImageUrl(type: MediaType, asset?: MediaAsset) {
 
 function getMediaShellClass(type: MediaType) {
   return type === "ad" ? "aspect-square" : "aspect-video";
+}
+
+
+function buildContentNavigator(html: string) {
+  if (typeof window === "undefined") return { content: html, navigator: [] as NavigatorItem[] };
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html || "", "text/html");
+  const usedIds = new Set<string>();
+  const counters = [0, 0, 0, 0, 0, 0];
+  const roots: NavigatorItem[] = [];
+  const stack: NavigatorItem[] = [];
+
+  doc.querySelectorAll("h1,h2,h3,h4,h5,h6").forEach((heading) => {
+    const level = Number(heading.tagName.slice(1));
+    const name = (heading.textContent || "Untitled heading").trim();
+    counters[level - 1] += 1;
+    for (let index = level; index < counters.length; index += 1) counters[index] = 0;
+    const number = counters.slice(0, level).filter(Boolean).join(".");
+    const baseId = slugify(name) || `heading-${number.replace(/\./g, "-")}`;
+    let id = heading.id || baseId;
+    let suffix = 2;
+    while (usedIds.has(id)) {
+      id = `${baseId}-${suffix}`;
+      suffix += 1;
+    }
+    usedIds.add(id);
+    heading.id = id;
+    const item: NavigatorItem = { children: [], id, level, name, number };
+    while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
+    if (stack.length) stack[stack.length - 1].children.push(item);
+    else roots.push(item);
+    stack.push(item);
+  });
+
+  return { content: doc.body.innerHTML, navigator: roots };
 }
 
 function getPlainTextFromHtml(value: string) {
@@ -459,6 +503,12 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
     updateField(type, "");
   };
 
+  const generateNavigator = () => {
+    const { content, navigator } = buildContentNavigator(form.content);
+    updateField("content", content);
+    updateField("content_navigator", JSON.stringify(navigator, null, 2));
+  };
+
   const saveBlog = async () => {
     if (!validate()) return;
     setSubmitState("saving");
@@ -539,22 +589,14 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
 
   return (
     <section className="space-y-5 p-2 sm:p-4">
-      <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link href="/dashboard/admin/blogs" className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-blue-600">
-            <FaArrowLeft /> Back to blogs
+            <FaArrowLeft /> Back
           </Link>
-          <h1 className="text-2xl font-bold text-gray-950">{mode === "create" ? "Create Blog" : "Edit Blog"}</h1>
-          <p className="mt-1 text-sm text-gray-500">Create SEO-ready content with API-driven authors, taxonomy, media, and slug checks.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={form.slug ? `/blog/${form.slug}` : "/blogs"} className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:border-blue-500 hover:text-blue-600">
-            <FaEye /> Preview
-          </Link>
-          <button type="button" onClick={saveBlog} disabled={submitState === "saving" || blogLoading} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-75">
-            {submitState === "saving" ? <FaSpinner className="animate-spin" /> : <FaSave />}
-            Save
-          </button>
+          <h1 className="flex items-center gap-3 text-2xl font-bold text-gray-950">
+            <FaFileAlt className="text-blue-600" /> {mode === "create" ? "Create Blog" : "Edit Blog"}
+          </h1>
         </div>
       </div>
 
@@ -621,18 +663,7 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
             </div>
             
             <div className="space-y-4">
-              <label>
-                <span className="mb-1 block text-xs font-semibold uppercase text-gray-500">Content Navigator</span>
-                <input value={form.content_navigator} onChange={(event) => updateField("content_navigator", event.target.value)} className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500" placeholder="Introduction, Exam Pattern, Strategy" />
-              </label>
               <div>
-                <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <span className="block text-xs font-semibold uppercase text-gray-500">Content Editor</span>
-                    <p className="text-xs text-slate-500">Use the rich text toolbar to write, format, and edit blog content.</p>
-                  </div>
-                  <span className="text-xs font-semibold text-slate-400">Stores clean HTML for publishing</span>
-                </div>
                 <div className="relative min-h-[620px] overflow-hidden rounded-2xl">
                   <TiptapEditor
                     value={form.content}
@@ -642,6 +673,18 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
                   />
                 </div>
                 {errors.content && <span className="mt-1 block text-xs text-rose-600">{errors.content}</span>}
+                <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">Content navigator JSON</p>
+                      <p className="text-xs text-slate-500">Generates heading ids in the article HTML and an editable nested navigator array for the API.</p>
+                    </div>
+                    <button type="button" onClick={generateNavigator} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700">
+                      <FaListUl /> Generate navigator
+                    </button>
+                  </div>
+                  <textarea value={form.content_navigator} onChange={(event) => updateField("content_navigator", event.target.value)} rows={8} className="mt-3 w-full rounded-xl border border-slate-300 bg-white p-3 font-mono text-xs outline-none focus:border-blue-500" placeholder='[{"id":"intro","name":"Introduction","level":1,"number":"1","children":[]}]' />
+                </div>
               </div>
             </div>
           </div>
@@ -737,6 +780,18 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
                 <span>Show comments</span>
                 <input type="checkbox" checked={form.show_comments} onChange={(event) => updateField("show_comments", event.target.checked)} className="h-4 w-4 cursor-pointer" />
               </label>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="space-y-3">
+              <Link href={form.slug ? `/blog/${form.slug}` : "/blogs"} className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:border-blue-500 hover:text-blue-600">
+                <FaEye /> Preview
+              </Link>
+              <button type="button" onClick={saveBlog} disabled={submitState === "saving" || blogLoading} className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-75">
+                {submitState === "saving" ? <FaSpinner className="animate-spin" /> : <FaSave />}
+                Save
+              </button>
             </div>
           </div>
         </aside>
