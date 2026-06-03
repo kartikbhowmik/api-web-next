@@ -234,7 +234,7 @@ function getPlainTextFromHtml(value: string) {
 }
 
 // Disables server-side rendering for this component
-const TiptapEditor = dynamic(() => import("@/components/admin/TiptapEditor"), {
+const JoditFreeEditor = dynamic(() => import("@/components/admin/JoditFreeEditor"), {
   ssr: false,
 });
 
@@ -665,7 +665,7 @@ export default function BlogEditorForm({ mode, initialValues, entityId }: BlogEd
             <div className="space-y-4">
               <div>
                 <div className="relative min-h-[620px] overflow-hidden rounded-2xl">
-                  <TiptapEditor
+                  <JoditFreeEditor
                     value={form.content}
                     onChange={(html) => updateField("content", html)}
                     error={Boolean(errors.content)}

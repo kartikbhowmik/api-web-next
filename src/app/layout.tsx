@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import Navbar from "@/components/Navber";
 import Footer from "@/components/Footer";
 
+import "jodit/es2021/jodit.min.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

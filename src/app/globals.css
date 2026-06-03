@@ -118,79 +118,38 @@
   animation: admin-processing-in 180ms ease-out;
 }
 
-.ProseMirror:focus {
-  outline: none;
-}
-
-/* Styling for lists generated inside the editor */
-.ProseMirror ul {
-  list-style-type: disc;
-  padding-left: 1.5rem;
-  margin-bottom: 1rem;
-}
-
-.ProseMirror li {
-  margin-bottom: 0.25rem;
-}
-
-.ProseMirror:focus {
-  outline: none;
-}
-
-.blog-tiptap-editor {
+.blog-jodit-editor {
   position: relative;
 }
 
-.blog-tiptap-editor:has(> p:only-child:empty)::before {
-  color: #94a3b8;
-  content: attr(data-placeholder);
-  left: 1rem;
-  pointer-events: none;
-  position: absolute;
-  top: 0.75rem;
+.blog-jodit-editor .jodit-container {
+  border: 0;
+  min-height: 620px;
 }
 
-.blog-tiptap-editor p {
-  margin-bottom: 1rem;
+.blog-jodit-editor .jodit-workplace {
+  min-height: 520px;
 }
 
-.blog-tiptap-editor h2,
-.blog-tiptap-editor h3,
-.blog-tiptap-editor h4 {
-  color: #0f172a;
-  font-weight: 800;
-  line-height: 1.25;
-  margin-bottom: 0.75rem;
-  margin-top: 1rem;
+.blog-jodit-editor .jodit-wysiwyg {
+  color: #1e293b;
+  font-size: 0.95rem;
+  line-height: 1.75;
+  min-height: 520px;
+  padding: 1.25rem;
 }
 
-.blog-tiptap-editor h2 {
-  font-size: 1.5rem;
-}
-
-.blog-tiptap-editor h3 {
-  font-size: 1.25rem;
-}
-
-.blog-tiptap-editor h4 {
-  font-size: 1.125rem;
-}
-
-.blog-tiptap-editor ul,
-.blog-tiptap-editor ol {
-  margin-bottom: 1rem;
+.blog-jodit-editor .jodit-wysiwyg ul {
+  list-style: disc;
   padding-left: 1.5rem;
 }
 
-.blog-tiptap-editor ul {
-  list-style: disc;
-}
-
-.blog-tiptap-editor ol {
+.blog-jodit-editor .jodit-wysiwyg ol {
   list-style: decimal;
+  padding-left: 1.5rem;
 }
 
-.blog-tiptap-editor blockquote {
+.blog-jodit-editor .jodit-wysiwyg blockquote {
   border-left: 4px solid #3b82f6;
   color: #475569;
   font-style: italic;
@@ -198,7 +157,21 @@
   padding-left: 1rem;
 }
 
-.blog-tiptap-editor a {
+.blog-jodit-editor .jodit-wysiwyg a {
   color: #2563eb;
   text-decoration: underline;
+}
+
+.blog-jodit-editor .blog-video-embed {
+  aspect-ratio: 16 / 9;
+  margin: 1.5rem 0;
+  overflow: hidden;
+  width: 100%;
+}
+
+.blog-jodit-editor .blog-video-embed iframe {
+  border: 0;
+  border-radius: 1rem;
+  height: 100%;
+  width: 100%;
 }
