@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { z } from 'zod';
 
 import { getEnv } from '@/lib/env';
@@ -314,9 +315,14 @@ export async function getBlogPost(slug: string): Promise<BlogPost | null> {
   }
 
   const { BASE_URL } = getEnv();
+  const requestHeaders = await headers();
+  const cookieHeader = requestHeaders.get('cookie');
   const response = await fetch(`${BASE_URL}/api/v1/blogs/${encodeURIComponent(slug)}`, {
     method: 'GET',
-    headers: { Accept: 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      ...(cookieHeader ? { cookie: cookieHeader } : {}),
+    },
     cache: 'no-store',
   });
 

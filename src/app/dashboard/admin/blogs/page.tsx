@@ -310,6 +310,22 @@ export default function BlogsAdminPage() {
     setTimeout(() => setToasts((prev) => prev.filter((toast) => toast.id !== id)), 2800);
   }, []);
 
+  const playDoneSound = useCallback(() => {
+    void (async () => {
+      try {
+        const response = await fetch(`/api/v1/s3/get-file?key=${encodeURIComponent("public/audios/done.mp3")}`);
+        if (!response.ok) return;
+        const data = (await response.json()) as { url?: string };
+        if (!data.url) return;
+        const audio = new Audio(data.url);
+        audio.volume = 0.45;
+        await audio.play();
+      } catch {
+        // Browsers can block audio or S3 can be unavailable; the success UI should still complete.
+      }
+    })();
+  }, []);
+
   const loadBlogs = useCallback(
     async ({ showLoader = true, successMessage }: { showLoader?: boolean; successMessage?: string } = {}) => {
       if (showLoader) setBlogLoading(true);
@@ -414,6 +430,7 @@ export default function BlogsAdminPage() {
   };
 
   const switchTab = (tab: TabKey) => {
+    setPerPage(20);
     resetFilters();
     const params = new URLSearchParams(searchParams.toString());
     if (tab === "blogs") params.delete("tab");
@@ -485,6 +502,7 @@ export default function BlogsAdminPage() {
         setTaxonomyModal(null);
         setTaxonomyErrors({});
         pushToast(response.data.message || `Category ${isEdit ? "updated" : "created"} successfully.`);
+        finishProcessing(`Category ${isEdit ? "updated" : "created"}`, "success");
       } catch (error) {
         const apiError = extractApiError(error);
         const nextErrors: { name?: string; slug?: string } = {};
@@ -497,8 +515,9 @@ export default function BlogsAdminPage() {
 
         setTaxonomyErrors(nextErrors);
         pushToast(apiError.message, "danger");
-      } finally {
         setProcessing(null);
+      } finally {
+        setProcessing((prev) => (prev?.done ? prev : null));
       }
 
       return;
@@ -527,6 +546,7 @@ export default function BlogsAdminPage() {
       setTaxonomyModal(null);
       setTaxonomyErrors({});
       pushToast(response.data.message || `${itemName} ${isEdit ? "updated" : "created"} successfully.`);
+      finishProcessing(`${itemName} ${isEdit ? "updated" : "created"}`, "success");
     } catch (error) {
       const apiError = extractApiError(error);
       const nextErrors: { name?: string; slug?: string } = {};
@@ -539,8 +559,9 @@ export default function BlogsAdminPage() {
 
       setTaxonomyErrors(nextErrors);
       pushToast(apiError.message, "danger");
-    } finally {
       setProcessing(null);
+    } finally {
+      setProcessing((prev) => (prev?.done ? prev : null));
     }
   };
 
@@ -548,7 +569,7 @@ export default function BlogsAdminPage() {
     const itemName = tab === "categories" ? "category" : "tag";
     const endpoint = tab === "categories" ? `/api/v1/admin/blogs/category/${itemId}` : `/api/v1/admin/blogs/tags/${itemId}`;
 
-    setProcessing({ label: `Moving ${itemName} to trash...`, tone: "warning" });
+    setProcessing({ label: `Changing ${itemName} to ${status.toLowerCase()}...`, tone: status === "Trash" ? "warning" : "success" });
 
     try {
       const response = await axios.patch<BlogCategoryMutationResponse | BlogTagMutationResponse>(endpoint, {
@@ -568,12 +589,15 @@ export default function BlogsAdminPage() {
         setActiveTaxonomy((prev) => (prev?.id === updatedRow.id ? updatedRow : prev));
       }
 
-      pushToast(response.data.message || `${itemName[0].toUpperCase()}${itemName.slice(1)} moved to trash successfully.`, "warning");
+      const tone = status === "Trash" ? "warning" : "success";
+      pushToast(response.data.message || `${itemName[0].toUpperCase()}${itemName.slice(1)} changed to ${status.toLowerCase()} successfully.`, tone);
+      finishProcessing(`${itemName[0].toUpperCase()}${itemName.slice(1)} status updated`, tone);
     } catch (error) {
       const apiError = extractApiError(error);
       pushToast(apiError.message, "danger");
-    } finally {
       setProcessing(null);
+    } finally {
+      setProcessing((prev) => (prev?.done ? prev : null));
     }
   };
 
@@ -593,18 +617,22 @@ export default function BlogsAdminPage() {
       }
 
       setActiveTaxonomy((prev) => (prev?.id === itemId ? null : prev));
+      setSelectedIds((prev) => { const next = new Set(prev); next.delete(itemId); return next; });
       pushToast(response.data.message || `${itemName[0].toUpperCase()}${itemName.slice(1)} deleted successfully.`, "danger");
+      finishProcessing(`${itemName[0].toUpperCase()}${itemName.slice(1)} deleted`, "danger");
     } catch (error) {
       const apiError = extractApiError(error);
       pushToast(apiError.message, "danger");
-    } finally {
       setProcessing(null);
+    } finally {
+      setProcessing((prev) => (prev?.done ? prev : null));
     }
   };
 
   const finishProcessing = (label: string, tone: OperationTone = "success") => {
+    playDoneSound();
     setProcessing({ label, tone, done: true });
-    window.setTimeout(() => setProcessing(null), 900);
+    window.setTimeout(() => setProcessing(null), 1100);
   };
 
   const updateBlogStatus = async (blogId: string, status: Status) => {
@@ -659,22 +687,41 @@ export default function BlogsAdminPage() {
     if (!ids.length) return;
     const isDelete = action === "delete";
     const tone: OperationTone = isDelete ? "danger" : action === "trash" ? "warning" : "success";
-    setProcessing({ label: isDelete ? "Deleting selected items..." : `Updating selected items to ${action}...`, tone });
+    const resourceLabel = activeTab === "blogs" ? "post" : activeTab === "categories" ? "category" : "tag";
+    const endpoint = activeTab === "blogs" ? "/api/v1/admin/blogs/bulk" : activeTab === "categories" ? "/api/v1/admin/blogs/category/bulk" : "/api/v1/admin/blogs/tags/bulk";
+
+    setProcessing({ label: isDelete ? `Deleting selected ${resourceLabel}s...` : `Updating selected ${resourceLabel}s to ${action}...`, tone });
 
     try {
-      const response = await axios.post<{ success: boolean; message: string; ids: string[]; status?: ApiStatus }>("/api/v1/admin/blogs/bulk", {
+      const response = await axios.post<{ success: boolean; message: string; ids: string[]; status?: ApiStatus }>(endpoint, {
         ids,
         action: isDelete ? "delete" : "status",
         status: isDelete ? undefined : action,
       });
 
-      if (isDelete) {
-        setBlogs((prev) => prev.filter((item) => !ids.includes(item.id)));
-        setActiveBlog((prev) => (prev && ids.includes(prev.id) ? null : prev));
+      if (activeTab === "blogs") {
+        if (isDelete) {
+          setBlogs((prev) => prev.filter((item) => !ids.includes(item.id)));
+          setActiveBlog((prev) => (prev && ids.includes(prev.id) ? null : prev));
+        } else {
+          const nextStatus = apiStatusToStatus[action as ApiStatus];
+          setBlogs((prev) => prev.map((item) => (ids.includes(item.id) ? { ...item, status: nextStatus } : item)));
+          setActiveBlog((prev) => (prev && ids.includes(prev.id) ? { ...prev, status: nextStatus } : prev));
+        }
       } else {
-        const nextStatus = apiStatusToStatus[action as ApiStatus];
-        setBlogs((prev) => prev.map((item) => (ids.includes(item.id) ? { ...item, status: nextStatus } : item)));
-        setActiveBlog((prev) => (prev && ids.includes(prev.id) ? { ...prev, status: nextStatus } : prev));
+        const updateRows = (items: TaxonomyRow[]) => {
+          if (isDelete) return items.filter((item) => !ids.includes(item.id));
+          const nextStatus = apiStatusToStatus[action as ApiStatus];
+          return items.map((item) => (ids.includes(item.id) ? { ...item, status: nextStatus } : item));
+        };
+
+        if (activeTab === "categories") setCategories(updateRows);
+        else setTags(updateRows);
+        setActiveTaxonomy((prev) => {
+          if (!prev || !ids.includes(prev.id)) return prev;
+          if (isDelete) return null;
+          return { ...prev, status: apiStatusToStatus[action as ApiStatus] };
+        });
       }
 
       setSelectedIds(new Set());
@@ -692,15 +739,17 @@ export default function BlogsAdminPage() {
     if (!count) return;
     const label = action[0].toUpperCase() + action.slice(1);
     const requiredValue = action === "delete" ? "delete" : action === "trash" ? "trash" : "confirm";
+    const singular = activeTab === "blogs" ? "post" : activeTab === "categories" ? "category" : "tag";
+    const plural = count === 1 ? singular : activeTab === "categories" ? "categories" : `${singular}s`;
     const message = action === "delete"
-      ? `Do you really want to delete ${count} selected post${count === 1 ? "" : "s"} permanently? This cannot be undone.`
+      ? `Do you really want to delete ${count} selected ${plural} permanently? This cannot be undone.`
       : action === "trash"
-        ? `Do you really want to make ${count} selected post${count === 1 ? "" : "s"} trash? They will be hidden from public users.`
-        : `Do you really want to make ${count} selected post${count === 1 ? "" : "s"} ${action}?`;
+        ? `Do you really want to make ${count} selected ${plural} trash? They will be hidden from public users.`
+        : `Do you really want to make ${count} selected ${plural} ${action}?`;
 
     setConfirmInput("");
     setConfirmAction({
-      title: `${label} selected posts`,
+      title: `${label} selected ${plural}`,
       message,
       confirmText: label,
       requiredValue,
@@ -812,19 +861,22 @@ export default function BlogsAdminPage() {
         })}
       </div>
 
-      {activeTab === "blogs" && (
+      {(activeTab === "blogs" || activeTab === "categories" || activeTab === "tags") && (
         <div className="flex flex-col gap-3 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="text-sm font-semibold text-slate-900">Bulk actions</p>
-            <p className="text-xs text-slate-500">{selectedIds.size} post{selectedIds.size === 1 ? "" : "s"} selected. Choose public/private/draft/trash or delete permanently.</p>
+            <p className="text-xs text-slate-500">
+              {selectedIds.size} {activeTab === "blogs" ? "post" : activeTab === "categories" ? "categor" : "tag"}{activeTab === "categories" ? selectedIds.size === 1 ? "y" : "ies" : selectedIds.size === 1 ? "" : "s"} selected.
+              {activeTab === "blogs" ? " Choose public/private/draft/trash or delete permanently." : " Choose public/private/draft or delete permanently."}
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {(["public", "private", "draft", "trash", "delete"] as BulkAction[]).map((action) => (
+            {(activeTab === "blogs" ? ["public", "private", "draft", "trash", "delete"] : ["public", "private", "draft", "delete"]).map((action) => (
               <button
                 key={action}
                 type="button"
                 disabled={!selectedIds.size || Boolean(processing)}
-                onClick={() => openBulkConfirm(action)}
+                onClick={() => openBulkConfirm(action as BulkAction)}
                 className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold capitalize shadow-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${
                   action === "delete"
                     ? "bg-rose-600 text-white hover:bg-rose-700"
@@ -911,6 +963,18 @@ export default function BlogsAdminPage() {
                   </button>
                 )}
               </div>
+              <label className="inline-flex items-center justify-center gap-2 rounded-full border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-600">
+                Rows
+                <select
+                  value={perPage}
+                  onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }}
+                  className="cursor-pointer bg-transparent text-xs font-semibold text-gray-800 outline-none"
+                >
+                  {rowPageOptions.map((option) => (
+                    <option key={option} value={option}>{option}</option>
+                  ))}
+                </select>
+              </label>
             </div>
           </div>
         </div>
@@ -1100,6 +1164,25 @@ export default function BlogsAdminPage() {
               <table className="w-full min-w-[820px] text-left text-xs">
                 <thead>
                   <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
+                    <th className="px-3 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select all visible ${activeTab}`}
+                        checked={allVisibleSelected}
+                        onChange={(event) => {
+                          const checked = event.target.checked;
+                          setSelectedIds((prev) => {
+                            const next = new Set(prev);
+                            (paginated as TaxonomyRow[]).forEach((row) => {
+                              if (checked) next.add(row.id);
+                              else next.delete(row.id);
+                            });
+                            return next;
+                          });
+                        }}
+                        className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600"
+                      />
+                    </th>
                     <th className="px-3 py-3">S.No</th>
                     <th className="px-3 py-3">Name</th>
                     <th className="px-3 py-3">Total Blogs</th>
@@ -1111,7 +1194,7 @@ export default function BlogsAdminPage() {
                 <tbody>
                   {paginated.length === 0 ? (
                     <tr>
-                      <td colSpan={6}>
+                      <td colSpan={7}>
                         <EmptyTableState
                           icon={search.trim() ? FaSearch : activeTab === "categories" ? FaFolder : FaTags}
                           title={search.trim() ? `No ${activeTab} match your filters` : `No ${activeTab} yet`}
@@ -1125,6 +1208,23 @@ export default function BlogsAdminPage() {
                     </tr>
                   ) : (paginated as TaxonomyRow[]).map((row, index) => (
                     <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50">
+                      <td className="px-3 py-3">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${row.name}`}
+                          checked={selectedIds.has(row.id)}
+                          onChange={(event) => {
+                            const checked = event.target.checked;
+                            setSelectedIds((prev) => {
+                              const next = new Set(prev);
+                              if (checked) next.add(row.id);
+                              else next.delete(row.id);
+                              return next;
+                            });
+                          }}
+                          className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600"
+                        />
+                      </td>
                       <td className="px-3 py-3">{(safePage - 1) * perPage + index + 1}</td>
                       <td className="px-3 py-3">
                         <button
@@ -1227,19 +1327,8 @@ export default function BlogsAdminPage() {
             <p>
               Showing {(safePage - 1) * perPage + (paginated.length ? 1 : 0)} to {(safePage - 1) * perPage + paginated.length} of {filtered.length} entries.
             </p>
-            <label className="inline-flex items-center gap-2">
-              Rows
-              <select
-                value={perPage}
-                onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }}
-                className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700"
-              >
-                {rowPageOptions.map((option) => (
-                  <option key={option} value={option}>{option}</option>
-                ))}
-              </select>
-            </label>
           </div>
+          {totalPages > 1 && (
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setPage((prev) => Math.max(1, prev - 1))} disabled={safePage === 1} className="cursor-pointer rounded-md border border-gray-300 p-2 disabled:cursor-not-allowed disabled:opacity-40">
               <FaArrowLeft />
@@ -1253,6 +1342,7 @@ export default function BlogsAdminPage() {
               <FaArrowRight />
             </button>
           </div>
+          )}
         </div>
       </div>
 
