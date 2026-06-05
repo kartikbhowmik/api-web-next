@@ -867,11 +867,11 @@ export default function BlogsAdminPage() {
             <p className="text-sm font-semibold text-slate-900">Bulk actions</p>
             <p className="text-xs text-slate-500">
               {selectedIds.size} {activeTab === "blogs" ? "post" : activeTab === "categories" ? "categor" : "tag"}{activeTab === "categories" ? selectedIds.size === 1 ? "y" : "ies" : selectedIds.size === 1 ? "" : "s"} selected.
-              {activeTab === "blogs" ? " Choose public/private/draft/trash or delete permanently." : " Choose public/private/draft or delete permanently."}
+              {" Choose public/private/draft/trash or delete permanently."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {(activeTab === "blogs" ? ["public", "private", "draft", "trash", "delete"] : ["public", "private", "draft", "delete"]).map((action) => (
+            {["public", "private", "draft", "trash", "delete"].map((action) => (
               <button
                 key={action}
                 type="button"
