@@ -1,3 +1,4 @@
+import { getRedisClient } from "@/lib/redis";
 import { Blog } from "@/models/Blog";
 import {
   assertBlogRelations,
@@ -23,6 +24,17 @@ export const runtime = "nodejs";
 type BlogRouteContext = {
   params: Promise<{ id: string }>;
 };
+
+
+async function invalidateBlogCache(slug?: string) {
+  if (!slug) return;
+  try {
+    const redis = await getRedisClient();
+    await redis.del(`blog:${slug}`);
+  } catch (error) {
+    console.warn("Unable to invalidate blog cache", error);
+  }
+}
 
 async function getBlogId(context: BlogRouteContext) {
   const { id } = await context.params;
@@ -64,7 +76,7 @@ export async function PATCH(request: Request, context: BlogRouteContext) {
     const parsedBody = updateBlogSchema.safeParse(parsedJson.body);
     if (!parsedBody.success) return validationResponse(parsedBody.error.issues);
 
-    const existingBlog = (await Blog.findById(blogId.id).select("_id slug category tags").lean()) as { category?: unknown; tags?: unknown[] } | null;
+    const existingBlog = (await Blog.findById(blogId.id).select("_id slug category tags").lean()) as { slug?: string; category?: unknown; tags?: unknown[] } | null;
     if (!existingBlog) return jsonResponse({ success: false, message: "Blog not found" }, 404);
 
     const payload = normalizeBlogPayload(parsedBody.data);
@@ -81,6 +93,7 @@ export async function PATCH(request: Request, context: BlogRouteContext) {
     if (!updatedBlog) return jsonResponse({ success: false, message: "Blog not found" }, 404);
 
     await syncTaxonomyCounts({ oldCategory: existingBlog.category, oldTags: existingBlog.tags, newCategory: updatedBlog.category, newTags: updatedBlog.tags });
+    await invalidateBlogCache(existingBlog.slug);
 
     const blog = await getBlogById(blogId.id);
 
@@ -105,11 +118,12 @@ export async function DELETE(_request: Request, context: BlogRouteContext) {
     const blogId = await getBlogId(context);
     if (blogId.error) return blogId.error;
 
-    const existingBlog = (await Blog.findById(blogId.id).select("_id category tags").lean()) as { category?: unknown; tags?: unknown[] } | null;
+    const existingBlog = (await Blog.findById(blogId.id).select("_id slug category tags").lean()) as { slug?: string; category?: unknown; tags?: unknown[] } | null;
     if (!existingBlog) return jsonResponse({ success: false, message: "Blog not found" }, 404);
 
     await Blog.deleteOne({ _id: blogId.id });
     await syncTaxonomyCounts({ oldCategory: existingBlog.category, oldTags: existingBlog.tags });
+    await invalidateBlogCache(existingBlog.slug);
 
     return jsonResponse({ success: true, message: "Blog deleted successfully" }, 200);
   } catch (error) {

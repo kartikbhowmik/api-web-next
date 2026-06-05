@@ -39,6 +39,7 @@ type ApiStatus = "public" | "private" | "draft" | "trash";
 type CardFilter = "Total" | Status;
 type PillFilter = "All" | Status;
 type OperationTone = "success" | "danger" | "warning";
+type BulkAction = "public" | "private" | "draft" | "trash" | "delete";
 
 type BlogRow = {
   id: string;
@@ -70,7 +71,9 @@ type ConfirmAction = {
   title: string;
   message: string;
   confirmText: string;
-  tone: "warning" | "danger";
+  requiredValue?: string;
+  helperText?: string;
+  tone: "warning" | "danger" | "success";
   onConfirm: () => void;
 };
 
@@ -292,9 +295,11 @@ export default function BlogsAdminPage() {
   const [taxonomyModal, setTaxonomyModal] = useState<{ tab: "categories" | "tags"; id: string | null; name: string; slug: string; status: Status } | null>(null);
   const [taxonomyErrors, setTaxonomyErrors] = useState<{ name?: string; slug?: string }>({});
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
-  const [processing, setProcessing] = useState<{ label: string; tone: OperationTone } | null>(null);
+  const [confirmInput, setConfirmInput] = useState("");
+  const [processing, setProcessing] = useState<{ label: string; tone: OperationTone; done?: boolean } | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const perPage = 5;
+  const [perPage, setPerPage] = useState(20);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
   const taxonomyRows = activeTab === "categories" ? categories : tags;
   const rows: Array<BlogRow | TaxonomyRow> = activeTab === "blogs" ? blogs : taxonomyRows;
@@ -385,6 +390,7 @@ export default function BlogsAdminPage() {
     setPillFilter("All");
     setPage(1);
     setOpenMenuId(null);
+    setSelectedIds(new Set());
   };
 
   const refresh = async () => {
@@ -596,8 +602,13 @@ export default function BlogsAdminPage() {
     }
   };
 
+  const finishProcessing = (label: string, tone: OperationTone = "success") => {
+    setProcessing({ label, tone, done: true });
+    window.setTimeout(() => setProcessing(null), 900);
+  };
+
   const updateBlogStatus = async (blogId: string, status: Status) => {
-    setProcessing({ label: "Moving blog to trash...", tone: "warning" });
+    setProcessing({ label: `Changing blog to ${status.toLowerCase()}...`, tone: status === "Trash" ? "warning" : "success" });
 
     try {
       const response = await axios.patch<BlogMutationResponse>(`/api/v1/admin/blogs/${blogId}`, {
@@ -612,12 +623,15 @@ export default function BlogsAdminPage() {
         setActiveBlog((prev) => (prev?.id === updatedRow.id ? updatedRow : prev));
       }
 
-      pushToast(response.data.message || "Blog moved to trash successfully.", "warning");
+      const tone = status === "Trash" ? "warning" : "success";
+      pushToast(response.data.message || `Blog changed to ${status.toLowerCase()} successfully.`, tone);
+      finishProcessing("Blog status updated", tone);
     } catch (error) {
       const apiError = extractApiError(error);
       pushToast(apiError.message, "danger");
     } finally {
-      setProcessing(null);
+      // completion state is handled on success; failures clear the modal immediately
+      setProcessing((prev) => (prev?.done ? prev : null));
     }
   };
 
@@ -630,12 +644,70 @@ export default function BlogsAdminPage() {
       setBlogs((prev) => prev.filter((item) => item.id !== blogId));
       setActiveBlog((prev) => (prev?.id === blogId ? null : prev));
       pushToast(response.data.message || "Blog deleted successfully.", "danger");
+      setSelectedIds((prev) => { const next = new Set(prev); next.delete(blogId); return next; });
+      finishProcessing("Blog deleted", "danger");
     } catch (error) {
       const apiError = extractApiError(error);
       pushToast(apiError.message, "danger");
     } finally {
+      setProcessing((prev) => (prev?.done ? prev : null));
+    }
+  };
+
+  const runBulkAction = async (action: BulkAction) => {
+    const ids = [...selectedIds];
+    if (!ids.length) return;
+    const isDelete = action === "delete";
+    const tone: OperationTone = isDelete ? "danger" : action === "trash" ? "warning" : "success";
+    setProcessing({ label: isDelete ? "Deleting selected items..." : `Updating selected items to ${action}...`, tone });
+
+    try {
+      const response = await axios.post<{ success: boolean; message: string; ids: string[]; status?: ApiStatus }>("/api/v1/admin/blogs/bulk", {
+        ids,
+        action: isDelete ? "delete" : "status",
+        status: isDelete ? undefined : action,
+      });
+
+      if (isDelete) {
+        setBlogs((prev) => prev.filter((item) => !ids.includes(item.id)));
+        setActiveBlog((prev) => (prev && ids.includes(prev.id) ? null : prev));
+      } else {
+        const nextStatus = apiStatusToStatus[action as ApiStatus];
+        setBlogs((prev) => prev.map((item) => (ids.includes(item.id) ? { ...item, status: nextStatus } : item)));
+        setActiveBlog((prev) => (prev && ids.includes(prev.id) ? { ...prev, status: nextStatus } : prev));
+      }
+
+      setSelectedIds(new Set());
+      pushToast(response.data.message || "Bulk action completed successfully.", tone);
+      finishProcessing("Done", tone);
+    } catch (error) {
+      const apiError = extractApiError(error);
+      pushToast(apiError.message, "danger");
       setProcessing(null);
     }
+  };
+
+  const openBulkConfirm = (action: BulkAction) => {
+    const count = selectedIds.size;
+    if (!count) return;
+    const label = action[0].toUpperCase() + action.slice(1);
+    const requiredValue = action === "delete" ? "delete" : action === "trash" ? "trash" : "confirm";
+    const message = action === "delete"
+      ? `Do you really want to delete ${count} selected post${count === 1 ? "" : "s"} permanently? This cannot be undone.`
+      : action === "trash"
+        ? `Do you really want to make ${count} selected post${count === 1 ? "" : "s"} trash? They will be hidden from public users.`
+        : `Do you really want to make ${count} selected post${count === 1 ? "" : "s"} ${action}?`;
+
+    setConfirmInput("");
+    setConfirmAction({
+      title: `${label} selected posts`,
+      message,
+      confirmText: label,
+      requiredValue,
+      helperText: `Type "${requiredValue}" to enable this action.`,
+      tone: action === "delete" ? "danger" : action === "trash" ? "warning" : "success",
+      onConfirm: () => { void runBulkAction(action); },
+    });
   };
 
   const filtered = useMemo(() => {
@@ -675,6 +747,9 @@ export default function BlogsAdminPage() {
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * perPage, safePage * perPage);
   const pageButtons = Array.from({ length: totalPages }, (_, index) => index + 1);
+  const rowPageOptions = [20, 40, 60, 80, 100].filter((option) => option === 20 || filtered.length > option - 20);
+  const selectedVisibleCount = paginated.filter((row) => selectedIds.has(row.id)).length;
+  const allVisibleSelected = paginated.length > 0 && selectedVisibleCount === paginated.length;
   const activeDataLoading = tabLoading || refreshing || (activeTab === "blogs" && blogLoading) || (activeTab === "categories" && categoryLoading) || (activeTab === "tags" && tagLoading);
 
   return (
@@ -736,6 +811,34 @@ export default function BlogsAdminPage() {
           );
         })}
       </div>
+
+      {activeTab === "blogs" && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Bulk actions</p>
+            <p className="text-xs text-slate-500">{selectedIds.size} post{selectedIds.size === 1 ? "" : "s"} selected. Choose public/private/draft/trash or delete permanently.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(["public", "private", "draft", "trash", "delete"] as BulkAction[]).map((action) => (
+              <button
+                key={action}
+                type="button"
+                disabled={!selectedIds.size || Boolean(processing)}
+                onClick={() => openBulkConfirm(action)}
+                className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold capitalize shadow-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                  action === "delete"
+                    ? "bg-rose-600 text-white hover:bg-rose-700"
+                    : action === "trash"
+                      ? "bg-orange-500 text-white hover:bg-orange-600"
+                      : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                {action}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
         <div className="border-b border-gray-100 p-4">
@@ -820,6 +923,25 @@ export default function BlogsAdminPage() {
               <table className="w-full min-w-[1040px] text-left text-xs">
                 <thead>
                   <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
+                    <th className="px-3 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all visible blogs"
+                        checked={allVisibleSelected}
+                        onChange={(event) => {
+                          const checked = event.target.checked;
+                          setSelectedIds((prev) => {
+                            const next = new Set(prev);
+                            (paginated as BlogRow[]).forEach((row) => {
+                              if (checked) next.add(row.id);
+                              else next.delete(row.id);
+                            });
+                            return next;
+                          });
+                        }}
+                        className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600"
+                      />
+                    </th>
                     <th className="px-3 py-3">S.No</th>
                     <th className="px-3 py-3">Title</th>
                     <th className="px-3 py-3">Engagement</th>
@@ -833,7 +955,7 @@ export default function BlogsAdminPage() {
                 <tbody>
                   {paginated.length === 0 ? (
                     <tr>
-                      <td colSpan={8}>
+                      <td colSpan={9}>
                         <EmptyTableState
                           icon={search.trim() ? FaSearch : FaBlog}
                           title={search.trim() ? "No blogs match your filters" : "No blogs yet"}
@@ -843,6 +965,23 @@ export default function BlogsAdminPage() {
                     </tr>
                   ) : (paginated as BlogRow[]).map((row, index) => (
                     <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50">
+                      <td className="px-3 py-3">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${row.title}`}
+                          checked={selectedIds.has(row.id)}
+                          onChange={(event) => {
+                            const checked = event.target.checked;
+                            setSelectedIds((prev) => {
+                              const next = new Set(prev);
+                              if (checked) next.add(row.id);
+                              else next.delete(row.id);
+                              return next;
+                            });
+                          }}
+                          className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600"
+                        />
+                      </td>
                       <td className="px-3 py-3">{(safePage - 1) * perPage + index + 1}</td>
                       <td className="max-w-sm px-3 py-3">
                         <Link href={`/blog/${row.slug}`} className="font-semibold text-blue-700 hover:underline">
@@ -1084,9 +1223,23 @@ export default function BlogsAdminPage() {
         )}
 
         <div className="flex flex-col gap-3 border-t border-gray-200 p-4 text-xs text-gray-600 sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            Showing {(safePage - 1) * perPage + (paginated.length ? 1 : 0)} to {(safePage - 1) * perPage + paginated.length} of {filtered.length} entries.
-          </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <p>
+              Showing {(safePage - 1) * perPage + (paginated.length ? 1 : 0)} to {(safePage - 1) * perPage + paginated.length} of {filtered.length} entries.
+            </p>
+            <label className="inline-flex items-center gap-2">
+              Rows
+              <select
+                value={perPage}
+                onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }}
+                className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700"
+              >
+                {rowPageOptions.map((option) => (
+                  <option key={option} value={option}>{option}</option>
+                ))}
+              </select>
+            </label>
+          </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setPage((prev) => Math.max(1, prev - 1))} disabled={safePage === 1} className="cursor-pointer rounded-md border border-gray-300 p-2 disabled:cursor-not-allowed disabled:opacity-40">
               <FaArrowLeft />
@@ -1210,23 +1363,42 @@ export default function BlogsAdminPage() {
 
       {confirmAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl">
-            <h3 className="text-lg font-semibold text-gray-900">{confirmAction.title}</h3>
-            <p className="mt-2 text-sm text-gray-600">{confirmAction.message}</p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmAction(null)} className="cursor-pointer rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  confirmAction.onConfirm();
-                  setConfirmAction(null);
-                }}
-                className={`cursor-pointer rounded-md px-4 py-2 text-sm font-semibold text-white ${confirmAction.tone === "danger" ? "bg-rose-600 hover:bg-rose-700" : "bg-orange-500 hover:bg-orange-600"}`}
-              >
-                {confirmAction.confirmText}
-              </button>
+          <div className="admin-confirm-card w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5">
+            <div className={`px-6 py-5 text-white ${confirmAction.tone === "danger" ? "bg-gradient-to-r from-rose-600 to-red-700" : confirmAction.tone === "warning" ? "bg-gradient-to-r from-orange-500 to-amber-600" : "bg-gradient-to-r from-emerald-600 to-teal-600"}`}>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/75">Confirmation required</p>
+              <h3 className="mt-2 text-xl font-bold">{confirmAction.title}</h3>
+            </div>
+            <div className="p-6">
+              <p className="text-sm leading-6 text-gray-600">{confirmAction.message}</p>
+              {confirmAction.requiredValue && (
+                <div className="mt-5">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">{confirmAction.helperText}</label>
+                  <input
+                    value={confirmInput}
+                    onChange={(event) => setConfirmInput(event.target.value)}
+                    autoFocus
+                    placeholder={confirmAction.requiredValue}
+                    className="mt-2 w-full rounded-2xl border border-gray-300 px-4 py-3 text-sm font-semibold outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  />
+                </div>
+              )}
+              <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" onClick={() => { setConfirmAction(null); setConfirmInput(""); }} className="cursor-pointer rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(confirmAction.requiredValue) && confirmInput.trim() !== confirmAction.requiredValue}
+                  onClick={() => {
+                    confirmAction.onConfirm();
+                    setConfirmAction(null);
+                    setConfirmInput("");
+                  }}
+                  className={`cursor-pointer rounded-full px-5 py-2.5 text-sm font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-40 ${confirmAction.tone === "danger" ? "bg-rose-600 hover:bg-rose-700" : confirmAction.tone === "warning" ? "bg-orange-500 hover:bg-orange-600" : "bg-emerald-600 hover:bg-emerald-700"}`}
+                >
+                  {confirmAction.confirmText}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1234,9 +1406,17 @@ export default function BlogsAdminPage() {
 
       {processing && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm">
-          <div className="admin-processing-card flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
-            <FaSpinner className={`animate-spin ${processing.tone === "danger" ? "text-rose-600" : processing.tone === "warning" ? "text-orange-500" : "text-emerald-600"}`} />
-            {processing.label}
+          <div className="admin-processing-card flex min-w-64 flex-col items-center gap-3 rounded-3xl border border-gray-200 bg-white px-8 py-7 text-center text-sm font-semibold text-gray-800 shadow-2xl">
+            {processing.done ? (
+              <span className={`admin-success-check grid h-16 w-16 place-items-center rounded-full text-2xl text-white ${processing.tone === "danger" ? "bg-rose-600" : processing.tone === "warning" ? "bg-orange-500" : "bg-emerald-600"}`}>
+                <FaCheck />
+              </span>
+            ) : (
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-slate-50 ring-1 ring-slate-100">
+                <FaSpinner className={`animate-spin text-3xl ${processing.tone === "danger" ? "text-rose-600" : processing.tone === "warning" ? "text-orange-500" : "text-emerald-600"}`} />
+              </span>
+            )}
+            <span>{processing.label}</span>
           </div>
         </div>
       )}

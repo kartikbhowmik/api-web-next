@@ -18,13 +18,24 @@ import { Storage } from "@/models/Storage";
 const slug = z.string().trim().toLowerCase().min(2).max(180).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers, and single hyphens");
 const objectId = z.string().trim().refine((value) => mongoose.Types.ObjectId.isValid(value), "Invalid ObjectId");
 const optionalObjectId = z.string().trim().optional().or(z.literal("")).transform((value) => (value ? value : undefined)).refine((value) => !value || mongoose.Types.ObjectId.isValid(value), "Invalid ObjectId");
-const publishStatuses = z.enum(["public", "private", "draft", "trash"]).default("draft");
+export const publishStatusValues = ["public", "private", "draft", "trash"] as const;
+const publishStatuses = z.enum(publishStatusValues).default("draft");
 const querySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().default(""),
   status: z.string().trim().optional(),
 });
+
+const bulkActionSchema = z.object({
+  ids: z.array(objectId).min(1, "Select at least one item").max(1000, "Bulk actions are limited to 1000 items at a time"),
+  action: z.enum(["status", "delete"]),
+  status: publishStatuses.optional(),
+}).refine((value) => value.action !== "status" || Boolean(value.status), {
+  path: ["status"],
+  message: "Status is required",
+});
+
 
 const schemas = {
   courses: z.object({ name: z.string().trim().min(2).max(140), slug, thumbnail: optionalObjectId, category: optionalObjectId, total_classes: z.coerce.number().min(0).default(0), description: z.string().trim().default(""), meta_description: z.string().trim().default(""), status: publishStatuses }),
@@ -58,7 +69,7 @@ const configs: Record<keyof typeof schemas, ResourceConfig> = {
   "pyq-chapters": { model: PYQChapter, search: ["name", "slug"] },
 };
 
-type ResourceKey = keyof typeof schemas;
+export type ResourceKey = keyof typeof schemas;
 const aliases: Record<string, ResourceKey> = {
   course: "courses", courses: "courses", class: "classes", classes: "classes", categories: "course-categories", "course-categories": "course-categories", comments: "comments", pages: "pages", payments: "payments", storage: "storage", set: "pyq-sets", sets: "pyq-sets", "pyq-sets": "pyq-sets", pyq: "pyqs", pyqs: "pyqs", "pyq-categories": "pyq-categories", subjects: "pyq-subjects", "pyq-subjects": "pyq-subjects", chapters: "pyq-chapters", "pyq-chapters": "pyq-chapters",
 };
@@ -155,4 +166,27 @@ export async function deleteResource(resource: ResourceKey, id: string) {
   const doc = await configs[resource].model.findByIdAndDelete(id);
   if (!doc) return jsonResponse({ success: false, message: "Not found" }, 404);
   return jsonResponse({ success: true, message: "Deleted successfully" }, 200);
+}
+
+export async function bulkResource(resource: ResourceKey, request: Request) {
+  const auth = await getAuthenticatedAdmin();
+  if (auth.error) return auth.error;
+
+  const parsedBody = await parseJsonBody(request);
+  if (parsedBody.error) return parsedBody.error;
+
+  const parsed = bulkActionSchema.safeParse(parsedBody.body);
+  if (!parsed.success) return validationResponse(parsed.error.issues);
+
+  const ids = [...new Set(parsed.data.ids)];
+  const model = configs[resource].model;
+  const filter = { _id: { $in: ids } };
+
+  if (parsed.data.action === "delete") {
+    const result = await model.deleteMany(filter);
+    return jsonResponse({ success: true, message: `${result.deletedCount ?? 0} item(s) deleted successfully`, modifiedCount: result.deletedCount ?? 0 }, 200);
+  }
+
+  const result = await model.updateMany(filter, { $set: { status: parsed.data.status } }, { runValidators: true });
+  return jsonResponse({ success: true, message: `${result.modifiedCount ?? 0} item(s) updated successfully`, modifiedCount: result.modifiedCount ?? 0, status: parsed.data.status }, 200);
 }

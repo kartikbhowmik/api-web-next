@@ -1,11 +1,73 @@
 import { z } from "zod";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { getEnv } from "@/lib/env";
 import { getRedisClient } from "@/lib/redis";
+import { verifyJwt } from "@/lib/jwt";
+import { connectToDatabase } from "@/lib/mongodb";
+import { Blog } from "@/models/Blog";
+import { User } from "@/models/User";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+type PublicBlogLike = {
+  title?: string; slug?: string; description?: string; content?: string; content_navigator?: string; status?: string;
+  thumbnail?: { key?: string; url?: string } | null; video?: { yt_vdo_source?: string; key?: string } | null;
+  author?: { full_name?: string; username?: string; avatar?: { key?: string } | null } | null;
+  category?: { name?: string; slug?: string } | null; tags?: Array<{ name?: string; slug?: string } | null>;
+  ad?: { link?: string; image?: { key?: string } | null } | null; total_likes?: number; total_comments?: number;
+  allow_comments?: boolean; show_comments?: boolean; createdAt?: Date | string;
+};
+
+function publicFileUrl(key?: string) {
+  if (!key) return undefined;
+  const bucket = process.env.S3_BUCKET_NAME;
+  const region = process.env.AWS_REGION;
+  return bucket && region ? `https://${bucket}.s3.${region}.amazonaws.com/${key}` : undefined;
+}
+
+function serializePublicBlog(blog: PublicBlogLike) {
+  const authorName = blog.author?.full_name || blog.author?.username || "Solved PYQs";
+  return {
+    content: {
+      title: blog.title || "Untitled blog",
+      author: { name: authorName, dp: publicFileUrl(blog.author?.avatar?.key) },
+      published_date: blog.createdAt ? new Date(blog.createdAt).toISOString() : new Date().toISOString(),
+      category: { name: blog.category?.name || "Uncategorized", slug: blog.category?.slug || "uncategorized" },
+      totalLikes: blog.total_likes ?? 0,
+      totalComments: blog.total_comments ?? 0,
+      thumbnail: publicFileUrl(blog.thumbnail?.key),
+      video: blog.video?.yt_vdo_source || blog.video?.key || "",
+      body: blog.content || blog.description || "",
+      tags: (blog.tags ?? []).filter(Boolean).map((tag) => ({ name: tag?.name || "", slug: tag?.slug || "" })).filter((tag) => tag.name && tag.slug),
+    },
+    sidebar: {
+      contentNavigator: blog.content_navigator || "",
+      ad: blog.ad?.link && blog.ad.image?.key ? { link: blog.ad.link, img: publicFileUrl(blog.ad.image.key) } : undefined,
+    },
+    comments: {
+      allowComments: blog.allow_comments ?? true,
+      showComments: blog.show_comments ?? true,
+      totalComments: blog.total_comments ?? 0,
+      data: [],
+    },
+  };
+}
+
+async function getOptionalAdmin() {
+  const accessToken = (await cookies()).get("accessToken")?.value;
+  if (!accessToken) return null;
+  try {
+    const payload = verifyJwt({ token: accessToken, secret: getEnv().JWT_ACCESS_SECRET }) as { id?: string; role?: string };
+    if (!payload.id || payload.role !== "admin") return null;
+    await connectToDatabase();
+    return User.findOne({ _id: payload.id, role: "admin", status: "active" }).select("_id").lean();
+  } catch {
+    return null;
+  }
+}
 
 interface RouteParams {
   params: Promise<{
@@ -187,7 +249,6 @@ export async function GET(request: Request, { params }: RouteParams) {
   // ==========================================
   // CASE 3: Matches /blogs/[slug] (e.g., /blogs/my-first-post)
   // ==========================================
-  // This executes safely because the "categories" check above failed and didn't return early
   if (slug && slug.length === 1) {
     const postSlug = slug[0];
 
@@ -197,34 +258,46 @@ export async function GET(request: Request, { params }: RouteParams) {
       const cacheKey = `blog:${postSlug}`;
       const cachedValue = await redis.get(cacheKey);
 
-      if (!cachedValue) {
+      if (cachedValue) {
         return NextResponse.json(
-          {
-            success: false,
-            message: "Blog not found in cache",
-          },
-          { status: 404 },
+          { success: true, message: "Blog data fetched successfully", data: JSON.parse(cachedValue) },
+          { status: 200 },
         );
       }
 
-      const parsedValue = JSON.parse(cachedValue);
+      await connectToDatabase();
+      const blog = await Blog.findOne({ slug: postSlug })
+        .populate({ path: "thumbnail", select: "key" })
+        .populate({ path: "video", select: "key yt_vdo_source" })
+        .populate({ path: "author", select: "full_name username avatar", populate: { path: "avatar", select: "key" } })
+        .populate({ path: "category", select: "name slug" })
+        .populate({ path: "tags", select: "name slug" })
+        .populate({ path: "ad", select: "link image", populate: { path: "image", select: "key" } })
+        .select("title slug description content content_navigator thumbnail video author category tags ad total_likes total_comments allow_comments show_comments status createdAt")
+        .lean();
 
-      return NextResponse.json(
-        {
-          success: true,
-          message: "Blog data fetched successfully",
-          data: parsedValue,
-        },
-        { status: 200 },
-      );
+      if (!blog) {
+        return NextResponse.json({ success: false, message: "Blog post not found" }, { status: 404 });
+      }
+
+      if ((blog as PublicBlogLike).status !== "public") {
+        const admin = await getOptionalAdmin();
+        if (!admin) {
+          return NextResponse.json({ success: false, message: "Unauthorized to view this blog post" }, { status: 403 });
+        }
+      }
+
+      const payload = serializePublicBlog(blog as unknown as PublicBlogLike);
+      if ((blog as PublicBlogLike).status === "public") {
+        await redis.set(cacheKey, JSON.stringify(payload), { EX: 60 * 60 });
+      }
+
+      return NextResponse.json({ success: true, message: "Blog data fetched successfully", data: payload }, { status: 200 });
     } catch (error) {
       console.error("GET /api/v1/blogs/[slug] failed", error);
 
       return NextResponse.json(
-        {
-          success: false,
-          message: "Unable to fetch Blog data at the moment",
-        },
+        { success: false, message: "Unable to fetch Blog data at the moment" },
         { status: 500 },
       );
     }

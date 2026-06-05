@@ -175,3 +175,40 @@
   height: 100%;
   width: 100%;
 }
+
+@keyframes admin-confirm-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes admin-success-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.admin-confirm-card {
+  animation: admin-confirm-card-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.admin-success-check {
+  animation: admin-success-pop 520ms cubic-bezier(0.2, 0.9, 0.2, 1.2);
+}
