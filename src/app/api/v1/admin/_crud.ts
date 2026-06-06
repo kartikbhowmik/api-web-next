@@ -25,6 +25,9 @@ const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().default(""),
   status: z.string().trim().optional(),
+  provider: z.enum(["local", "s3", "youtube"]).optional(),
+  category: z.string().trim().optional(),
+  ytVdoType: z.enum(["blog", "class", "pyqs"]).optional(),
 });
 
 const bulkActionSchema = z.object({
@@ -44,7 +47,7 @@ const schemas = {
   comments: z.object({ comment: z.string().trim().min(1).max(2000), user: objectId, item_id: objectId, item_type: z.enum(["blog", "class"]), parent_comment_id: optionalObjectId.nullable().default(null), total_likes: z.coerce.number().min(0).default(0), total_replies: z.coerce.number().min(0).default(0), status: z.enum(["submited", "approved", "rejected", "trash"]).default("submited") }),
   pages: z.object({ name: z.string().trim().min(2).max(140), slug, content: z.string().trim().min(1), meta_title: z.string().trim().optional().nullable(), meta_description: z.string().trim().optional().nullable(), status: publishStatuses }),
   payments: z.object({ payment_id: z.string().trim().min(1), gateway_order_id: z.string().trim().optional(), gateway_payment_id: z.string().trim().optional(), gateway_signature: z.string().trim().optional(), gateway: z.enum(["razorpay", "stripe"]).default("razorpay"), currency: z.string().trim().default("INR"), amount: z.coerce.number().min(0), status: z.enum(["pending", "success", "failed"]).default("pending"), failure_reason: z.string().trim().optional(), user: objectId, pyq_set_id: optionalObjectId, pyq_set_validity_in_month: z.coerce.number().min(0).optional() }),
-  storage: z.object({ name: z.string().trim().optional(), key: z.string().trim().optional(), yt_vdo_source: z.string().trim().optional(), size: z.coerce.number().min(0).default(0), mime_type: z.string().trim().optional(), extension: z.string().trim().optional(), provider: z.enum(["local", "s3", "youtube"]).optional(), category: z.enum(["contact_form", "thumbnail", "user_dp", "notes", "ad", "youtube_video"]) }),
+  storage: z.object({ name: z.string().trim().min(2).max(180).optional(), key: z.string().trim().optional(), yt_vdo_source: z.string().trim().optional(), size: z.coerce.number().min(0).default(0), mime_type: z.string().trim().optional(), extension: z.string().trim().optional(), provider: z.enum(["local", "s3", "youtube"]).optional(), category: z.enum(["contact_form", "thumbnail", "user_dp", "notes", "ad", "youtube_video"]), ytVdoType: z.enum(["blog", "class", "pyqs"]).optional(), status: publishStatuses }),
   "pyq-sets": z.object({ name: z.string().trim().min(2).max(140), slug, icon: z.string().trim().optional().nullable(), thumbnail: optionalObjectId.nullable(), description: z.string().trim().optional().nullable(), category_id: objectId, total_questions: z.coerce.number().min(0).default(0), total_bookmarks: z.coerce.number().min(0).default(0), is_paid: z.coerce.boolean().default(true), price: z.coerce.number().min(0).default(0), validity_in_month: z.coerce.number().min(0).default(1), free_trialable: z.coerce.boolean().default(true), free_trial_days: z.coerce.number().min(0).default(0), status: publishStatuses }),
   pyqs: z.object({ question: z.string().trim().min(1), options: z.array(z.object({ text: z.string().trim().default(""), image: optionalObjectId.nullable() })).default([]), answer: z.coerce.number().int().min(0), video: optionalObjectId, level: z.enum(["easy", "moderate", "hard"]).optional(), pyq_set_id: optionalObjectId, subject_id: optionalObjectId, chapter_id: optionalObjectId, total_bookmarks: z.coerce.number().min(0).default(0), status: publishStatuses }),
   "pyq-categories": z.object({ name: z.string().trim().min(2).max(100), slug, total_sets: z.coerce.number().min(0).default(0), description: z.string().trim().optional().nullable(), status: publishStatuses }),
@@ -92,6 +95,9 @@ function buildFilter(resource: ResourceKey, url: URL) {
   if (!parsed.success) return { error: validationResponse(parsed.error.issues) };
   const filter: Record<string, unknown> = {};
   if (parsed.data.status && parsed.data.status !== "all") filter.status = parsed.data.status;
+  if (parsed.data.provider) filter.provider = parsed.data.provider;
+  if (parsed.data.category) filter.category = parsed.data.category;
+  if (parsed.data.ytVdoType) filter.ytVdoType = parsed.data.ytVdoType;
   if (parsed.data.search) {
     const regex = new RegExp(parsed.data.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     filter.$or = configs[resource].search.map((field) => ({ [field]: regex }));
