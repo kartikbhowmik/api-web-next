@@ -22,6 +22,7 @@ import {
   FaLock,
   FaLockOpen,
   FaPlus,
+  FaCloudUploadAlt,
   FaRegEdit,
   FaRegTrashAlt,
   FaSearch,
@@ -44,6 +45,7 @@ type S3Filter = "Total" | "Contact Form" | "Thumbnail" | "User DP" | "Notes" | "
 type BulkAction = "public" | "private" | "draft" | "trash" | "delete";
 type OperationTone = "success" | "danger" | "warning";
 type SizeUnit = "MB" | "GB";
+type S3Category = "contact_form" | "thumbnail" | "user_dp" | "notes" | "ad";
 
 type StorageRow = {
   id: string;
@@ -116,6 +118,33 @@ type YoutubeForm = {
   sizeUnit: SizeUnit;
   type: YoutubeType;
   status: Exclude<Status, "Trash">;
+};
+
+type EditForm = {
+  id: string;
+  provider: "youtube" | "s3" | "local";
+  name: string;
+  source: string;
+  extractedId: string;
+  size: string;
+  sizeUnit: SizeUnit;
+  type: YoutubeType | S3Filter;
+  status: Status;
+  mimeType: string;
+  extension: string;
+};
+
+type S3UploadDraft = {
+  id: string;
+  file: File;
+  originalName: string;
+  name: string;
+  folder: string;
+  category: S3Category;
+  status: Exclude<Status, "Trash">;
+  progress: number;
+  uploadedKey?: string;
+  error?: string;
 };
 
 const mainTabs: { key: MainTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -192,6 +221,25 @@ const defaultYoutubeForm: YoutubeForm = {
   status: "Draft",
 };
 
+const s3CategoryOptions: Array<{ value: S3Category; label: Exclude<S3Filter, Status | "Total">; defaultFolder: string }> = [
+  { value: "thumbnail", label: "Thumbnail", defaultFolder: "public/imgs/thumbnails" },
+  { value: "user_dp", label: "User DP", defaultFolder: "public/imgs/users" },
+  { value: "notes", label: "Notes", defaultFolder: "private/notes" },
+  { value: "ad", label: "Ads", defaultFolder: "public/ads" },
+  { value: "contact_form", label: "Contact Form", defaultFolder: "private/contact-form" },
+];
+
+const s3LabelToCategory: Partial<Record<S3Filter, S3Category>> = {
+  "Contact Form": "contact_form",
+  Thumbnail: "thumbnail",
+  "User DP": "user_dp",
+  Notes: "notes",
+  Ads: "ad",
+};
+
+const s3CategoryToDefaultFolder = Object.fromEntries(s3CategoryOptions.map((option) => [option.value, option.defaultFolder])) as Record<S3Category, string>;
+
+
 function mapStorageToRow(item: StorageApiData): StorageRow {
   const isYoutube = item.provider === "youtube" || item.category === "youtube_video";
   const source = item.yt_vdo_source || item.key || "";
@@ -257,6 +305,29 @@ function getYoutubeEmbedUrl(row: StorageRow) {
   return id ? `https://www.youtube.com/watch?v=${id}` : row.source;
 }
 
+function bytesToSizedInput(bytes: number): { size: string; unit: SizeUnit } {
+  if (bytes >= 1024 ** 3) return { size: (bytes / 1024 ** 3).toFixed(2).replace(/\.00$/, ""), unit: "GB" };
+  return { size: bytes ? (bytes / 1024 ** 2).toFixed(2).replace(/\.00$/, "") : "0", unit: "MB" };
+}
+
+function extensionFromName(name: string) {
+  const clean = name.split("?")[0]?.split("#")[0] || name;
+  const ext = clean.includes(".") ? clean.split(".").pop() : "";
+  return ext ? ext.toLowerCase().replace(/[^a-z0-9]/g, "") : "";
+}
+
+function safePathSegment(value: string) {
+  return value.trim().replace(/\\/g, "/").replace(/(^\/+|\/+$)/g, "").replace(/\.\./g, "");
+}
+
+function safeFileName(value: string) {
+  return value.trim().replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "file";
+}
+
+function CardValueSkeleton({ wide = false }: { wide?: boolean }) {
+  return <span className={`inline-flex h-9 ${wide ? "w-28" : "w-16"} animate-pulse rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100`} aria-label="Loading value" />;
+}
+
 export default function UploadsAdminPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -284,10 +355,16 @@ export default function UploadsAdminPage() {
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [confirmInput, setConfirmInput] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [youtubeForm, setYoutubeForm] = useState<YoutubeForm>(defaultYoutubeForm);
-  const [formErrors, setFormErrors] = useState<Partial<Record<keyof YoutubeForm, string>>>({});
+  const [editForm, setEditForm] = useState<EditForm | null>(null);
+  const [formErrors, setFormErrors] = useState<Partial<Record<keyof YoutubeForm | keyof EditForm, string>>>({});
+  const [uploadDrafts, setUploadDrafts] = useState<S3UploadDraft[]>([]);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
   const activeRows = activeTab === "youtube" ? youtubeRows : s3Rows;
+  const activeDataLoading = loading || refreshing || (activeTab === "youtube" ? !youtubeLoaded : !s3Loaded);
 
   const pushToast = useCallback((message: string, tone: OperationTone = "success") => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -433,11 +510,22 @@ export default function UploadsAdminPage() {
     return { y, s };
   }, [s3Rows, youtubeRows]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / perPage));
+  const rowPageOptions = useMemo(() => {
+    const total = filteredRows.length;
+    return [20, 40, 60, 80, 100].filter((option) => option === 20 || (option <= total && option <= 100));
+  }, [filteredRows.length]);
+  const effectivePerPage = Math.min(perPage, Math.max(20, rowPageOptions.at(-1) ?? 20));
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / effectivePerPage));
   const safePage = Math.min(currentPage, totalPages);
-  const paginatedRows = filteredRows.slice((safePage - 1) * perPage, safePage * perPage);
+  const paginatedRows = filteredRows.slice((safePage - 1) * effectivePerPage, safePage * effectivePerPage);
   const selectedVisibleCount = paginatedRows.filter((row) => selectedIds.has(row.id)).length;
+  const activeTotalBytes = activeRows.reduce((total, row) => total + row.sizeBytes, 0);
+  const filteredTotalBytes = filteredRows.reduce((total, row) => total + row.sizeBytes, 0);
   const pageButtons = Array.from({ length: totalPages }, (_, idx) => idx + 1).filter((num) => num === 1 || num === totalPages || Math.abs(num - safePage) <= 1);
+
+  useEffect(() => {
+    if (!rowPageOptions.includes(perPage)) setPerPage(rowPageOptions.at(-1) ?? 20);
+  }, [perPage, rowPageOptions]);
 
   const updateLocalRows = (updater: (rows: StorageRow[]) => StorageRow[]) => {
     if (activeTab === "youtube") setYoutubeRows(updater);
@@ -525,6 +613,165 @@ export default function UploadsAdminPage() {
         void runBulkAction(action);
       },
     });
+  };
+
+  const toggleRowSelection = (rowId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(rowId)) next.delete(rowId);
+      else next.add(rowId);
+      return next;
+    });
+  };
+
+  const openEditModal = (row: StorageRow) => {
+    const sized = bytesToSizedInput(row.sizeBytes);
+    setEditForm({
+      id: row.id,
+      provider: row.provider,
+      name: row.name,
+      source: row.source,
+      extractedId: row.provider === "youtube" ? row.youtubeId || extractYoutubeId(row.source) : "",
+      size: sized.size,
+      sizeUnit: sized.unit,
+      type: row.provider === "youtube" ? (row.type as YoutubeType) : (row.type as S3Filter),
+      status: row.visibility,
+      mimeType: "",
+      extension: row.provider === "youtube" ? "" : extensionFromName(row.source),
+    });
+    setFormErrors({});
+    setEditOpen(true);
+    setMenuOpenId(null);
+  };
+
+  const validateEditForm = () => {
+    if (!editForm) return false;
+    const errors: Partial<Record<keyof EditForm, string>> = {};
+    const size = Number(editForm.size);
+    if (editForm.name.trim().length < 2) errors.name = "Name must be at least 2 characters.";
+    if (!Number.isFinite(size) || size < 0) errors.size = "Enter a valid file size.";
+    if (editForm.provider === "youtube") {
+      if (!editForm.source.trim()) errors.source = "Paste a YouTube video link.";
+      if (!extractYoutubeId(editForm.source)) errors.extractedId = "Use a valid YouTube video ID or URL.";
+    } else if (!editForm.source.trim()) {
+      errors.source = "S3 key is required.";
+    }
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const saveEditedStorage = async () => {
+    if (!editForm || !validateEditForm()) return;
+    const sizeBytes = Math.round(Number(editForm.size) * (editForm.sizeUnit === "GB" ? 1024 ** 3 : 1024 ** 2));
+    const isYoutube = editForm.provider === "youtube";
+    setProcessing({ label: "Saving storage item...", tone: "success" });
+    try {
+      const payload = isYoutube
+        ? {
+            name: editForm.name.trim(),
+            yt_vdo_source: editForm.source.trim(),
+            size: sizeBytes,
+            provider: "youtube",
+            category: "youtube_video",
+            ytVdoType: youtubeTypeToApi[editForm.type as YoutubeType],
+            status: statusToApiStatus[editForm.status],
+          }
+        : {
+            name: editForm.name.trim(),
+            key: safePathSegment(editForm.source),
+            size: sizeBytes,
+            mime_type: editForm.mimeType.trim() || undefined,
+            extension: editForm.extension.trim() || extensionFromName(editForm.source),
+            provider: "s3",
+            category: s3LabelToCategory[editForm.type as S3Filter] || "thumbnail",
+            status: statusToApiStatus[editForm.status],
+          };
+      const response = await axios.patch<StorageMutationResponse>(`/api/v1/admin/storage/${editForm.id}`, payload);
+      const updated = response.data.data ? mapStorageToRow(response.data.data) : null;
+      updateLocalRows((prev) => prev.map((item) => (item.id === editForm.id ? updated || { ...item, name: editForm.name, source: editForm.source, sizeBytes, visibility: editForm.status, type: editForm.type } : item)));
+      setEditOpen(false);
+      setEditForm(null);
+      pushToast(response.data.message || "Storage item updated successfully.");
+      finishProcessing("Storage item updated", "success");
+    } catch (error) {
+      const apiError = extractApiError(error);
+      pushToast(apiError.message, "danger");
+    } finally {
+      setProcessing((prev) => (prev?.done ? prev : null));
+    }
+  };
+
+  const addUploadFiles = (files: FileList | File[]) => {
+    const normalized = Array.from(files).filter((file) => file.size > 0);
+    if (!normalized.length) return;
+    setUploadDrafts((prev) => [
+      ...prev,
+      ...normalized.map((file) => {
+        const category = s3LabelToCategory[s3CardFilter] || "thumbnail";
+        return {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          file,
+          originalName: file.name,
+          name: file.name.replace(/\.[^.]+$/, ""),
+          folder: s3CategoryToDefaultFolder[category],
+          category,
+          status: "Draft" as const,
+          progress: 0,
+        };
+      }),
+    ]);
+  };
+
+  const updateUploadDraft = (id: string, patch: Partial<S3UploadDraft>) => {
+    setUploadDrafts((prev) => prev.map((draft) => (draft.id === id ? { ...draft, ...patch } : draft)));
+  };
+
+  const uploadS3Drafts = async () => {
+    if (!uploadDrafts.length) {
+      pushToast("Select at least one file to upload.", "warning");
+      return;
+    }
+    setProcessing({ label: `Uploading ${uploadDrafts.length} file${uploadDrafts.length === 1 ? "" : "s"} to S3...`, tone: "success" });
+    try {
+      for (const draft of uploadDrafts) {
+        updateUploadDraft(draft.id, { progress: 10, error: undefined });
+        const folder = safePathSegment(draft.folder || s3CategoryToDefaultFolder[draft.category]);
+        const fileName = safeFileName(draft.name || draft.originalName);
+        const ext = extensionFromName(draft.originalName);
+        const finalName = fileName.toLowerCase().endsWith(`.${ext}`) || !ext ? fileName : `${fileName}.${ext}`;
+        const signed = await axios.post<{ signedUrl: string; fileKey: string }>("/api/v1/s3/upload-file", { fileName: finalName, contentType: draft.file.type || "application/octet-stream", folder });
+        updateUploadDraft(draft.id, { progress: 35 });
+        await axios.put(signed.data.signedUrl, draft.file, {
+          headers: { "Content-Type": draft.file.type || "application/octet-stream" },
+          onUploadProgress: (event) => {
+            const loaded = event.total ? Math.round((event.loaded / event.total) * 55) : 30;
+            updateUploadDraft(draft.id, { progress: Math.min(90, 35 + loaded) });
+          },
+        });
+        updateUploadDraft(draft.id, { progress: 92, uploadedKey: signed.data.fileKey });
+        await axios.post<StorageMutationResponse>("/api/v1/admin/storage", {
+          name: draft.name.trim() || draft.originalName,
+          key: signed.data.fileKey,
+          size: draft.file.size,
+          mime_type: draft.file.type || "application/octet-stream",
+          extension: ext,
+          provider: "s3",
+          category: draft.category,
+          status: statusToApiStatus[draft.status],
+        });
+        updateUploadDraft(draft.id, { progress: 100 });
+      }
+      setUploadOpen(false);
+      setUploadDrafts([]);
+      await loadStorage("s3", { showLoader: false });
+      pushToast("S3 file upload completed successfully.");
+      finishProcessing("S3 upload complete", "success");
+    } catch (error) {
+      const apiError = extractApiError(error);
+      pushToast(apiError.message, "danger");
+    } finally {
+      setProcessing((prev) => (prev?.done ? prev : null));
+    }
   };
 
   const validateYoutubeForm = () => {
@@ -638,7 +885,7 @@ export default function UploadsAdminPage() {
                   <h3 className={`text-sm font-medium ${item.colorClass}`}>{item.label}</h3>
                   <Icon className={`text-lg ${item.colorClass}`} />
                 </div>
-                <p className={`text-2xl font-bold ${isActive ? "text-gray-900" : item.colorClass}`}>{value}</p>
+                <p className={`flex min-h-9 items-center text-2xl font-bold ${isActive ? "text-gray-900" : item.colorClass}`}>{activeDataLoading ? <CardValueSkeleton /> : value}</p>
               </article>
             );
           })}
@@ -673,12 +920,12 @@ export default function UploadsAdminPage() {
           })}
         </div>
 
-        {activeTab === "youtube" && (
+        {(activeTab === "youtube" || activeTab === "s3") && (
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <p className="text-sm font-semibold text-slate-900">Bulk actions</p>
-                <p className="text-xs text-slate-500">{selectedIds.size} YouTube item{selectedIds.size === 1 ? "" : "s"} selected.</p>
+                <p className="text-xs text-slate-500">{selectedIds.size} {activeTab === "youtube" ? "YouTube" : "S3"} item{selectedIds.size === 1 ? "" : "s"} selected.</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {(["public", "private", "draft", "trash", "delete"] as BulkAction[]).map((action) => (
@@ -709,11 +956,16 @@ export default function UploadsAdminPage() {
               onClick={(e) => {
                 e.stopPropagation();
                 if (activeTab === "youtube") setCreateOpen(true);
+                else setUploadOpen(true);
               }}
               className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded border border-gray-800 px-4 text-sm text-gray-900 transition-colors hover:bg-gray-900 hover:text-white"
             >
               <FaPlus /> {activeTab === "youtube" ? "Create" : "Upload"}
             </button>
+            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 shadow-sm">
+              {activeTab === "youtube" ? "Total YouTube size" : "Total S3 size"}: {activeDataLoading ? <CardValueSkeleton wide /> : <span className="text-slate-950">{formatBytes(activeTotalBytes)}</span>}
+              {!activeDataLoading && filteredTotalBytes !== activeTotalBytes && <span className="text-slate-400">({formatBytes(filteredTotalBytes)} selected filter)</span>}
+            </span>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <div className="flex w-full items-center sm:w-auto">
@@ -722,8 +974,8 @@ export default function UploadsAdminPage() {
             </div>
             <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
               Show
-              <select value={perPage} onChange={(event) => { setPerPage(Number(event.target.value)); setCurrentPage(1); }} className="h-9 rounded border border-gray-300 bg-white px-2 text-sm font-semibold text-slate-700 outline-none focus:border-orange-400">
-                {[10, 20, 50, 100].map((value) => <option key={value} value={value}>{value}</option>)}
+              <select value={effectivePerPage} onChange={(event) => { setPerPage(Number(event.target.value)); setCurrentPage(1); }} className="h-9 rounded border border-gray-300 bg-white px-2 text-sm font-semibold text-slate-700 outline-none focus:border-orange-400">
+                {rowPageOptions.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
               rows
             </label>
@@ -734,11 +986,9 @@ export default function UploadsAdminPage() {
           <table className="w-full min-w-[1120px] border-collapse text-xs">
             <thead>
               <tr className="bg-orange-100 text-left text-slate-800">
-                {activeTab === "youtube" && (
-                  <th className="border border-slate-300 px-4 py-3 text-center">
-                    <input type="checkbox" checked={paginatedRows.length > 0 && selectedVisibleCount === paginatedRows.length} onChange={(event) => toggleVisibleRows(event.target.checked)} aria-label="Select visible rows" />
-                  </th>
-                )}
+                <th className="border border-slate-300 px-4 py-3 text-center">
+                  <input type="checkbox" checked={paginatedRows.length > 0 && selectedVisibleCount === paginatedRows.length} onChange={(event) => toggleVisibleRows(event.target.checked)} aria-label="Select visible rows" />
+                </th>
                 <th className="border border-slate-300 px-4 py-3 text-center">Serial No</th>
                 <th className="border border-slate-300 px-4 py-3">Name</th>
                 <th className="border border-slate-300 px-4 py-3">Source</th>
@@ -750,39 +1000,42 @@ export default function UploadsAdminPage() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={activeTab === "youtube" ? 9 : 8} className="border border-slate-200 px-4 py-16 text-center">
-                    <div className="flex flex-col items-center gap-3 text-slate-500"><FaSpinner className="animate-spin text-3xl text-orange-500" /><p className="font-semibold">Loading storage data...</p></div>
-                  </td>
-                </tr>
+              {activeDataLoading ? (
+                Array.from({ length: 5 }, (_, rowIndex) => (
+                  <tr key={`loading-${rowIndex}`}>
+                    {Array.from({ length: 9 }, (_, cellIndex) => (
+                      <td key={cellIndex} className="border border-slate-200 px-4 py-3">
+                        <div className="h-5 animate-pulse rounded bg-slate-100" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
               ) : paginatedRows.length ? (
                 paginatedRows.map((row, idx) => (
-                  <tr key={row.id} className="transition-colors hover:bg-slate-50">
-                    {activeTab === "youtube" && (
-                      <td className="border border-slate-300 px-4 py-3 text-center">
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.has(row.id)}
-                          onChange={(event) => {
-                            setSelectedIds((prev) => {
-                              const next = new Set(prev);
-                              if (event.target.checked) next.add(row.id);
-                              else next.delete(row.id);
-                              return next;
-                            });
-                          }}
-                          aria-label={`Select ${row.name}`}
-                        />
-                      </td>
-                    )}
-                    <td className="border border-slate-300 px-4 py-3 text-center">{String((safePage - 1) * perPage + idx + 1).padStart(2, "0")}</td>
+                  <tr key={row.id} onClick={() => toggleRowSelection(row.id)} className={`cursor-pointer transition-colors hover:bg-slate-50 ${selectedIds.has(row.id) ? "bg-orange-50/70" : ""}`}>
+                    <td className="border border-slate-300 px-4 py-3 text-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(row.id)}
+                        onClick={(event) => event.stopPropagation()}
+                        onChange={(event) => {
+                          setSelectedIds((prev) => {
+                            const next = new Set(prev);
+                            if (event.target.checked) next.add(row.id);
+                            else next.delete(row.id);
+                            return next;
+                          });
+                        }}
+                        aria-label={`Select ${row.name}`}
+                      />
+                    </td>
+                    <td className="border border-slate-300 px-4 py-3 text-center">{String((safePage - 1) * effectivePerPage + idx + 1).padStart(2, "0")}</td>
                     <td className="border border-slate-300 px-4 py-3 font-medium text-gray-800">{row.name}</td>
                     <td className="border border-slate-300 px-4 py-3">
                       {row.provider === "youtube" ? (
-                        <a href={getYoutubeEmbedUrl(row)} target="_blank" rel="noreferrer" className="cursor-pointer text-blue-600 hover:underline">{row.youtubeId || row.source}</a>
+                        <a href={getYoutubeEmbedUrl(row)} onClick={(event) => event.stopPropagation()} target="_blank" rel="noreferrer" className="cursor-pointer text-blue-600 hover:underline">{row.youtubeId || row.source}</a>
                       ) : (
-                        <button className="cursor-pointer text-blue-600 hover:underline">{row.source}</button>
+                        <a href={row.source.startsWith("http") ? row.source : `/api/v1/s3/get-file?key=${encodeURIComponent(row.source)}`} onClick={(event) => event.stopPropagation()} target="_blank" rel="noreferrer" className="cursor-pointer text-blue-600 hover:underline">{row.source}</a>
                       )}
                     </td>
                     <td className="border border-slate-300 px-4 py-3 text-gray-700">{formatBytes(row.sizeBytes)}</td>
@@ -802,11 +1055,12 @@ export default function UploadsAdminPage() {
                       </button>
                       {menuOpenId === row.id && (
                         <div className={`absolute right-5 z-20 min-w-[150px] rounded border border-gray-200 bg-white p-1 shadow-lg ${idx >= paginatedRows.length - 2 ? "bottom-10" : "top-10"}`}>
-                          <a href={row.provider === "youtube" ? getYoutubeEmbedUrl(row) : row.source} target="_blank" rel="noreferrer" className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaExternalLinkAlt className="text-emerald-600" />Open</a>
-                          <button className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaRegEdit className="text-blue-600" />Edit</button>
+                          <a href={row.provider === "youtube" ? getYoutubeEmbedUrl(row) : row.source} onClick={(event) => event.stopPropagation()} target="_blank" rel="noreferrer" className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaExternalLinkAlt className="text-emerald-600" />Open</a>
+                          <button onClick={(event) => { event.stopPropagation(); openEditModal(row); }} className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaRegEdit className="text-blue-600" />Edit</button>
                           {row.visibility === "Trash" ? (
                             <button
-                              onClick={() => {
+                              onClick={(event) => {
+                                event.stopPropagation();
                                 setConfirmAction({
                                   title: "Delete Storage Item",
                                   message: "This storage record will be permanently deleted. This action cannot be undone.",
@@ -824,7 +1078,8 @@ export default function UploadsAdminPage() {
                             </button>
                           ) : (
                             <button
-                              onClick={() => {
+                              onClick={(event) => {
+                                event.stopPropagation();
                                 setConfirmAction({
                                   title: "Move Storage Item to Trash",
                                   message: "This storage record will be moved to trash and can be deleted permanently later.",
@@ -846,7 +1101,7 @@ export default function UploadsAdminPage() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={activeTab === "youtube" ? 9 : 8} className="border border-slate-200 px-4 py-16">
+                  <td colSpan={9} className="border border-slate-200 px-4 py-16">
                     <div className="mx-auto flex max-w-md flex-col items-center text-center">
                       <span className="grid h-16 w-16 place-items-center rounded-full bg-orange-50 text-3xl text-orange-500"><FaDatabase /></span>
                       <h3 className="mt-5 text-lg font-bold text-slate-900">No storage data found</h3>
@@ -860,7 +1115,7 @@ export default function UploadsAdminPage() {
         </div>
 
         <div className="flex flex-col gap-3 pt-2 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-xs text-slate-600 sm:text-sm">Showing <b>{filteredRows.length === 0 ? 0 : (safePage - 1) * perPage + 1}-{Math.min(safePage * perPage, filteredRows.length)}</b> records out-of <b>{filteredRows.length}</b>.</span>
+          <span className="text-xs text-slate-600 sm:text-sm">Showing <b>{filteredRows.length === 0 ? 0 : (safePage - 1) * effectivePerPage + 1}-{Math.min(safePage * effectivePerPage, filteredRows.length)}</b> records out-of <b>{filteredRows.length}</b>.</span>
           {totalPages > 1 && (
             <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
               <button disabled={safePage === 1} onClick={(e) => { e.stopPropagation(); setCurrentPage((p) => Math.max(1, p - 1)); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-orange-400 bg-white font-semibold text-orange-500 transition-colors hover:bg-orange-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"><FaArrowLeft /></button>
@@ -944,6 +1199,114 @@ export default function UploadsAdminPage() {
               <button type="button" onClick={() => void saveYoutubeVideo()} disabled={Boolean(processing)} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-orange-500 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:cursor-wait disabled:opacity-70">
                 {processing ? <FaSpinner className="animate-spin" /> : <FaCheck />} Save
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editOpen && editForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="admin-confirm-card flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5">
+            <div className="flex items-center justify-between bg-gradient-to-r from-slate-900 to-slate-700 px-6 py-5 text-white">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/70">Edit storage</p>
+                <h3 className="mt-2 text-xl font-bold">{editForm.name}</h3>
+              </div>
+              <button type="button" onClick={() => setEditOpen(false)} className="cursor-pointer rounded-full bg-white/15 p-2 hover:bg-white/25"><FaTimes /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="grid gap-5 md:grid-cols-2">
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Name</label>
+                  <input value={editForm.name} onChange={(event) => setEditForm((prev) => prev ? { ...prev, name: event.target.value } : prev)} className={`mt-2 h-11 w-full rounded-2xl border px-4 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100 ${formErrors.name ? "border-rose-500" : "border-slate-300"}`} />
+                  {formErrors.name && <p className="mt-1 text-xs text-rose-600">{formErrors.name}</p>}
+                </div>
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Status</label>
+                  <select value={editForm.status} onChange={(event) => setEditForm((prev) => prev ? { ...prev, status: event.target.value as Status } : prev)} className="mt-2 h-11 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100">
+                    {(["Public", "Private", "Draft", "Trash"] as Status[]).map((status) => <option key={status} value={status}>{status}</option>)}
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="text-xs font-bold uppercase tracking-wide text-slate-500">{editForm.provider === "youtube" ? "YouTube source" : "S3 key"}</label>
+                  <input value={editForm.source} onChange={(event) => setEditForm((prev) => prev ? { ...prev, source: event.target.value, extractedId: editForm.provider === "youtube" ? extractYoutubeId(event.target.value) : prev.extractedId } : prev)} className={`mt-2 h-11 w-full rounded-2xl border px-4 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100 ${formErrors.source ? "border-rose-500" : "border-slate-300"}`} />
+                  {formErrors.source && <p className="mt-1 text-xs text-rose-600">{formErrors.source}</p>}
+                </div>
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Type</label>
+                  <select value={editForm.type} onChange={(event) => setEditForm((prev) => prev ? { ...prev, type: event.target.value as EditForm["type"] } : prev)} className="mt-2 h-11 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100">
+                    {(editForm.provider === "youtube" ? (["Blog", "Class", "PYQs"] as YoutubeType[]) : s3CategoryOptions.map((option) => option.label)).map((type) => <option key={type} value={type}>{type}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Size</label>
+                  <div className="mt-2 flex gap-2">
+                    <input value={editForm.size} onChange={(event) => setEditForm((prev) => prev ? { ...prev, size: event.target.value } : prev)} type="number" min="0" step="0.01" className={`h-11 flex-1 rounded-2xl border px-4 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100 ${formErrors.size ? "border-rose-500" : "border-slate-300"}`} />
+                    <select value={editForm.sizeUnit} onChange={(event) => setEditForm((prev) => prev ? { ...prev, sizeUnit: event.target.value as SizeUnit } : prev)} className="h-11 rounded-2xl border border-slate-300 bg-white px-3 text-sm font-semibold outline-none"><option>MB</option><option>GB</option></select>
+                  </div>
+                  {formErrors.size && <p className="mt-1 text-xs text-rose-600">{formErrors.size}</p>}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-200 p-5 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setEditOpen(false)} className="cursor-pointer rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+              <button type="button" onClick={() => void saveEditedStorage()} disabled={Boolean(processing)} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 disabled:cursor-wait disabled:opacity-70">{processing ? <FaSpinner className="animate-spin" /> : <FaCheck />} Save changes</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {uploadOpen && (
+        <div className="fixed inset-0 z-50 flex bg-slate-950/70 p-3 backdrop-blur-sm">
+          <div className="admin-confirm-card flex h-full w-full flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5">
+            <div className="flex flex-col gap-3 bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-5 text-white md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/75">Professional S3 uploader</p>
+                <h3 className="mt-2 text-2xl font-bold">Upload one or multiple files</h3>
+                <p className="mt-1 text-sm text-white/80">Tip: install react-dropzone for enhanced drag-and-drop UX: npm install react-dropzone</p>
+              </div>
+              <button type="button" onClick={() => setUploadOpen(false)} className="self-start rounded-full bg-white/15 p-2 hover:bg-white/25"><FaTimes /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              <label
+                onDragOver={(event) => { event.preventDefault(); setIsDraggingFiles(true); }}
+                onDragLeave={() => setIsDraggingFiles(false)}
+                onDrop={(event) => { event.preventDefault(); setIsDraggingFiles(false); addUploadFiles(event.dataTransfer.files); }}
+                className={`flex min-h-52 cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed p-8 text-center transition ${isDraggingFiles ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-slate-50 hover:border-emerald-400 hover:bg-emerald-50/60"}`}
+              >
+                <FaCloudUploadAlt className="text-5xl text-emerald-600" />
+                <span className="mt-4 text-lg font-bold text-slate-900">Drag files here or click to browse</span>
+                <span className="mt-2 text-sm text-slate-500">Each file can be renamed, routed to a folder, categorized, and published independently.</span>
+                <input type="file" multiple className="hidden" onChange={(event) => { if (event.target.files) addUploadFiles(event.target.files); event.target.value = ""; }} />
+              </label>
+              <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200">
+                <table className="w-full min-w-[980px] text-left text-xs">
+                  <thead className="bg-slate-100 uppercase text-slate-500">
+                    <tr><th className="px-3 py-3">File</th><th className="px-3 py-3">Rename</th><th className="px-3 py-3">Store in</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Size</th><th className="px-3 py-3">Progress</th><th className="px-3 py-3"></th></tr>
+                  </thead>
+                  <tbody>
+                    {uploadDrafts.length ? uploadDrafts.map((draft) => (
+                      <tr key={draft.id} className="border-t border-slate-100">
+                        <td className="px-3 py-3 font-semibold text-slate-800">{draft.originalName}<p className="text-[11px] font-normal text-slate-400">{draft.file.type || "application/octet-stream"}</p></td>
+                        <td className="px-3 py-3"><input value={draft.name} onChange={(event) => updateUploadDraft(draft.id, { name: event.target.value })} className="h-9 w-44 rounded-xl border border-slate-300 px-3 outline-none focus:border-emerald-400" /></td>
+                        <td className="px-3 py-3"><input value={draft.folder} onChange={(event) => updateUploadDraft(draft.id, { folder: event.target.value })} className="h-9 w-56 rounded-xl border border-slate-300 px-3 outline-none focus:border-emerald-400" /></td>
+                        <td className="px-3 py-3"><select value={draft.category} onChange={(event) => { const category = event.target.value as S3Category; updateUploadDraft(draft.id, { category, folder: s3CategoryToDefaultFolder[category] }); }} className="h-9 rounded-xl border border-slate-300 bg-white px-3 outline-none">{s3CategoryOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></td>
+                        <td className="px-3 py-3"><select value={draft.status} onChange={(event) => updateUploadDraft(draft.id, { status: event.target.value as Exclude<Status, "Trash"> })} className="h-9 rounded-xl border border-slate-300 bg-white px-3 outline-none">{(["Public", "Private", "Draft"] as const).map((status) => <option key={status}>{status}</option>)}</select></td>
+                        <td className="px-3 py-3 text-slate-600">{formatBytes(draft.file.size)}</td>
+                        <td className="px-3 py-3"><div className="h-2 w-28 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${draft.progress}%` }} /></div><span className="mt-1 block text-[11px] text-slate-500">{draft.progress}%</span></td>
+                        <td className="px-3 py-3"><button onClick={() => setUploadDrafts((prev) => prev.filter((item) => item.id !== draft.id))} className="rounded-full p-2 text-rose-600 hover:bg-rose-50"><FaTimes /></button></td>
+                      </tr>
+                    )) : <tr><td colSpan={8} className="px-3 py-10 text-center text-sm font-semibold text-slate-500">No files selected yet.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="flex flex-col gap-3 border-t border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm font-semibold text-slate-600">Ready: {uploadDrafts.length} file{uploadDrafts.length === 1 ? "" : "s"} · {formatBytes(uploadDrafts.reduce((total, draft) => total + draft.file.size, 0))}</p>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <button type="button" onClick={() => setUploadOpen(false)} className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+                <button type="button" onClick={() => void uploadS3Drafts()} disabled={!uploadDrafts.length || Boolean(processing)} className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"><FaCloudUploadAlt /> Upload files</button>
+              </div>
             </div>
           </div>
         </div>
