@@ -25,6 +25,7 @@ type DashboardStats = {
   comments: number;
   messages: number;
   storageBytes: number;
+  youtubeStorageBytes: number;
   revenue: number;
 };
 
@@ -42,6 +43,7 @@ const initialStats: DashboardStats = {
   comments: 0,
   messages: 0,
   storageBytes: 0,
+  youtubeStorageBytes: 0,
   revenue: 0,
 };
 
@@ -52,8 +54,15 @@ function formatBytes(bytes: number) {
   return `${(bytes / 1024 ** exponent).toLocaleString("en-IN", { maximumFractionDigits: exponent === 0 ? 0 : 1 })} ${units[exponent]}`;
 }
 
-function formatStatValue(key: keyof DashboardStats, value: number) {
-  if (key === "storageBytes") return formatBytes(value);
+function formatStatValue(key: keyof DashboardStats, value: number, stats: DashboardStats) {
+  if (key === "storageBytes") {
+    return (
+      <>
+        {formatBytes(value)} <span className="text-base font-semibold text-gray-400">({formatBytes(stats.youtubeStorageBytes)})</span>
+      </>
+    );
+  }
+  if (key === "youtubeStorageBytes") return formatBytes(value);
   if (key === "revenue") return value.toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
   return value.toLocaleString("en-IN");
 }
@@ -105,7 +114,7 @@ export default function AdminDashboardPage() {
                   <Icon className="text-lg text-gray-500 transition-transform duration-300 group-hover:scale-110 group-hover:text-orange-500" />
                 </div>
                 <p className="flex min-h-9 items-center text-2xl font-bold text-gray-700 transition-colors duration-300 group-hover:text-orange-500">
-                  {isLoading ? <StatValueSkeleton /> : formatStatValue(item.key as keyof DashboardStats, stats[item.key as keyof DashboardStats])}
+                  {isLoading ? <StatValueSkeleton /> : formatStatValue(item.key as keyof DashboardStats, stats[item.key as keyof DashboardStats], stats)}
                 </p>
               </article>
             </Link>

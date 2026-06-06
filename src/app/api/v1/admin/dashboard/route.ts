@@ -16,14 +16,15 @@ export async function GET() {
     const auth = await getAuthenticatedAdmin();
     if (auth.error) return auth.error;
 
-    const [blogs, classes, pyqs, users, comments, messages, storageAggregate, revenueAggregate] = await Promise.all([
+    const [blogs, classes, pyqs, users, comments, messages, storageAggregate, youtubeStorageAggregate, revenueAggregate] = await Promise.all([
       Blog.countDocuments({}),
       Class.countDocuments({}),
       PYQ.countDocuments({}),
       User.countDocuments({ status: { $ne: "deleted" } }),
       Comment.countDocuments({}),
       ContactForm.countDocuments({}),
-      Storage.aggregate<{ totalBytes: number }>([{ $group: { _id: null, totalBytes: { $sum: "$size" } } }]),
+      Storage.aggregate<{ totalBytes: number }>([{ $match: { provider: { $ne: "youtube" }, category: { $ne: "youtube_video" } } }, { $group: { _id: null, totalBytes: { $sum: "$size" } } }]),
+      Storage.aggregate<{ totalBytes: number }>([{ $match: { $or: [{ provider: "youtube" }, { category: "youtube_video" }] } }, { $group: { _id: null, totalBytes: { $sum: "$size" } } }]),
       Payment.aggregate<{ totalRevenue: number }>([{ $match: { status: "success" } }, { $group: { _id: null, totalRevenue: { $sum: "$amount" } } }]),
     ]);
 
@@ -39,6 +40,7 @@ export async function GET() {
           comments,
           messages,
           storageBytes: storageAggregate[0]?.totalBytes ?? 0,
+          youtubeStorageBytes: youtubeStorageAggregate[0]?.totalBytes ?? 0,
           revenue: revenueAggregate[0]?.totalRevenue ?? 0,
         },
       },
