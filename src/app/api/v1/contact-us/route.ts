@@ -44,7 +44,7 @@ async function uploadAttachment(file: File) {
   const { BASE_URL } = getEnv();
   const presignedResponse = await axios.post(`${BASE_URL}/api/v1/s3/upload-file`, {
     fileName: file.name,
-    folder: "private/imgs/contact-us",
+    folder: "private/contact_form",
     contentType: file.type,
   });
 

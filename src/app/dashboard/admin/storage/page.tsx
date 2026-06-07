@@ -222,11 +222,11 @@ const defaultYoutubeForm: YoutubeForm = {
 };
 
 const s3CategoryOptions: Array<{ value: S3Category; label: Exclude<S3Filter, Status | "Total">; defaultFolder: string }> = [
-  { value: "thumbnail", label: "Thumbnail", defaultFolder: "public/imgs/thumbnails" },
-  { value: "user_dp", label: "User DP", defaultFolder: "public/imgs/users" },
+  { value: "thumbnail", label: "Thumbnail", defaultFolder: "public/thumbnails" },
+  { value: "user_dp", label: "User DP", defaultFolder: "public/users_dp" },
   { value: "notes", label: "Notes", defaultFolder: "private/notes" },
   { value: "ad", label: "Ads", defaultFolder: "public/ads" },
-  { value: "contact_form", label: "Contact Form", defaultFolder: "private/contact-form" },
+  { value: "contact_form", label: "Contact Form", defaultFolder: "private/contact_form" },
 ];
 
 const s3LabelToCategory: Partial<Record<S3Filter, S3Category>> = {
