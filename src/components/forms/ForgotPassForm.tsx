@@ -54,7 +54,7 @@ const ForgotPassForm = () => {
           <div className="hidden md:flex items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-600 p-10">
             <div className="relative w-full h-64 lg:h-80">
               <Image
-                src="https://solvedpyqs.s3.ap-south-1.amazonaws.com/public/imgs/development/reset-pass.png"
+                src="https://solvedpyqs.s3.ap-south-1.amazonaws.com/public/development/reset-pass.png"
                 alt="Password Recovery Illustration"
                 fill
                 className="object-contain drop-shadow-xl"

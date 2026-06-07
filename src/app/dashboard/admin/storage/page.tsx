@@ -375,7 +375,7 @@ export default function UploadsAdminPage() {
   const playDoneSound = useCallback(() => {
     void (async () => {
       try {
-        const response = await fetch(`/api/v1/s3/get-file?key=${encodeURIComponent("public/audios/done.mp3")}`);
+        const response = await fetch(`/api/v1/s3/get-file?key=${encodeURIComponent("public/development/done.mp3")}`);
         if (!response.ok) return;
         const data = (await response.json()) as { url?: string };
         if (!data.url) return;

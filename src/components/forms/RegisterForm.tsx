@@ -69,7 +69,7 @@ const RegistrationForm = () => {
           <div className="hidden md:flex flex-col items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-600 p-10">
             <div className="relative w-full h-64 lg:h-80">
               <Image
-                src="https://solvedpyqs.s3.ap-south-1.amazonaws.com/public/imgs/development/register.png"
+                src="https://solvedpyqs.s3.ap-south-1.amazonaws.com/public/development/register.png"
                 alt="Registration Illustration"
                 fill
                 className="object-contain drop-shadow-2xl"
