@@ -46,6 +46,8 @@ async function uploadAttachment(file: File) {
     fileName: file.name,
     folder: "private/contact_form",
     contentType: file.type,
+    fileSize: file.size,
+    purpose: "contact_form",
   });
 
   const signedUrl = presignedResponse.data?.signedUrl;
@@ -71,6 +73,7 @@ async function uploadAttachment(file: File) {
     size: file.size,
     mime_type: file.type,
     category: "contact_form",
+    status: "private",
   });
 }
 

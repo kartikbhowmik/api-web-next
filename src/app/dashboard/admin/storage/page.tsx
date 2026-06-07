@@ -23,6 +23,9 @@ import {
   FaLockOpen,
   FaPlus,
   FaCloudUploadAlt,
+  FaCopy,
+  FaEye,
+  FaHourglassHalf,
   FaRegEdit,
   FaRegTrashAlt,
   FaSearch,
@@ -56,6 +59,8 @@ type StorageRow = {
   visibility: Status;
   createdAt: string;
   provider: "youtube" | "s3" | "local";
+  mimeType?: string;
+  extension?: string;
   youtubeId?: string;
 };
 
@@ -65,6 +70,8 @@ type StorageApiData = {
   key?: string;
   yt_vdo_source?: string;
   size?: number;
+  mime_type?: string;
+  extension?: string;
   provider?: "youtube" | "s3" | "local";
   category?: string;
   ytVdoType?: ApiYoutubeType;
@@ -253,6 +260,8 @@ function mapStorageToRow(item: StorageApiData): StorageRow {
     visibility: item.status && item.status in apiStatusToStatus ? apiStatusToStatus[item.status] : "Draft",
     createdAt: item.createdAt || item.updatedAt || new Date().toISOString(),
     provider: isYoutube ? "youtube" : item.provider || "s3",
+    mimeType: item.mime_type,
+    extension: item.extension,
     youtubeId: isYoutube ? extractYoutubeId(source) || undefined : undefined,
   };
 }
@@ -303,6 +312,22 @@ function formatRelativeTime(value: string) {
 function getYoutubeEmbedUrl(row: StorageRow) {
   const id = row.youtubeId || extractYoutubeId(row.source);
   return id ? `https://www.youtube.com/watch?v=${id}` : row.source;
+}
+
+
+function isPrivateS3Key(key: string) {
+  return key.startsWith("private/");
+}
+
+function getPublicS3ObjectUrl(key: string) {
+  const bucket = process.env.NEXT_PUBLIC_S3_BUCKET_NAME || "solvedpyqs";
+  const region = process.env.NEXT_PUBLIC_AWS_REGION || "ap-south-1";
+  return `https://${bucket}.s3.${region}.amazonaws.com/${key.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+function isPreviewableMime(mimeType = "", key = "") {
+  const ext = extensionFromName(key);
+  return mimeType.startsWith("image/") || mimeType.startsWith("video/") || mimeType === "application/pdf" || ["png", "jpg", "jpeg", "gif", "webp", "pdf", "mp4", "webm"].includes(ext);
 }
 
 function bytesToSizedInput(bytes: number): { size: string; unit: SizeUnit } {
@@ -362,6 +387,10 @@ export default function UploadsAdminPage() {
   const [formErrors, setFormErrors] = useState<Partial<Record<keyof YoutubeForm | keyof EditForm, string>>>({});
   const [uploadDrafts, setUploadDrafts] = useState<S3UploadDraft[]>([]);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [detailsRow, setDetailsRow] = useState<StorageRow | null>(null);
+  const [privatePreview, setPrivatePreview] = useState<{ row: StorageRow; url: string; expiresAt: number } | null>(null);
+  const [copiedValue, setCopiedValue] = useState<string | null>(null);
+  const [nowTick, setNowTick] = useState(Date.now());
 
   const activeRows = activeTab === "youtube" ? youtubeRows : s3Rows;
   const activeDataLoading = loading || refreshing || (activeTab === "youtube" ? !youtubeLoaded : !s3Loaded);
@@ -396,6 +425,45 @@ export default function UploadsAdminPage() {
     },
     [playDoneSound],
   );
+
+
+  const copyToClipboard = useCallback(async (value: string, label = "Value") => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedValue(value);
+      pushToast(`${label} copied to clipboard.`);
+      window.setTimeout(() => setCopiedValue((current) => (current === value ? null : current)), 1600);
+    } catch {
+      pushToast("Could not copy to clipboard.", "danger");
+    }
+  }, [pushToast]);
+
+  const getS3OpenUrl = useCallback(async (row: StorageRow) => {
+    if (!isPrivateS3Key(row.source)) return getPublicS3ObjectUrl(row.source);
+    const response = await axios.get<{ url: string }>("/api/v1/s3/get-file", { params: { key: row.source } });
+    return response.data.url;
+  }, []);
+
+  const openStorageObject = useCallback(async (row: StorageRow) => {
+    try {
+      const url = row.provider === "youtube" ? getYoutubeEmbedUrl(row) : await getS3OpenUrl(row);
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      pushToast(extractApiError(error).message || "Could not open file.", "danger");
+    }
+  }, [getS3OpenUrl, pushToast]);
+
+  const openPrivatePreview = useCallback(async (row: StorageRow) => {
+    setProcessing({ label: "Creating secure 60-second preview link...", tone: "success" });
+    try {
+      const response = await axios.get<{ url: string; expiresAt?: string }>("/api/v1/s3/get-file", { params: { key: row.source } });
+      setPrivatePreview({ row, url: response.data.url, expiresAt: response.data.expiresAt ? new Date(response.data.expiresAt).getTime() : Date.now() + 60_000 });
+      finishProcessing("Secure preview ready", "success");
+    } catch (error) {
+      pushToast(extractApiError(error).message || "Could not create preview link.", "danger");
+      setProcessing(null);
+    }
+  }, [finishProcessing, pushToast]);
 
   const loadStorage = useCallback(
     async (tab: MainTab = activeTab, { showLoader = true, successMessage }: { showLoader?: boolean; successMessage?: string } = {}) => {
@@ -432,6 +500,11 @@ export default function UploadsAdminPage() {
     const shouldLoad = activeTab === "youtube" ? !youtubeLoaded : !s3Loaded;
     if (shouldLoad) void loadStorage(activeTab);
   }, [activeTab, loadStorage, s3Loaded, youtubeLoaded]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowTick(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -519,6 +592,7 @@ export default function UploadsAdminPage() {
   const safePage = Math.min(currentPage, totalPages);
   const paginatedRows = filteredRows.slice((safePage - 1) * effectivePerPage, safePage * effectivePerPage);
   const selectedVisibleCount = paginatedRows.filter((row) => selectedIds.has(row.id)).length;
+  const uploadOverallProgress = uploadDrafts.length ? Math.round(uploadDrafts.reduce((total, draft) => total + draft.progress, 0) / uploadDrafts.length) : 0;
   const activeTotalBytes = activeRows.reduce((total, row) => total + row.sizeBytes, 0);
   const filteredTotalBytes = filteredRows.reduce((total, row) => total + row.sizeBytes, 0);
   const pageButtons = Array.from({ length: totalPages }, (_, idx) => idx + 1).filter((num) => num === 1 || num === totalPages || Math.abs(num - safePage) <= 1);
@@ -1035,7 +1109,7 @@ export default function UploadsAdminPage() {
                       {row.provider === "youtube" ? (
                         <a href={getYoutubeEmbedUrl(row)} onClick={(event) => event.stopPropagation()} target="_blank" rel="noreferrer" className="cursor-pointer text-blue-600 hover:underline">{row.youtubeId || row.source}</a>
                       ) : (
-                        <a href={row.source.startsWith("http") ? row.source : `/api/v1/s3/get-file?key=${encodeURIComponent(row.source)}`} onClick={(event) => event.stopPropagation()} target="_blank" rel="noreferrer" className="cursor-pointer text-blue-600 hover:underline">{row.source}</a>
+                        <button type="button" onClick={(event) => { event.stopPropagation(); void openStorageObject(row); }} className="cursor-pointer text-left text-blue-600 hover:underline">{row.source}</button>
                       )}
                     </td>
                     <td className="border border-slate-300 px-4 py-3 text-gray-700">{formatBytes(row.sizeBytes)}</td>
@@ -1055,7 +1129,7 @@ export default function UploadsAdminPage() {
                       </button>
                       {menuOpenId === row.id && (
                         <div className={`absolute right-5 z-20 min-w-[150px] rounded border border-gray-200 bg-white p-1 shadow-lg ${idx >= paginatedRows.length - 2 ? "bottom-10" : "top-10"}`}>
-                          <a href={row.provider === "youtube" ? getYoutubeEmbedUrl(row) : row.source} onClick={(event) => event.stopPropagation()} target="_blank" rel="noreferrer" className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaExternalLinkAlt className="text-emerald-600" />Open</a>
+                          <button onClick={(event) => { event.stopPropagation(); setDetailsRow(row); setMenuOpenId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaEye className="text-emerald-600" />Open</button>
                           <button onClick={(event) => { event.stopPropagation(); openEditModal(row); }} className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaRegEdit className="text-blue-600" />Edit</button>
                           {row.visibility === "Trash" ? (
                             <button
@@ -1257,8 +1331,8 @@ export default function UploadsAdminPage() {
       )}
 
       {uploadOpen && (
-        <div className="fixed inset-0 z-50 flex bg-slate-950/70 p-3 backdrop-blur-sm">
-          <div className="admin-confirm-card flex h-full w-full flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-0 backdrop-blur-sm sm:p-3">
+          <div className="admin-confirm-card flex h-full w-full flex-col overflow-hidden rounded-none bg-white shadow-2xl ring-1 ring-black/5 sm:h-[70vh] sm:w-[70vw]">
             <div className="flex flex-col gap-3 bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-5 text-white md:flex-row md:items-center md:justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/75">Professional S3 uploader</p>
@@ -1282,31 +1356,111 @@ export default function UploadsAdminPage() {
               <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200">
                 <table className="w-full min-w-[980px] text-left text-xs">
                   <thead className="bg-slate-100 uppercase text-slate-500">
-                    <tr><th className="px-3 py-3">File</th><th className="px-3 py-3">Rename</th><th className="px-3 py-3">Store in</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Size</th><th className="px-3 py-3">Progress</th><th className="px-3 py-3"></th></tr>
+                    <tr><th className="border border-slate-200 px-3 py-3">#</th><th className="border border-slate-200 px-3 py-3">File</th><th className="border border-slate-200 px-3 py-3">Rename</th><th className="border border-slate-200 px-3 py-3">Store in</th><th className="border border-slate-200 px-3 py-3">Category</th><th className="border border-slate-200 px-3 py-3">Status</th><th className="border border-slate-200 px-3 py-3">Size</th><th className="border border-slate-200 px-3 py-3">Progress</th><th className="border border-slate-200 px-3 py-3"></th></tr>
                   </thead>
                   <tbody>
-                    {uploadDrafts.length ? uploadDrafts.map((draft) => (
+                    {uploadDrafts.length ? uploadDrafts.map((draft, draftIndex) => (
                       <tr key={draft.id} className="border-t border-slate-100">
-                        <td className="px-3 py-3 font-semibold text-slate-800">{draft.originalName}<p className="text-[11px] font-normal text-slate-400">{draft.file.type || "application/octet-stream"}</p></td>
-                        <td className="px-3 py-3"><input value={draft.name} onChange={(event) => updateUploadDraft(draft.id, { name: event.target.value })} className="h-9 w-44 rounded-xl border border-slate-300 px-3 outline-none focus:border-emerald-400" /></td>
-                        <td className="px-3 py-3"><input value={draft.folder} onChange={(event) => updateUploadDraft(draft.id, { folder: event.target.value })} className="h-9 w-56 rounded-xl border border-slate-300 px-3 outline-none focus:border-emerald-400" /></td>
-                        <td className="px-3 py-3"><select value={draft.category} onChange={(event) => { const category = event.target.value as S3Category; updateUploadDraft(draft.id, { category, folder: s3CategoryToDefaultFolder[category] }); }} className="h-9 rounded-xl border border-slate-300 bg-white px-3 outline-none">{s3CategoryOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></td>
-                        <td className="px-3 py-3"><select value={draft.status} onChange={(event) => updateUploadDraft(draft.id, { status: event.target.value as Exclude<Status, "Trash"> })} className="h-9 rounded-xl border border-slate-300 bg-white px-3 outline-none">{(["Public", "Private", "Draft"] as const).map((status) => <option key={status}>{status}</option>)}</select></td>
-                        <td className="px-3 py-3 text-slate-600">{formatBytes(draft.file.size)}</td>
-                        <td className="px-3 py-3"><div className="h-2 w-28 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${draft.progress}%` }} /></div><span className="mt-1 block text-[11px] text-slate-500">{draft.progress}%</span></td>
-                        <td className="px-3 py-3"><button onClick={() => setUploadDrafts((prev) => prev.filter((item) => item.id !== draft.id))} className="rounded-full p-2 text-rose-600 hover:bg-rose-50"><FaTimes /></button></td>
+                        <td className="border border-slate-200 px-3 py-3 text-center font-bold text-slate-500">{draftIndex + 1}</td>
+                        <td className="border border-slate-200 px-3 py-3 font-semibold text-slate-800">{draft.originalName}<p className="text-[11px] font-normal text-slate-400">{draft.file.type || "application/octet-stream"}</p></td>
+                        <td className="border border-slate-200 px-3 py-3"><input value={draft.name} onChange={(event) => updateUploadDraft(draft.id, { name: event.target.value })} className="h-9 w-44 rounded-xl border border-slate-300 px-3 outline-none focus:border-emerald-400" /></td>
+                        <td className="border border-slate-200 px-3 py-3"><input value={draft.folder} onChange={(event) => updateUploadDraft(draft.id, { folder: event.target.value })} className="h-9 w-56 rounded-xl border border-slate-300 px-3 outline-none focus:border-emerald-400" /></td>
+                        <td className="border border-slate-200 px-3 py-3"><select value={draft.category} onChange={(event) => { const category = event.target.value as S3Category; updateUploadDraft(draft.id, { category, folder: s3CategoryToDefaultFolder[category] }); }} className="h-9 rounded-xl border border-slate-300 bg-white px-3 outline-none">{s3CategoryOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></td>
+                        <td className="border border-slate-200 px-3 py-3"><select value={draft.status} onChange={(event) => updateUploadDraft(draft.id, { status: event.target.value as Exclude<Status, "Trash"> })} className="h-9 rounded-xl border border-slate-300 bg-white px-3 outline-none">{(["Public", "Private", "Draft"] as const).map((status) => <option key={status}>{status}</option>)}</select></td>
+                        <td className="border border-slate-200 px-3 py-3 text-slate-600">{formatBytes(draft.file.size)}</td>
+                        <td className="border border-slate-200 px-3 py-3"><div className="h-2 w-28 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${draft.progress}%` }} /></div><span className="mt-1 block text-[11px] text-slate-500">{draft.progress}%</span></td>
+                        <td className="border border-slate-200 px-3 py-3"><button onClick={() => setUploadDrafts((prev) => prev.filter((item) => item.id !== draft.id))} className="rounded-full p-2 text-rose-600 hover:bg-rose-50" title="Remove file"><FaRegTrashAlt /></button></td>
                       </tr>
-                    )) : <tr><td colSpan={8} className="px-3 py-10 text-center text-sm font-semibold text-slate-500">No files selected yet.</td></tr>}
+                    )) : <tr><td colSpan={9} className="px-3 py-10 text-center text-sm font-semibold text-slate-500">No files selected yet.</td></tr>}
                   </tbody>
                 </table>
               </div>
             </div>
             <div className="flex flex-col gap-3 border-t border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm font-semibold text-slate-600">Ready: {uploadDrafts.length} file{uploadDrafts.length === 1 ? "" : "s"} · {formatBytes(uploadDrafts.reduce((total, draft) => total + draft.file.size, 0))}</p>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-600">Ready: {uploadDrafts.length} file{uploadDrafts.length === 1 ? "" : "s"} · {formatBytes(uploadDrafts.reduce((total, draft) => total + draft.file.size, 0))} · {uploadOverallProgress}% complete</p>
+                <div className="mt-2 h-2 max-w-xl overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500" style={{ width: `${uploadOverallProgress}%` }} /></div>
+              </div>
               <div className="flex flex-col-reverse gap-2 sm:flex-row">
                 <button type="button" onClick={() => setUploadOpen(false)} className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
                 <button type="button" onClick={() => void uploadS3Drafts()} disabled={!uploadDrafts.length || Boolean(processing)} className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"><FaCloudUploadAlt /> Upload files</button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {detailsRow && (
+        <div className="fixed inset-0 z-[55] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="admin-confirm-card max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-[2rem] bg-white shadow-2xl ring-1 ring-black/5">
+            <div className="flex items-start justify-between bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 px-6 py-5 text-white">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/60">Object details</p>
+                <h3 className="mt-2 text-2xl font-bold">{detailsRow.name}</h3>
+              </div>
+              <button type="button" onClick={() => setDetailsRow(null)} className="rounded-full bg-white/15 p-2 hover:bg-white/25"><FaTimes /></button>
+            </div>
+            <div className="grid max-h-[calc(90vh-92px)] gap-0 overflow-y-auto lg:grid-cols-[1fr_0.9fr]">
+              <div className="min-h-80 bg-slate-100 p-4">
+                {detailsRow.provider === "youtube" ? (
+                  <iframe title={detailsRow.name} src={`https://www.youtube.com/embed/${detailsRow.youtubeId || extractYoutubeId(detailsRow.source)}`} className="h-80 w-full rounded-3xl bg-black" allowFullScreen />
+                ) : isPrivateS3Key(detailsRow.source) ? (
+                  <div className="grid h-full min-h-80 place-items-center rounded-3xl border border-dashed border-indigo-200 bg-indigo-50 p-8 text-center">
+                    <div>
+                      <FaLock className="mx-auto text-4xl text-indigo-600" />
+                      <h4 className="mt-4 text-lg font-bold text-slate-900">Private S3 object</h4>
+                      <p className="mt-2 text-sm text-slate-600">Generate a secure presigned URL to preview this file for 60 seconds.</p>
+                      <button type="button" onClick={() => void openPrivatePreview(detailsRow)} className="mt-5 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700"><FaEye /> View</button>
+                    </div>
+                  </div>
+                ) : isPreviewableMime(detailsRow.mimeType, detailsRow.source) && (detailsRow.mimeType?.startsWith("image/") || ["png", "jpg", "jpeg", "gif", "webp"].includes(extensionFromName(detailsRow.source))) ? (
+                  <object data={getPublicS3ObjectUrl(detailsRow.source)} type={detailsRow.mimeType || "image/*"} className="h-[28rem] w-full rounded-3xl bg-white" aria-label={detailsRow.name} />
+                ) : isPreviewableMime(detailsRow.mimeType, detailsRow.source) && (detailsRow.mimeType === "application/pdf" || extensionFromName(detailsRow.source) === "pdf") ? (
+                  <iframe title={detailsRow.name} src={getPublicS3ObjectUrl(detailsRow.source)} className="h-[28rem] w-full rounded-3xl bg-white" />
+                ) : (
+                  <div className="grid h-full min-h-80 place-items-center rounded-3xl bg-white text-center text-slate-500"><FaFileAlt className="mx-auto mb-3 text-5xl" />No inline preview for this file type.</div>
+                )}
+              </div>
+              <div className="space-y-4 p-6">
+                {[
+                  ["Name", detailsRow.name],
+                  ["Database object id", detailsRow.id],
+                  ["Key", detailsRow.source],
+                  ["Size", `${formatBytes(detailsRow.sizeBytes)} (${detailsRow.sizeBytes.toLocaleString()} bytes)`],
+                  ["Uploaded", new Date(detailsRow.createdAt).toLocaleString()],
+                  ["Type", detailsRow.mimeType || detailsRow.extension || detailsRow.type],
+                  ["Visibility", detailsRow.visibility],
+                  ["Object URL", detailsRow.provider === "youtube" ? getYoutubeEmbedUrl(detailsRow) : isPrivateS3Key(detailsRow.source) ? "Private object: generate a presigned URL to view" : getPublicS3ObjectUrl(detailsRow.source)],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{label}</p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <p className="min-w-0 flex-1 break-all text-sm font-semibold text-slate-800">{value}</p>
+                      {value && !String(value).startsWith("Private object") && <button type="button" onClick={() => void copyToClipboard(String(value), label)} className="rounded-full p-2 text-slate-500 hover:bg-white hover:text-indigo-600"><FaCopy /></button>}
+                    </div>
+                    {copiedValue === value && <p className="mt-1 text-xs font-bold text-emerald-600">Copied ✓</p>}
+                  </div>
+                ))}
+                <button type="button" onClick={() => void openStorageObject(detailsRow)} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-bold text-white hover:bg-slate-800"><FaExternalLinkAlt /> Open in new tab</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {privatePreview && (
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="admin-confirm-card w-full max-w-5xl overflow-hidden rounded-[2rem] bg-white shadow-2xl">
+            <div className="flex items-center justify-between bg-gradient-to-r from-indigo-600 to-violet-700 px-6 py-4 text-white">
+              <div><p className="text-xs font-bold uppercase tracking-[0.24em] text-white/70">Presigned preview</p><h3 className="mt-1 text-xl font-bold">{privatePreview.row.name}</h3></div>
+              <button type="button" onClick={() => setPrivatePreview(null)} className="rounded-full bg-white/15 p-2 hover:bg-white/25"><FaTimes /></button>
+            </div>
+            <div className="p-5">
+              <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-indigo-100 bg-indigo-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3 text-sm font-bold text-indigo-800"><FaHourglassHalf /> Expires in {Math.max(0, Math.ceil((privatePreview.expiresAt - nowTick) / 1000))} seconds</div>
+                <button type="button" onClick={() => void copyToClipboard(privatePreview.url, "Presigned URL")} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-indigo-700 shadow-sm hover:bg-indigo-100"><FaCopy /> {copiedValue === privatePreview.url ? "Copied" : "Copy URL"}</button>
+              </div>
+              {(privatePreview.row.mimeType === "application/pdf" || extensionFromName(privatePreview.row.source) === "pdf") ? <iframe title={privatePreview.row.name} src={privatePreview.url} className="h-[70vh] w-full rounded-2xl border" /> : (privatePreview.row.mimeType?.startsWith("image/") || ["png", "jpg", "jpeg", "gif", "webp"].includes(extensionFromName(privatePreview.row.source))) ? <object data={privatePreview.url} type={privatePreview.row.mimeType || "image/*"} className="h-[70vh] w-full rounded-2xl bg-white" aria-label={privatePreview.row.name} /> : <div className="rounded-2xl border p-8 text-center"><FaFileAlt className="mx-auto mb-3 text-5xl text-slate-400" /><a href={privatePreview.url} target="_blank" rel="noreferrer" className="font-bold text-indigo-600 underline">Open secure file</a></div>}
             </div>
           </div>
         </div>
