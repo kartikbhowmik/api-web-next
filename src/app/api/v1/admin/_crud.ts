@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { z } from "zod";
 
 import { getAuthenticatedAdmin, isMongoDuplicateKeyError, jsonResponse, parseJsonBody, validationResponse } from "./blogs/category/_utils";
@@ -165,13 +166,22 @@ export async function updateResource(resource: ResourceKey, id: string, request:
   }
 }
 
+async function deleteStorageObjectIfNeeded(doc: unknown) {
+  const item = doc as { provider?: string; key?: string };
+  if (item?.provider !== "s3" || !item.key) return;
+  const { s3Client } = await import("@/lib/s3");
+  await s3Client.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET_NAME, Key: item.key }));
+}
+
 export async function deleteResource(resource: ResourceKey, id: string) {
   const auth = await getAuthenticatedAdmin();
   if (auth.error) return auth.error;
   if (!mongoose.Types.ObjectId.isValid(id)) return jsonResponse({ success: false, message: "Invalid id" }, 400);
-  const doc = await configs[resource].model.findByIdAndDelete(id);
+  const doc = await configs[resource].model.findById(id);
   if (!doc) return jsonResponse({ success: false, message: "Not found" }, 404);
-  return jsonResponse({ success: true, message: "Deleted successfully" }, 200);
+  if (resource === "storage") await deleteStorageObjectIfNeeded(doc);
+  await configs[resource].model.deleteOne({ _id: id });
+  return jsonResponse({ success: true, message: resource === "storage" ? "Deleted from S3 and database successfully" : "Deleted successfully" }, 200);
 }
 
 export async function bulkResource(resource: ResourceKey, request: Request) {
@@ -189,6 +199,10 @@ export async function bulkResource(resource: ResourceKey, request: Request) {
   const filter = { _id: { $in: ids } };
 
   if (parsed.data.action === "delete") {
+    if (resource === "storage") {
+      const docs = await model.find(filter).lean();
+      await Promise.all((docs as unknown[]).map(deleteStorageObjectIfNeeded));
+    }
     const result = await model.deleteMany(filter);
     return jsonResponse({ success: true, message: `${result.deletedCount ?? 0} item(s) deleted successfully`, modifiedCount: result.deletedCount ?? 0 }, 200);
   }
