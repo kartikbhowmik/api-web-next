@@ -22,7 +22,7 @@ const AdSchema = new Schema(
 
     status: {
       type: String,
-      enum: ["public", "private"],
+      enum: ["public", "draft", "trash"],
       default: "public",
       index: true,
     },
