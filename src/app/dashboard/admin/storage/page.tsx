@@ -37,15 +37,18 @@ import {
   FaYoutube,
 } from "react-icons/fa";
 
-type MainTab = "youtube" | "s3";
+type MainTab = "youtube" | "s3" | "ads";
 type Status = "Public" | "Private" | "Draft" | "Trash";
+type AdStatus = "Public" | "Draft" | "Trash" | "Expired";
 type ApiStatus = "public" | "private" | "draft" | "trash";
+type ApiAdStatus = "public" | "draft" | "trash" | "expired";
 type YoutubeType = "Blog" | "Class" | "PYQs";
 type ApiYoutubeType = "blog" | "class" | "pyqs";
 type YoutubeFilter = "Total" | "Blogs" | "Classes" | "PYQs" | Status;
 type YoutubePillFilter = "All" | "Blogs" | "Classes" | "PYQs" | Status;
 type S3Filter = "Total" | "Contact Form" | "Thumbnail" | "User DP" | "Notes" | "Ads" | Status;
 type BulkAction = "public" | "private" | "draft" | "trash" | "delete";
+type AdBulkAction = "public" | "draft" | "trash" | "expire" | "active" | "delete";
 type OperationTone = "success" | "danger" | "warning";
 type SizeUnit = "MB" | "GB";
 type S3Category = "contact_form" | "thumbnail" | "user_dp" | "notes" | "ad";
@@ -66,6 +69,7 @@ type StorageRow = {
 
 type StorageApiData = {
   id: string;
+  _id?: string;
   name?: string;
   key?: string;
   yt_vdo_source?: string;
@@ -154,9 +158,47 @@ type S3UploadDraft = {
   error?: string;
 };
 
+type AdImage = {
+  id: string;
+  name: string;
+  key: string;
+  mimeType?: string;
+  url?: string;
+};
+
+type AdRow = {
+  id: string;
+  name: string;
+  link: string;
+  image: AdImage | null;
+  status: AdStatus;
+  createdAt: string;
+  updatedAt?: string;
+};
+
+type AdApiData = {
+  id: string;
+  _id?: string;
+  name?: string;
+  link?: string;
+  status?: ApiAdStatus;
+  image?: StorageApiData | string | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+type AdForm = {
+  id?: string;
+  name: string;
+  link: string;
+  imageId: string;
+  status: AdStatus;
+};
+
 const mainTabs: { key: MainTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { key: "youtube", label: "Youtube", icon: FaYoutube },
   { key: "s3", label: "AWS S3", icon: FaAws },
+  { key: "ads", label: "Ads", icon: FaImage },
 ];
 const validTabs = new Set<MainTab>(mainTabs.map((tab) => tab.key));
 
@@ -173,6 +215,20 @@ const youtubeCards: CardDef<YoutubeFilter>[] = [
 
 const youtubePills: YoutubePillFilter[] = ["All", "Blogs", "Classes", "PYQs", "Public", "Private", "Draft", "Trash"];
 
+
+type AdFilter = "Total" | AdStatus;
+type AdPillFilter = "All" | AdStatus;
+
+const adCards: CardDef<AdFilter>[] = [
+  { label: "Total", icon: FaFolder, colorClass: "text-blue-500", borderClass: "border-blue-500", hoverClass: "hover:bg-blue-500", activeBgClass: "bg-blue-500" },
+  { label: "Public", icon: FaLockOpen, colorClass: "text-emerald-500", borderClass: "border-emerald-500", hoverClass: "hover:bg-emerald-500", activeBgClass: "bg-emerald-500" },
+  { label: "Draft", icon: FaRegEdit, colorClass: "text-orange-500", borderClass: "border-orange-500", hoverClass: "hover:bg-orange-500", activeBgClass: "bg-orange-500" },
+  { label: "Trash", icon: FaTrash, colorClass: "text-rose-500", borderClass: "border-rose-500", hoverClass: "hover:bg-rose-500", activeBgClass: "bg-rose-500" },
+  { label: "Expired", icon: FaHourglassHalf, colorClass: "text-slate-500", borderClass: "border-slate-500", hoverClass: "hover:bg-slate-500", activeBgClass: "bg-slate-500" },
+];
+
+const adPills: AdPillFilter[] = ["All", "Public", "Draft", "Trash", "Expired"];
+
 const s3Cards: CardDef<S3Filter>[] = [
   { label: "Total", icon: FaFolder, colorClass: "text-blue-500", borderClass: "border-blue-500", hoverClass: "hover:bg-blue-500", activeBgClass: "bg-blue-500" },
   { label: "Contact Form", icon: FaFileAlt, colorClass: "text-purple-500", borderClass: "border-purple-500", hoverClass: "hover:bg-purple-500", activeBgClass: "bg-purple-500" },
@@ -188,6 +244,8 @@ const s3Cards: CardDef<S3Filter>[] = [
 
 const statusToApiStatus: Record<Status, ApiStatus> = { Public: "public", Private: "private", Draft: "draft", Trash: "trash" };
 const apiStatusToStatus: Record<ApiStatus, Status> = { public: "Public", private: "Private", draft: "Draft", trash: "Trash" };
+const adStatusToApiStatus: Record<AdStatus, ApiAdStatus> = { Public: "public", Draft: "draft", Trash: "trash", Expired: "expired" };
+const apiAdStatusToStatus: Record<ApiAdStatus, AdStatus> = { public: "Public", draft: "Draft", trash: "Trash", expired: "Expired" };
 const youtubeTypeToApi: Record<YoutubeType, ApiYoutubeType> = { Blog: "blog", Class: "class", PYQs: "pyqs" };
 const apiYoutubeTypeToType: Record<ApiYoutubeType, YoutubeType> = { blog: "Blog", class: "Class", pyqs: "PYQs" };
 
@@ -205,6 +263,13 @@ const statusColors: Record<Status, string> = {
   Private: "text-indigo-600",
   Draft: "text-orange-500",
   Trash: "text-rose-600",
+};
+
+const adStatusColors: Record<AdStatus, string> = {
+  Public: "text-emerald-600",
+  Draft: "text-orange-500",
+  Trash: "text-rose-600",
+  Expired: "text-slate-500",
 };
 
 const typeColors: Record<string, string> = {
@@ -301,7 +366,8 @@ function formatBytes(bytes: number) {
 function formatRelativeTime(value: string) {
   const date = new Date(value);
   const diffSeconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
-  if (!Number.isFinite(diffSeconds) || diffSeconds < 30) return "now";
+  if (!Number.isFinite(diffSeconds) || diffSeconds < 5) return "now";
+  if (diffSeconds < 60) return `${diffSeconds}s ago`;
   if (diffSeconds < 3600) return `${Math.floor(diffSeconds / 60)}m ago`;
   if (diffSeconds < 86400) return `${Math.floor(diffSeconds / 3600)}h ago`;
   if (diffSeconds < 2592000) return `${Math.floor(diffSeconds / 86400)}d ago`;
@@ -349,6 +415,25 @@ function safeFileName(value: string) {
   return value.trim().replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "file";
 }
 
+function mapStorageToAdImage(item: StorageApiData): AdImage {
+  return { id: item.id || item._id || "", name: item.name || item.key || "Untitled image", key: item.key || "", mimeType: item.mime_type, url: item.key ? getPublicS3ObjectUrl(item.key) : undefined };
+}
+
+function mapAdToRow(item: AdApiData): AdRow {
+  const image = item.image && typeof item.image === "object" ? mapStorageToAdImage(item.image) : null;
+  return {
+    id: item.id || item._id || "",
+    name: item.name || "Untitled ad",
+    link: item.link || "",
+    image,
+    status: item.status && item.status in apiAdStatusToStatus ? apiAdStatusToStatus[item.status] : "Draft",
+    createdAt: item.createdAt || item.updatedAt || new Date().toISOString(),
+    updatedAt: item.updatedAt,
+  };
+}
+
+const defaultAdForm: AdForm = { name: "", link: "", imageId: "", status: "Draft" };
+
 function CardValueSkeleton({ wide = false }: { wide?: boolean }) {
   return <span className={`inline-flex h-9 ${wide ? "w-28" : "w-16"} animate-pulse rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100`} aria-label="Loading value" />;
 }
@@ -362,13 +447,18 @@ export default function UploadsAdminPage() {
 
   const [youtubeRows, setYoutubeRows] = useState<StorageRow[]>([]);
   const [s3Rows, setS3Rows] = useState<StorageRow[]>([]);
+  const [adRows, setAdRows] = useState<AdRow[]>([]);
+  const [adImages, setAdImages] = useState<AdImage[]>([]);
   const [youtubeLoaded, setYoutubeLoaded] = useState(false);
   const [s3Loaded, setS3Loaded] = useState(false);
+  const [adsLoaded, setAdsLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [youtubeCardFilter, setYoutubeCardFilter] = useState<YoutubeFilter>("Total");
   const [youtubePillFilter, setYoutubePillFilter] = useState<YoutubePillFilter>("All");
   const [s3CardFilter, setS3CardFilter] = useState<S3Filter>("Total");
   const [s3PillFilter, setS3PillFilter] = useState<S3Filter>("Total");
+  const [adCardFilter, setAdCardFilter] = useState<AdFilter>("Total");
+  const [adPillFilter, setAdPillFilter] = useState<AdPillFilter>("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [processing, setProcessing] = useState<{ label: string; tone: OperationTone; done?: boolean } | null>(null);
@@ -382,18 +472,22 @@ export default function UploadsAdminPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [adCreateOpen, setAdCreateOpen] = useState(false);
+  const [adEditOpen, setAdEditOpen] = useState(false);
   const [youtubeForm, setYoutubeForm] = useState<YoutubeForm>(defaultYoutubeForm);
+  const [adForm, setAdForm] = useState<AdForm>(defaultAdForm);
   const [editForm, setEditForm] = useState<EditForm | null>(null);
-  const [formErrors, setFormErrors] = useState<Partial<Record<keyof YoutubeForm | keyof EditForm, string>>>({});
+  const [formErrors, setFormErrors] = useState<Partial<Record<keyof YoutubeForm | keyof EditForm | keyof AdForm, string>>>({});
   const [uploadDrafts, setUploadDrafts] = useState<S3UploadDraft[]>([]);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [detailsRow, setDetailsRow] = useState<StorageRow | null>(null);
+  const [adDetailsRow, setAdDetailsRow] = useState<AdRow | null>(null);
   const [privatePreview, setPrivatePreview] = useState<{ row: StorageRow; url: string; expiresAt: number } | null>(null);
   const [copiedValue, setCopiedValue] = useState<string | null>(null);
   const [nowTick, setNowTick] = useState(Date.now());
 
-  const activeRows = activeTab === "youtube" ? youtubeRows : s3Rows;
-  const activeDataLoading = loading || refreshing || (activeTab === "youtube" ? !youtubeLoaded : !s3Loaded);
+  const activeRows = useMemo(() => (activeTab === "youtube" ? youtubeRows : activeTab === "s3" ? s3Rows : []), [activeTab, s3Rows, youtubeRows]);
+  const activeDataLoading = loading || refreshing || (activeTab === "youtube" ? !youtubeLoaded : activeTab === "s3" ? !s3Loaded : !adsLoaded);
 
   const pushToast = useCallback((message: string, tone: OperationTone = "success") => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -466,7 +560,7 @@ export default function UploadsAdminPage() {
   }, [finishProcessing, pushToast]);
 
   const loadStorage = useCallback(
-    async (tab: MainTab = activeTab, { showLoader = true, successMessage }: { showLoader?: boolean; successMessage?: string } = {}) => {
+    async (tab: Exclude<MainTab, "ads"> = activeTab === "ads" ? "s3" : activeTab, { showLoader = true, successMessage }: { showLoader?: boolean; successMessage?: string } = {}) => {
       if (showLoader) setLoading(true);
       try {
         const response = await axios.get<StorageListResponse>("/api/v1/admin/storage", {
@@ -496,10 +590,33 @@ export default function UploadsAdminPage() {
     [activeTab, pushToast],
   );
 
+  const loadAdImages = useCallback(async () => {
+    const response = await axios.get<StorageListResponse>("/api/v1/admin/storage", { params: { limit: 100, page: 1, provider: "s3" } });
+    setAdImages(response.data.data.map(mapStorageToAdImage).filter((image) => image.key && (!image.mimeType || image.mimeType.startsWith("image/") || ["png", "jpg", "jpeg", "gif", "webp"].includes(extensionFromName(image.key)))));
+  }, []);
+
+  const loadAds = useCallback(async ({ showLoader = true, successMessage }: { showLoader?: boolean; successMessage?: string } = {}) => {
+    if (showLoader) setLoading(true);
+    try {
+      const response = await axios.get<{ success: boolean; data: AdApiData[] }>("/api/v1/admin/ads", { params: { limit: 100, page: 1 } });
+      setAdRows(response.data.data.map(mapAdToRow));
+      setAdsLoaded(true);
+      void loadAdImages();
+      if (successMessage) pushToast(successMessage);
+    } catch (error) {
+      pushToast(extractApiError(error).message, "danger");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [loadAdImages, pushToast]);
+
   useEffect(() => {
-    const shouldLoad = activeTab === "youtube" ? !youtubeLoaded : !s3Loaded;
-    if (shouldLoad) void loadStorage(activeTab);
-  }, [activeTab, loadStorage, s3Loaded, youtubeLoaded]);
+    const shouldLoad = activeTab === "youtube" ? !youtubeLoaded : activeTab === "s3" ? !s3Loaded : !adsLoaded;
+    if (!shouldLoad) return;
+    if (activeTab === "ads") void loadAds();
+    else void loadStorage(activeTab);
+  }, [activeTab, adsLoaded, loadAds, loadStorage, s3Loaded, youtubeLoaded]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowTick(Date.now()), 1000);
@@ -529,11 +646,16 @@ export default function UploadsAdminPage() {
     if (activeTab === "youtube") {
       setYoutubeCardFilter("Total");
       setYoutubePillFilter("All");
-    } else {
+      void loadStorage("youtube", { showLoader: false, successMessage: "Youtube storage refreshed successfully." });
+    } else if (activeTab === "s3") {
       setS3CardFilter("Total");
       setS3PillFilter("Total");
+      void loadStorage("s3", { showLoader: false, successMessage: "AWS S3 storage refreshed successfully." });
+    } else {
+      setAdCardFilter("Total");
+      setAdPillFilter("All");
+      void loadAds({ showLoader: false, successMessage: "Ads refreshed successfully." });
     }
-    void loadStorage(activeTab, { showLoader: false, successMessage: `${activeTab === "youtube" ? "Youtube" : "AWS S3"} storage refreshed successfully.` });
   };
 
   const filteredRows = useMemo(() => {
@@ -556,6 +678,19 @@ export default function UploadsAdminPage() {
       return matchesSearch && (s3CardFilter === "Total" || row.type === s3CardFilter || row.visibility === s3CardFilter) && (s3PillFilter === "Total" || row.type === s3PillFilter || row.visibility === s3PillFilter);
     });
   }, [activeRows, activeTab, searchTerm, s3CardFilter, s3PillFilter, youtubeCardFilter, youtubePillFilter]);
+
+  const filteredAdRows = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return adRows.filter((row) => {
+      const imageKey = row.image?.key || "";
+      const matchesSearch = q.length === 0 || [row.name, row.link, imageKey, row.status, formatRelativeTime(row.createdAt)].some((v) => v.toLowerCase().includes(q));
+      const matchesCard = adCardFilter === "Total" || row.status === adCardFilter;
+      const matchesPill = adPillFilter === "All" || row.status === adPillFilter;
+      return matchesSearch && matchesCard && matchesPill;
+    });
+  }, [adCardFilter, adPillFilter, adRows, searchTerm]);
+
+  const visibleRowsCount = activeTab === "ads" ? filteredAdRows.length : filteredRows.length;
 
   const counts = useMemo(() => {
     const y = {
@@ -580,18 +715,27 @@ export default function UploadsAdminPage() {
       Draft: s3Rows.filter((r) => r.visibility === "Draft").length,
       Trash: s3Rows.filter((r) => r.visibility === "Trash").length,
     } satisfies Record<S3Filter, number>;
-    return { y, s };
-  }, [s3Rows, youtubeRows]);
+    const a = {
+      Total: adRows.length,
+      Public: adRows.filter((r) => r.status === "Public").length,
+      Draft: adRows.filter((r) => r.status === "Draft").length,
+      Trash: adRows.filter((r) => r.status === "Trash").length,
+      Expired: adRows.filter((r) => r.status === "Expired").length,
+    } satisfies Record<AdFilter, number>;
+    return { y, s, a };
+  }, [adRows, s3Rows, youtubeRows]);
 
   const rowPageOptions = useMemo(() => {
-    const total = filteredRows.length;
+    const total = visibleRowsCount;
     return [20, 40, 60, 80, 100].filter((option) => option === 20 || (option <= total && option <= 100));
-  }, [filteredRows.length]);
+  }, [visibleRowsCount]);
   const effectivePerPage = Math.min(perPage, Math.max(20, rowPageOptions.at(-1) ?? 20));
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / effectivePerPage));
+  const totalPages = Math.max(1, Math.ceil(visibleRowsCount / effectivePerPage));
   const safePage = Math.min(currentPage, totalPages);
   const paginatedRows = filteredRows.slice((safePage - 1) * effectivePerPage, safePage * effectivePerPage);
-  const selectedVisibleCount = paginatedRows.filter((row) => selectedIds.has(row.id)).length;
+  const paginatedAdRows = filteredAdRows.slice((safePage - 1) * effectivePerPage, safePage * effectivePerPage);
+  const selectablePageRows = activeTab === "ads" ? paginatedAdRows : paginatedRows;
+  const selectedVisibleCount = selectablePageRows.filter((row) => selectedIds.has(row.id)).length;
   const uploadOverallProgress = uploadDrafts.length ? Math.round(uploadDrafts.reduce((total, draft) => total + draft.progress, 0) / uploadDrafts.length) : 0;
   const activeTotalBytes = activeRows.reduce((total, row) => total + row.sizeBytes, 0);
   const filteredTotalBytes = filteredRows.reduce((total, row) => total + row.sizeBytes, 0);
@@ -686,6 +830,131 @@ export default function UploadsAdminPage() {
       onConfirm: () => {
         void runBulkAction(action);
       },
+    });
+  };
+
+  const selectedAdImage = adImages.find((image) => image.id === adForm.imageId) || null;
+
+  const validateAdForm = () => {
+    const errors: Partial<Record<keyof AdForm, string>> = {};
+    if (adForm.name.trim().length < 2) errors.name = "Name must be at least 2 characters.";
+    try {
+      const url = new URL(adForm.link.trim());
+      if (!["http:", "https:"].includes(url.protocol)) errors.link = "Only http and https links are allowed.";
+    } catch {
+      errors.link = "Enter a valid public link.";
+    }
+    if (!adForm.imageId) errors.imageId = "Select an uploaded ad image.";
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const openAdCreateModal = () => {
+    setAdForm(defaultAdForm);
+    setFormErrors({});
+    setAdCreateOpen(true);
+    void loadAdImages();
+  };
+
+  const openAdEditModal = (row: AdRow) => {
+    setAdForm({ id: row.id, name: row.name, link: row.link, imageId: row.image?.id || "", status: row.status });
+    setFormErrors({});
+    setAdEditOpen(true);
+    setMenuOpenId(null);
+    void loadAdImages();
+  };
+
+  const saveAd = async () => {
+    if (!validateAdForm()) return;
+    const payload = { name: adForm.name.trim(), link: adForm.link.trim(), image: adForm.imageId, status: adStatusToApiStatus[adForm.status] };
+    const isEdit = Boolean(adForm.id);
+    setProcessing({ label: isEdit ? "Updating ad..." : "Creating ad...", tone: "success" });
+    try {
+      const response = isEdit
+        ? await axios.patch<StorageMutationResponse & { data?: AdApiData }>(`/api/v1/admin/ads/${adForm.id}`, payload)
+        : await axios.post<StorageMutationResponse & { data?: AdApiData }>("/api/v1/admin/ads", payload);
+      await loadAds({ showLoader: false });
+      setAdCreateOpen(false);
+      setAdEditOpen(false);
+      setAdForm(defaultAdForm);
+      setFormErrors({});
+      pushToast(response.data.message || (isEdit ? "Ad updated successfully." : "Ad created successfully."));
+      finishProcessing(isEdit ? "Ad updated" : "Ad created", "success");
+    } catch (error) {
+      pushToast(extractApiError(error).message, "danger");
+    } finally {
+      setProcessing((prev) => (prev?.done ? prev : null));
+    }
+  };
+
+  const updateAdStatus = async (rowId: string, status: AdStatus) => {
+    setProcessing({ label: `Changing ad to ${status.toLowerCase()}...`, tone: status === "Trash" ? "warning" : "success" });
+    try {
+      const response = await axios.patch<StorageMutationResponse & { data?: AdApiData }>(`/api/v1/admin/ads/${rowId}`, { status: adStatusToApiStatus[status] });
+      const updated = response.data.data ? mapAdToRow(response.data.data) : null;
+      setAdRows((prev) => prev.map((item) => (item.id === rowId ? updated || { ...item, status } : item)));
+      pushToast(response.data.message || `Ad changed to ${status.toLowerCase()} successfully.`, status === "Trash" ? "warning" : "success");
+      finishProcessing("Ad status updated", status === "Trash" ? "warning" : "success");
+    } catch (error) {
+      pushToast(extractApiError(error).message, "danger");
+    } finally {
+      setProcessing((prev) => (prev?.done ? prev : null));
+    }
+  };
+
+  const deleteAd = async (rowId: string) => {
+    setProcessing({ label: "Deleting ad...", tone: "danger" });
+    try {
+      const response = await axios.delete<{ success: boolean; message: string }>(`/api/v1/admin/ads/${rowId}`);
+      setAdRows((prev) => prev.filter((item) => item.id !== rowId));
+      setSelectedIds((prev) => { const next = new Set(prev); next.delete(rowId); return next; });
+      pushToast(response.data.message || "Ad deleted successfully.", "danger");
+      finishProcessing("Ad deleted", "danger");
+    } catch (error) {
+      pushToast(extractApiError(error).message, "danger");
+    } finally {
+      setProcessing((prev) => (prev?.done ? prev : null));
+    }
+  };
+
+  const runAdBulkAction = async (action: AdBulkAction) => {
+    const ids = [...selectedIds];
+    if (!ids.length) return;
+    const isDelete = action === "delete";
+    const status = action === "expire" ? "expired" : action === "active" ? "public" : action;
+    const tone: OperationTone = isDelete ? "danger" : action === "trash" ? "warning" : "success";
+    setProcessing({ label: isDelete ? "Deleting selected ads..." : `Updating selected ads to ${action}...`, tone });
+    try {
+      const response = await axios.post<{ success: boolean; message: string; status?: ApiAdStatus }>("/api/v1/admin/ads/bulk", { ids, action: isDelete ? "delete" : "status", status: isDelete ? undefined : status });
+      if (isDelete) setAdRows((prev) => prev.filter((item) => !ids.includes(item.id)));
+      else {
+        const nextStatus = apiAdStatusToStatus[status as ApiAdStatus];
+        setAdRows((prev) => prev.map((item) => (ids.includes(item.id) ? { ...item, status: nextStatus } : item)));
+      }
+      setSelectedIds(new Set());
+      pushToast(response.data.message || "Bulk ad action completed successfully.", tone);
+      finishProcessing("Done", tone);
+    } catch (error) {
+      pushToast(extractApiError(error).message, "danger");
+    } finally {
+      setProcessing((prev) => (prev?.done ? prev : null));
+    }
+  };
+
+  const openAdBulkConfirm = (action: AdBulkAction) => {
+    const count = selectedIds.size;
+    if (!count) return;
+    const isDelete = action === "delete";
+    const label = isDelete ? "Delete" : action === "trash" ? "Move to Trash" : action === "expire" ? "Expire" : action === "active" ? "Set Active" : `Set ${action[0].toUpperCase()}${action.slice(1)}`;
+    setConfirmInput("");
+    setConfirmAction({
+      title: `${label} ${count} Ad${count === 1 ? "" : "s"}`,
+      message: isDelete ? "This permanently deletes the selected ads. This action cannot be undone." : `Selected ads will be changed to ${action === "active" ? "public" : action}.`,
+      confirmText: label,
+      requiredValue: isDelete ? "delete" : action === "trash" ? "trash" : "confirm",
+      helperText: `Type ${isDelete ? "delete" : action === "trash" ? "trash" : "confirm"} to continue`,
+      tone: isDelete ? "danger" : action === "trash" ? "warning" : "success",
+      onConfirm: () => { void runAdBulkAction(action); },
     });
   };
 
@@ -896,7 +1165,7 @@ export default function UploadsAdminPage() {
   const toggleVisibleRows = (checked: boolean) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      paginatedRows.forEach((row) => {
+      selectablePageRows.forEach((row) => {
         if (checked) next.add(row.id);
         else next.delete(row.id);
       });
@@ -935,10 +1204,10 @@ export default function UploadsAdminPage() {
 
       <div className="mt-6 space-y-5">
         <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {(activeTab === "youtube" ? youtubeCards : s3Cards).map((item) => {
+          {(activeTab === "youtube" ? youtubeCards : activeTab === "s3" ? s3Cards : adCards).map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === "youtube" ? youtubeCardFilter === item.label : s3CardFilter === item.label;
-            const value = activeTab === "youtube" ? counts.y[item.label as YoutubeFilter] : counts.s[item.label as S3Filter];
+            const isActive = activeTab === "youtube" ? youtubeCardFilter === item.label : activeTab === "s3" ? s3CardFilter === item.label : adCardFilter === item.label;
+            const value = activeTab === "youtube" ? counts.y[item.label as YoutubeFilter] : activeTab === "s3" ? counts.s[item.label as S3Filter] : counts.a[item.label as AdFilter];
             return (
               <article
                 key={item.label}
@@ -948,9 +1217,12 @@ export default function UploadsAdminPage() {
                   if (activeTab === "youtube") {
                     setYoutubeCardFilter(item.label as YoutubeFilter);
                     setYoutubePillFilter(item.label === "Total" ? "All" : (item.label as YoutubePillFilter));
-                  } else {
+                  } else if (activeTab === "s3") {
                     setS3CardFilter(item.label as S3Filter);
                     setS3PillFilter(item.label as S3Filter);
+                  } else {
+                    setAdCardFilter(item.label as AdFilter);
+                    setAdPillFilter(item.label === "Total" ? "All" : (item.label as AdPillFilter));
                   }
                 }}
                 className="group min-w-[200px] cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
@@ -969,9 +1241,9 @@ export default function UploadsAdminPage() {
           <button onClick={(e) => { e.stopPropagation(); handleRefresh(); }} disabled={refreshing} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-500 transition-colors hover:bg-blue-500 hover:text-white disabled:cursor-wait disabled:opacity-70" title="Refresh">
             <FaSync className={refreshing ? "animate-spin" : ""} />
           </button>
-          {(activeTab === "youtube" ? youtubePills : s3Cards.map((s) => s.label)).map((pill) => {
-            const active = activeTab === "youtube" ? youtubePillFilter === pill : s3PillFilter === pill;
-            const def = (activeTab === "youtube" ? youtubeCards : s3Cards).find((d) => d.label === (pill === "All" ? "Total" : pill))!;
+          {(activeTab === "youtube" ? youtubePills : activeTab === "s3" ? s3Cards.map((s) => s.label) : adPills).map((pill) => {
+            const active = activeTab === "youtube" ? youtubePillFilter === pill : activeTab === "s3" ? s3PillFilter === pill : adPillFilter === pill;
+            const def = (activeTab === "youtube" ? youtubeCards : activeTab === "s3" ? s3Cards : adCards).find((d) => d.label === (pill === "All" ? "Total" : pill))!;
             return (
               <button
                 key={pill}
@@ -981,9 +1253,12 @@ export default function UploadsAdminPage() {
                   if (activeTab === "youtube") {
                     setYoutubePillFilter(pill as YoutubePillFilter);
                     setYoutubeCardFilter(pill === "All" ? "Total" : (pill as YoutubeFilter));
-                  } else {
+                  } else if (activeTab === "s3") {
                     setS3PillFilter(pill as S3Filter);
                     setS3CardFilter(pill as S3Filter);
+                  } else {
+                    setAdPillFilter(pill as AdPillFilter);
+                    setAdCardFilter(pill === "All" ? "Total" : (pill as AdFilter));
                   }
                 }}
                 className={`h-8 cursor-pointer rounded border px-4 text-sm font-semibold transition-colors ${active ? `${def.borderClass} ${def.activeBgClass} text-white` : `${def.borderClass} ${def.colorClass} ${def.hoverClass} hover:text-white`}`}
@@ -994,20 +1269,20 @@ export default function UploadsAdminPage() {
           })}
         </div>
 
-        {(activeTab === "youtube" || activeTab === "s3") && (
+        {(activeTab === "youtube" || activeTab === "s3" || activeTab === "ads") && (
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <p className="text-sm font-semibold text-slate-900">Bulk actions</p>
-                <p className="text-xs text-slate-500">{selectedIds.size} {activeTab === "youtube" ? "YouTube" : "S3"} item{selectedIds.size === 1 ? "" : "s"} selected.</p>
+                <p className="text-xs text-slate-500">{selectedIds.size} {activeTab === "youtube" ? "YouTube" : activeTab === "s3" ? "S3" : "Ad"} item{selectedIds.size === 1 ? "" : "s"} selected.</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {(["public", "private", "draft", "trash", "delete"] as BulkAction[]).map((action) => (
+                {(activeTab === "ads" ? (["public", "draft", "trash", "expire", "active", "delete"] as AdBulkAction[]) : (["public", "private", "draft", "trash", "delete"] as BulkAction[])).map((action) => (
                   <button
                     key={action}
                     type="button"
                     disabled={!selectedIds.size || Boolean(processing)}
-                    onClick={() => openBulkConfirm(action)}
+                    onClick={() => activeTab === "ads" ? openAdBulkConfirm(action as AdBulkAction) : openBulkConfirm(action as BulkAction)}
                     className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold capitalize transition disabled:cursor-not-allowed disabled:opacity-40 ${
                       action === "delete"
                         ? "bg-rose-600 text-white hover:bg-rose-700"
@@ -1030,15 +1305,16 @@ export default function UploadsAdminPage() {
               onClick={(e) => {
                 e.stopPropagation();
                 if (activeTab === "youtube") setCreateOpen(true);
-                else setUploadOpen(true);
+                else if (activeTab === "s3") setUploadOpen(true);
+                else openAdCreateModal();
               }}
               className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded border border-gray-800 px-4 text-sm text-gray-900 transition-colors hover:bg-gray-900 hover:text-white"
             >
-              <FaPlus /> {activeTab === "youtube" ? "Create" : "Upload"}
+              <FaPlus /> {activeTab === "youtube" ? "Create" : activeTab === "s3" ? "Upload" : "Create"}
             </button>
             <span className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 shadow-sm">
-              {activeTab === "youtube" ? "Total YouTube size" : "Total S3 size"}: {activeDataLoading ? <CardValueSkeleton wide /> : <span className="text-slate-950">{formatBytes(activeTotalBytes)}</span>}
-              {!activeDataLoading && filteredTotalBytes !== activeTotalBytes && <span className="text-slate-400">({formatBytes(filteredTotalBytes)} selected filter)</span>}
+              {activeTab === "youtube" ? "Total YouTube size" : activeTab === "s3" ? "Total S3 size" : "Total ads"}: {activeDataLoading ? <CardValueSkeleton wide /> : <span className="text-slate-950">{activeTab === "ads" ? adRows.length : formatBytes(activeTotalBytes)}</span>}
+              {!activeDataLoading && activeTab !== "ads" && filteredTotalBytes !== activeTotalBytes && <span className="text-slate-400">({formatBytes(filteredTotalBytes)} selected filter)</span>}
             </span>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
@@ -1056,7 +1332,60 @@ export default function UploadsAdminPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        {activeTab === "ads" ? (
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <table className="w-full min-w-[1040px] border-collapse text-xs">
+              <thead>
+                <tr className="bg-orange-100 text-left text-slate-800">
+                  <th className="border border-slate-300 px-4 py-3 text-center"><input type="checkbox" checked={paginatedAdRows.length > 0 && selectedVisibleCount === paginatedAdRows.length} onChange={(event) => toggleVisibleRows(event.target.checked)} aria-label="Select visible ads" /></th>
+                  <th className="border border-slate-300 px-4 py-3 text-center">Serial No</th>
+                  <th className="border border-slate-300 px-4 py-3">Name</th>
+                  <th className="border border-slate-300 px-4 py-3">Link</th>
+                  <th className="border border-slate-300 px-4 py-3">Image Key</th>
+                  <th className="border border-slate-300 px-4 py-3">Date</th>
+                  <th className="border border-slate-300 px-4 py-3">Status</th>
+                  <th className="border border-slate-300 px-4 py-3 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {activeDataLoading ? (
+                  Array.from({ length: 5 }, (_, rowIndex) => (
+                    <tr key={`ad-loading-${rowIndex}`}>{Array.from({ length: 8 }, (_, cellIndex) => <td key={cellIndex} className="border border-slate-200 px-4 py-3"><div className="h-5 animate-pulse rounded bg-slate-100" /></td>)}</tr>
+                  ))
+                ) : paginatedAdRows.length ? (
+                  paginatedAdRows.map((row, idx) => (
+                    <tr key={row.id} onClick={() => toggleRowSelection(row.id)} className={`cursor-pointer transition-colors hover:bg-slate-50 ${selectedIds.has(row.id) ? "bg-orange-50/70" : ""}`}>
+                      <td className="border border-slate-300 px-4 py-3 text-center"><input type="checkbox" checked={selectedIds.has(row.id)} onClick={(event) => event.stopPropagation()} onChange={(event) => { setSelectedIds((prev) => { const next = new Set(prev); if (event.target.checked) next.add(row.id); else next.delete(row.id); return next; }); }} aria-label={`Select ${row.name}`} /></td>
+                      <td className="border border-slate-300 px-4 py-3 text-center">{String((safePage - 1) * effectivePerPage + idx + 1).padStart(2, "0")}</td>
+                      <td className="border border-slate-300 px-4 py-3 font-medium text-gray-800">{row.name}</td>
+                      <td className="border border-slate-300 px-4 py-3"><a href={row.link} onClick={(event) => event.stopPropagation()} target="_blank" rel="noreferrer" className="break-all text-blue-600 hover:underline">{row.link}</a></td>
+                      <td className="border border-slate-300 px-4 py-3">{row.image?.key ? <button type="button" onClick={(event) => { event.stopPropagation(); window.open(getPublicS3ObjectUrl(row.image!.key), "_blank", "noopener,noreferrer"); }} className="break-all text-left text-blue-600 hover:underline">{row.image.key}</button> : <span className="text-slate-400">No image</span>}</td>
+                      <td className="border border-slate-300 px-4 py-3 text-gray-600">{formatRelativeTime(row.createdAt)}</td>
+                      <td className={`border border-slate-300 px-4 py-3 font-semibold ${adStatusColors[row.status]}`}>{row.status}</td>
+                      <td className="relative border border-slate-300 px-4 py-3 text-center">
+                        <button onClick={(e) => { e.stopPropagation(); setMenuOpenId((prev) => (prev === row.id ? null : row.id)); }} className="inline-flex cursor-pointer items-center justify-center p-1 text-gray-700 transition-colors hover:text-orange-600" title="More actions"><FaEllipsisH /></button>
+                        {menuOpenId === row.id && (
+                          <div className={`absolute right-5 z-20 min-w-[150px] rounded border border-gray-200 bg-white p-1 shadow-lg ${idx >= paginatedAdRows.length - 2 ? "bottom-10" : "top-10"}`}>
+                            <button onClick={(event) => { event.stopPropagation(); setAdDetailsRow(row); setMenuOpenId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaEye className="text-emerald-600" />Open</button>
+                            <button onClick={(event) => { event.stopPropagation(); openAdEditModal(row); }} className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs hover:bg-gray-100"><FaRegEdit className="text-blue-600" />Edit</button>
+                            {row.status === "Trash" ? (
+                              <button onClick={(event) => { event.stopPropagation(); setConfirmAction({ title: "Delete Ad", message: "This ad will be permanently deleted. This action cannot be undone.", confirmText: "Delete", requiredValue: "delete", helperText: "Type delete to continue", tone: "danger", onConfirm: () => { void deleteAd(row.id); } }); setMenuOpenId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs text-rose-600 hover:bg-rose-50"><FaRegTrashAlt />Delete</button>
+                            ) : (
+                              <button onClick={(event) => { event.stopPropagation(); setConfirmAction({ title: "Move Ad to Trash", message: "This ad will be moved to trash and can be deleted permanently later.", confirmText: "Move to Trash", tone: "warning", onConfirm: () => { void updateAdStatus(row.id, "Trash"); } }); setMenuOpenId(null); }} className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-xs text-orange-600 hover:bg-orange-50"><FaTrash />Trash</button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr><td colSpan={8} className="border border-slate-200 px-4 py-16"><div className="mx-auto flex max-w-md flex-col items-center text-center"><span className="grid h-16 w-16 place-items-center rounded-full bg-orange-50 text-3xl text-orange-500"><FaImage /></span><h3 className="mt-5 text-lg font-bold text-slate-900">No ads found</h3><p className="mt-2 text-sm leading-6 text-slate-500">Try changing the search/filter options or create a new ad.</p></div></td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
           <table className="w-full min-w-[1120px] border-collapse text-xs">
             <thead>
               <tr className="bg-orange-100 text-left text-slate-800">
@@ -1187,9 +1516,10 @@ export default function UploadsAdminPage() {
             </tbody>
           </table>
         </div>
+        )}
 
         <div className="flex flex-col gap-3 pt-2 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-xs text-slate-600 sm:text-sm">Showing <b>{filteredRows.length === 0 ? 0 : (safePage - 1) * effectivePerPage + 1}-{Math.min(safePage * effectivePerPage, filteredRows.length)}</b> records out-of <b>{filteredRows.length}</b>.</span>
+          <span className="text-xs text-slate-600 sm:text-sm">Showing <b>{visibleRowsCount === 0 ? 0 : (safePage - 1) * effectivePerPage + 1}-{Math.min(safePage * effectivePerPage, visibleRowsCount)}</b> records out-of <b>{visibleRowsCount}</b>.</span>
           {totalPages > 1 && (
             <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
               <button disabled={safePage === 1} onClick={(e) => { e.stopPropagation(); setCurrentPage((p) => Math.max(1, p - 1)); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-orange-400 bg-white font-semibold text-orange-500 transition-colors hover:bg-orange-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"><FaArrowLeft /></button>
@@ -1201,6 +1531,61 @@ export default function UploadsAdminPage() {
           )}
         </div>
       </div>
+
+      {(adCreateOpen || adEditOpen) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="admin-confirm-card flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5">
+            <div className="flex items-center justify-between bg-gradient-to-r from-orange-500 to-red-600 px-6 py-5 text-white">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/75">Ads</p>
+                <h3 className="mt-2 text-xl font-bold">{adEditOpen ? "Edit Ad" : "Create Ad"}</h3>
+              </div>
+              <button type="button" onClick={() => { setAdCreateOpen(false); setAdEditOpen(false); }} className="cursor-pointer rounded-full bg-white/15 p-2 hover:bg-white/25"><FaTimes /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="grid gap-5 md:grid-cols-2">
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Name</label>
+                  <input value={adForm.name} onChange={(event) => { setAdForm((prev) => ({ ...prev, name: event.target.value })); setFormErrors((prev) => ({ ...prev, name: undefined })); }} placeholder="Campaign or ad name" className={`mt-2 h-11 w-full rounded-2xl border px-4 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100 ${formErrors.name ? "border-rose-500" : "border-slate-300"}`} />
+                  {formErrors.name && <p className="mt-1 text-xs text-rose-600">{formErrors.name}</p>}
+                </div>
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Status</label>
+                  <select value={adForm.status} onChange={(event) => setAdForm((prev) => ({ ...prev, status: event.target.value as AdStatus }))} className="mt-2 h-11 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100">
+                    {(["Public", "Draft", "Trash", "Expired"] as AdStatus[]).map((status) => <option key={status} value={status}>{status}</option>)}
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Link</label>
+                  <input value={adForm.link} onChange={(event) => { setAdForm((prev) => ({ ...prev, link: event.target.value })); setFormErrors((prev) => ({ ...prev, link: undefined })); }} placeholder="https://example.com" className={`mt-2 h-11 w-full rounded-2xl border px-4 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100 ${formErrors.link ? "border-rose-500" : "border-slate-300"}`} />
+                  {formErrors.link && <p className="mt-1 text-xs text-rose-600">{formErrors.link}</p>}
+                </div>
+                <div className="md:col-span-2">
+                  <label className="text-xs font-bold uppercase tracking-wide text-slate-500">Select image</label>
+                  <select value={adForm.imageId} onChange={(event) => { setAdForm((prev) => ({ ...prev, imageId: event.target.value })); setFormErrors((prev) => ({ ...prev, imageId: undefined })); }} className={`mt-2 h-11 w-full rounded-2xl border bg-white px-4 text-sm outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100 ${formErrors.imageId ? "border-rose-500" : "border-slate-300"}`}>
+                    <option value="">Choose an uploaded image</option>
+                    {adImages.map((image) => <option key={image.id} value={image.id}>{image.name} — {image.key}</option>)}
+                  </select>
+                  {formErrors.imageId && <p className="mt-1 text-xs text-rose-600">{formErrors.imageId}</p>}
+                  {selectedAdImage ? (
+                    <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                      <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-3">
+                        <div className="min-w-0"><p className="truncate text-sm font-bold text-slate-800">{selectedAdImage.name}</p><p className="truncate text-xs text-slate-500">{selectedAdImage.key}</p></div>
+                        <div className="flex gap-2"><button type="button" onClick={() => void loadAdImages()} className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-100">Change</button><button type="button" onClick={() => setAdForm((prev) => ({ ...prev, imageId: "" }))} className="rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100">Remove</button></div>
+                      </div>
+                      <div className="grid place-items-center bg-white p-4"><object data={getPublicS3ObjectUrl(selectedAdImage.key)} type={selectedAdImage.mimeType || "image/*"} aria-label={selectedAdImage.name} className="max-h-72 rounded-xl object-contain shadow-sm" /></div>
+                    </div>
+                  ) : <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500"><FaImage className="mx-auto mb-3 text-3xl text-slate-300" />Select an uploaded image to preview it here.</div>}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-200 p-5 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => { setAdCreateOpen(false); setAdEditOpen(false); }} className="cursor-pointer rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+              <button type="button" onClick={() => void saveAd()} disabled={Boolean(processing)} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-orange-500 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:cursor-wait disabled:opacity-70">{processing ? <FaSpinner className="animate-spin" /> : <FaCheck />} {adEditOpen ? "Save" : "Create"}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {createOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
@@ -1442,6 +1827,26 @@ export default function UploadsAdminPage() {
                   </div>
                 ))}
                 <button type="button" onClick={() => void openStorageObject(detailsRow)} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-bold text-white hover:bg-slate-800"><FaExternalLinkAlt /> Open in new tab</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {adDetailsRow && (
+        <div className="fixed inset-0 z-[55] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="admin-confirm-card w-full max-w-3xl overflow-hidden rounded-[2rem] bg-white shadow-2xl">
+            <div className="flex items-center justify-between bg-gradient-to-r from-orange-500 to-red-600 px-6 py-4 text-white">
+              <div><p className="text-xs font-bold uppercase tracking-[0.24em] text-white/70">Ad details</p><h3 className="mt-1 text-xl font-bold">{adDetailsRow.name}</h3></div>
+              <button type="button" onClick={() => setAdDetailsRow(null)} className="rounded-full bg-white/15 p-2 hover:bg-white/25"><FaTimes /></button>
+            </div>
+            <div className="grid gap-0 md:grid-cols-[0.9fr_1.1fr]">
+              <div className="bg-slate-950 p-5">{adDetailsRow.image?.key ? <object data={getPublicS3ObjectUrl(adDetailsRow.image.key)} type={adDetailsRow.image.mimeType || "image/*"} aria-label={adDetailsRow.name} className="h-full max-h-[420px] w-full rounded-2xl object-contain" /> : <div className="grid h-64 place-items-center rounded-2xl bg-white/10 text-white/60">No image</div>}</div>
+              <div className="space-y-4 p-6">
+                {[["Name", adDetailsRow.name], ["Database object id", adDetailsRow.id], ["Link", adDetailsRow.link], ["Image key", adDetailsRow.image?.key || "No image"], ["Created", new Date(adDetailsRow.createdAt).toLocaleString()], ["Status", adDetailsRow.status]].map(([label, value]) => (
+                  <div key={label} className="rounded-2xl border border-slate-200 bg-slate-50 p-3"><p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{label}</p><p className="mt-1 break-all text-sm font-semibold text-slate-800">{value}</p></div>
+                ))}
+                <a href={adDetailsRow.link} target="_blank" rel="noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-bold text-white hover:bg-slate-800"><FaExternalLinkAlt /> Open link</a>
               </div>
             </div>
           </div>
