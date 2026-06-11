@@ -15,12 +15,14 @@ import { PYQSet } from "@/models/PYQSet";
 import { PYQSetCategory } from "@/models/PYQSetCategory";
 import { PYQSubject } from "@/models/PYQSubject";
 import { Storage } from "@/models/Storage";
+import { Ad } from "@/models/Ad";
 
 const slug = z.string().trim().toLowerCase().min(2).max(180).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers, and single hyphens");
 const objectId = z.string().trim().refine((value) => mongoose.Types.ObjectId.isValid(value), "Invalid ObjectId");
 const optionalObjectId = z.string().trim().optional().or(z.literal("")).transform((value) => (value ? value : undefined)).refine((value) => !value || mongoose.Types.ObjectId.isValid(value), "Invalid ObjectId");
 export const publishStatusValues = ["public", "private", "draft", "trash"] as const;
 const publishStatuses = z.enum(publishStatusValues).default("draft");
+const adStatuses = z.enum(["public", "draft", "trash", "expired"]).default("draft");
 const querySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -34,7 +36,7 @@ const querySchema = z.object({
 const bulkActionSchema = z.object({
   ids: z.array(objectId).min(1, "Select at least one item").max(1000, "Bulk actions are limited to 1000 items at a time"),
   action: z.enum(["status", "delete"]),
-  status: publishStatuses.optional(),
+  status: z.enum(["public", "private", "draft", "trash", "expired"]).optional(),
 }).refine((value) => value.action !== "status" || Boolean(value.status), {
   path: ["status"],
   message: "Status is required",
@@ -49,6 +51,7 @@ const schemas = {
   pages: z.object({ name: z.string().trim().min(2).max(140), slug, content: z.string().trim().min(1), meta_title: z.string().trim().optional().nullable(), meta_description: z.string().trim().optional().nullable(), status: publishStatuses }),
   payments: z.object({ payment_id: z.string().trim().min(1), gateway_order_id: z.string().trim().optional(), gateway_payment_id: z.string().trim().optional(), gateway_signature: z.string().trim().optional(), gateway: z.enum(["razorpay", "stripe"]).default("razorpay"), currency: z.string().trim().default("INR"), amount: z.coerce.number().min(0), status: z.enum(["pending", "success", "failed"]).default("pending"), failure_reason: z.string().trim().optional(), user: objectId, pyq_set_id: optionalObjectId, pyq_set_validity_in_month: z.coerce.number().min(0).optional() }),
   storage: z.object({ name: z.string().trim().min(2).max(180).optional(), key: z.string().trim().optional(), yt_vdo_source: z.string().trim().optional(), size: z.coerce.number().min(0).default(0), mime_type: z.string().trim().optional(), extension: z.string().trim().optional(), provider: z.enum(["local", "s3", "youtube"]).optional(), category: z.enum(["contact_form", "thumbnail", "user_dp", "notes", "ad", "youtube_video"]), ytVdoType: z.enum(["blog", "class", "pyqs"]).optional(), status: publishStatuses }),
+  ads: z.object({ name: z.string().trim().min(2).max(180), link: z.string().trim().url(), image: objectId, status: adStatuses, start_at: z.coerce.date().optional().nullable(), end_at: z.coerce.date().optional().nullable() }),
   "pyq-sets": z.object({ name: z.string().trim().min(2).max(140), slug, icon: z.string().trim().optional().nullable(), thumbnail: optionalObjectId.nullable(), description: z.string().trim().optional().nullable(), category_id: objectId, total_questions: z.coerce.number().min(0).default(0), total_bookmarks: z.coerce.number().min(0).default(0), is_paid: z.coerce.boolean().default(true), price: z.coerce.number().min(0).default(0), validity_in_month: z.coerce.number().min(0).default(1), free_trialable: z.coerce.boolean().default(true), free_trial_days: z.coerce.number().min(0).default(0), status: publishStatuses }),
   pyqs: z.object({ question: z.string().trim().min(1), options: z.array(z.object({ text: z.string().trim().default(""), image: optionalObjectId.nullable() })).default([]), answer: z.coerce.number().int().min(0), video: optionalObjectId, level: z.enum(["easy", "moderate", "hard"]).optional(), pyq_set_id: optionalObjectId, subject_id: optionalObjectId, chapter_id: optionalObjectId, total_bookmarks: z.coerce.number().min(0).default(0), status: publishStatuses }),
   "pyq-categories": z.object({ name: z.string().trim().min(2).max(100), slug, total_sets: z.coerce.number().min(0).default(0), description: z.string().trim().optional().nullable(), status: publishStatuses }),
@@ -66,6 +69,7 @@ const configs: Record<keyof typeof schemas, ResourceConfig> = {
   pages: { model: Page, search: ["name", "slug", "content", "meta_title", "meta_description"] },
   payments: { model: Payment, search: ["payment_id", "gateway_order_id", "gateway_payment_id", "status"], populate: [{ path: "user", select: "full_name email username" }, { path: "pyq_set_id", select: "name slug" }] },
   storage: { model: Storage, search: ["name", "key", "yt_vdo_source", "mime_type", "category"] },
+  ads: { model: Ad, search: ["name", "link", "status"], populate: [{ path: "image", select: "name key category provider mime_type extension" }] },
   "pyq-sets": { model: PYQSet, search: ["name", "slug", "description"], populate: [{ path: "category_id", select: "name slug" }, { path: "thumbnail", select: "name key yt_vdo_source" }] },
   pyqs: { model: PYQ, search: ["question", "level", "status"], populate: [{ path: "pyq_set_id", select: "name slug" }, { path: "subject_id", select: "name slug" }, { path: "chapter_id", select: "name slug" }] },
   "pyq-categories": { model: PYQSetCategory, search: ["name", "slug", "description"] },
@@ -75,7 +79,7 @@ const configs: Record<keyof typeof schemas, ResourceConfig> = {
 
 export type ResourceKey = keyof typeof schemas;
 const aliases: Record<string, ResourceKey> = {
-  course: "courses", courses: "courses", class: "classes", classes: "classes", categories: "course-categories", "course-categories": "course-categories", comments: "comments", pages: "pages", payments: "payments", storage: "storage", set: "pyq-sets", sets: "pyq-sets", "pyq-sets": "pyq-sets", pyq: "pyqs", pyqs: "pyqs", "pyq-categories": "pyq-categories", subjects: "pyq-subjects", "pyq-subjects": "pyq-subjects", chapters: "pyq-chapters", "pyq-chapters": "pyq-chapters",
+  course: "courses", courses: "courses", class: "classes", classes: "classes", categories: "course-categories", "course-categories": "course-categories", comments: "comments", pages: "pages", payments: "payments", storage: "storage", ad: "ads", ads: "ads", set: "pyq-sets", sets: "pyq-sets", "pyq-sets": "pyq-sets", pyq: "pyqs", pyqs: "pyqs", "pyq-categories": "pyq-categories", subjects: "pyq-subjects", "pyq-subjects": "pyq-subjects", chapters: "pyq-chapters", "pyq-chapters": "pyq-chapters",
 };
 
 export function resolveResource(value: string) {
