@@ -293,17 +293,6 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
 
   return (
     <section className="space-y-5 p-2 sm:p-4" onClick={() => setOpenMenuId(null)}>
-      <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">Learning content</p>
-          <h2 className="mt-1 text-2xl font-bold text-gray-950">Courses Manager</h2>
-          <p className="mt-1 text-sm text-gray-500">Manage courses, classes, and categories from one shareable tabbed workspace.</p>
-        </div>
-        <Link href={createHref} className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto">
-          <FaPlus /> Create {tabSingular[activeTab]}
-        </Link>
-      </div>
-
       <nav className="border-b border-gray-200">
         <div className="flex gap-6 overflow-x-auto">
           {tabItems.map((tab) => {
@@ -389,6 +378,9 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
             </div>
 
             <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto">
+              <Link href={createHref} className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto">
+                <FaPlus /> Create {tabSingular[activeTab]}
+              </Link>
               <label className="relative min-w-0 sm:w-72">
                 <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
