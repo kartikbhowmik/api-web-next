@@ -8,7 +8,6 @@ import {
   FaArrowRight,
   FaBookOpen,
   FaCheckCircle,
-  FaCheckSquare,
   FaEllipsisH,
   FaExclamationTriangle,
   FaEye,
@@ -21,10 +20,10 @@ import {
   FaPlus,
   FaRegEdit,
   FaRegTrashAlt,
-  FaSquare,
   FaSearch,
   FaSpinner,
   FaSync,
+  FaTimes,
   FaTrash,
   FaVolumeUp,
 } from "react-icons/fa";
@@ -151,6 +150,10 @@ const categoriesSeed: CategoryRow[] = [
 
 const validTabs = new Set<CourseAdminTab>(["courses", "classes", "categories"]);
 
+function CardValueSkeleton() {
+  return <span className="h-8 w-14 animate-pulse rounded-md bg-slate-200" />;
+}
+
 function LoadingRows() {
   return (
     <div className="space-y-3 p-4">
@@ -191,7 +194,7 @@ const endpoints: Record<CourseAdminTab, string> = {
   categories: "/api/v1/admin/course-categories",
 };
 
-const rowsPerPageOptions = [5, 10, 20, 50];
+
 
 function asString(value: unknown, fallback = "") {
   if (typeof value === "string") return value;
@@ -248,7 +251,7 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
   const [pillFilter, setPillFilter] = useState<PillFilter>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
+  const [perPage, setPerPage] = useState(20);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [courses, setCourses] = useState<CourseRow[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
@@ -393,6 +396,8 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * perPage, safePage * perPage);
   const pageButtons = Array.from({ length: totalPages }, (_, index) => index + 1);
+  const rowPageOptions = [20, 40, 60, 80, 100].filter((option) => option === 20 || filtered.length > option - 20);
+  const activeDataLoading = tabLoading || refreshing;
   const createHref = `/dashboard/admin/courses/create/${kindFromTab(activeTab)}`;
   const visibleIds = paginated.map((row) => row.id);
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
@@ -408,6 +413,18 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
     setSelectedIds(new Set());
     return payload.message;
   }, "Bulk action completed.");
+
+
+  const openBulkConfirm = (action: Status | "delete") => {
+    const count = selectedIds.size;
+    if (!count) return;
+    const plural = `${tabSingular[activeTab].toLowerCase()}${count === 1 ? "" : "s"}`;
+    if (action === "delete") {
+      setConfirmAction({ title: `Delete selected ${plural}`, message: `This will permanently delete ${count} selected ${plural}. Type DELETE to confirm.`, confirmText: "Delete", tone: "danger", verificationText: "DELETE", onConfirm: () => bulkAction("delete") });
+      return;
+    }
+    setConfirmAction({ title: action === "trash" ? `Move selected ${plural} to Trash` : `Update selected ${plural}`, message: `This will mark ${count} selected ${plural} as ${filterLabel[action]}.`, confirmText: action === "trash" ? "Move to Trash" : `Mark ${filterLabel[action]}`, tone: action === "trash" ? "warning" : "warning", onConfirm: () => bulkAction("status", action) });
+  };
 
   return (
     <section className="space-y-5 p-2 sm:p-4" onClick={() => setOpenMenuId(null)}>
@@ -452,7 +469,7 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
                 setPillFilter(label === "total" ? "all" : label);
                 setPage(1);
               }}
-              className={`min-w-44 cursor-pointer rounded-lg border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${active ? `${style.border} ${style.soft}` : "border-gray-200 bg-white"}`}
+              className={`min-w-44 cursor-pointer rounded-xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${active ? `${style.border} ${style.soft}` : "border-gray-200 bg-white"}`}
             >
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-sm font-semibold text-gray-600">{filterLabel[label]}</span>
@@ -460,7 +477,7 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
                   <Icon />
                 </span>
               </div>
-              <p className={`text-3xl font-bold ${active ? style.text : "text-gray-900"}`}>{counts[label]}</p>
+              <p className={`flex min-h-9 items-center text-3xl font-bold ${active ? style.text : "text-gray-900"}`}>{activeDataLoading ? <CardValueSkeleton /> : counts[label]}</p>
             </button>
           );
         })}
@@ -508,24 +525,33 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
                     setPage(1);
                   }}
                   placeholder="Search..."
-                  className="w-full rounded-full border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500"
+                  className="w-full rounded-full border border-gray-300 py-2 pl-9 pr-9 text-sm outline-none transition focus:border-blue-500"
                 />
+                {search && (
+                  <button type="button" onClick={() => setSearch("")} className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700">
+                    <FaTimes />
+                  </button>
+                )}
               </label>
+              <label className="inline-flex items-center justify-center gap-2 rounded-full border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-600">Rows <select value={perPage} onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }} className="cursor-pointer bg-transparent text-xs font-semibold text-gray-800 outline-none">{rowPageOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>
             </div>
           </div>
         </div>
 
-        {selectedIds.size > 0 && (
-          <div className="flex flex-col gap-3 border-b border-blue-100 bg-blue-50/70 p-3 text-sm text-blue-900 sm:flex-row sm:items-center sm:justify-between">
-            <span className="font-semibold">{selectedIds.size} {tabSingular[activeTab].toLowerCase()}{selectedIds.size === 1 ? "" : "s"} selected.</span>
-            <div className="flex flex-wrap gap-2">
-              {(["public", "private", "draft", "trash"] as Status[]).map((status) => <button key={status} type="button" onClick={() => bulkAction("status", status)} className="rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:border-blue-500">Mark {filterLabel[status]}</button>)}
-              <button type="button" onClick={() => setConfirmAction({ title: `Delete selected ${tabSingular[activeTab]}s`, message: `Type DELETE in the next confirmation to permanently delete ${selectedIds.size} item(s).`, confirmText: "Delete", tone: "danger", verificationText: "DELETE", onConfirm: () => bulkAction("delete") })} className="rounded-full bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700">Delete selected</button>
-            </div>
+        <div className="flex flex-col gap-3 rounded-2xl border-b border-blue-100 bg-gradient-to-r from-blue-50 to-white p-4 text-sm text-blue-900 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Bulk actions</p>
+            <p className="text-xs text-slate-500">{selectedIds.size} {tabSingular[activeTab].toLowerCase()}{selectedIds.size === 1 ? "" : "s"} selected. Choose public/private/draft/trash or delete permanently.</p>
           </div>
-        )}
+          <div className="flex flex-wrap gap-2">
+            {(["public", "private", "draft", "trash"] as Status[]).map((status) => (
+              <button key={status} type="button" disabled={!selectedIds.size || Boolean(processing)} onClick={() => openBulkConfirm(status)} className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold capitalize shadow-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${status === "trash" ? "bg-orange-500 text-white hover:bg-orange-600" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{filterLabel[status]}</button>
+            ))}
+            <button type="button" disabled={!selectedIds.size || Boolean(processing)} onClick={() => openBulkConfirm("delete")} className="cursor-pointer rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40">Delete</button>
+          </div>
+        </div>
 
-        {(tabLoading || refreshing) ? (
+        {activeDataLoading ? (
           <LoadingRows />
         ) : (
           <div className="overflow-x-auto">
@@ -539,8 +565,8 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
           <p>
             Showing {(safePage - 1) * perPage + (paginated.length ? 1 : 0)} to {(safePage - 1) * perPage + paginated.length} of {filtered.length} entries.
           </p>
+          {totalPages > 1 && (
           <div className="flex flex-wrap items-center gap-2">
-            <label className="mr-2 flex items-center gap-2">Rows <select value={perPage} onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }} className="rounded-md border border-gray-300 bg-white px-2 py-1 outline-none">{rowsPerPageOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>
             <button type="button" onClick={() => setPage((prev) => Math.max(1, prev - 1))} disabled={safePage === 1} className="cursor-pointer rounded-md border border-gray-300 p-2 disabled:cursor-not-allowed disabled:opacity-40">
               <FaArrowLeft />
             </button>
@@ -553,12 +579,13 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
               <FaArrowRight />
             </button>
           </div>
+          )}
         </div>
       </div>
 
       {confirmAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-2xl">
+          <div className="admin-confirm-card w-full max-w-lg overflow-hidden rounded-3xl bg-white p-6 shadow-2xl ring-1 ring-black/5">
             <h3 className="text-lg font-semibold text-gray-900">{confirmAction.title}</h3>
             <p className="mt-2 text-sm text-gray-600">{confirmAction.message}</p>
             {confirmAction.verificationText && (
@@ -590,7 +617,7 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
 
       {processing && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm">
-          <div className="admin-processing-card flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
+          <div className="admin-processing-card flex min-w-64 flex-col items-center gap-3 rounded-3xl border border-gray-200 bg-white px-8 py-7 text-center text-sm font-semibold text-gray-800 shadow-2xl">
             {processing.done ? <FaCheckCircle className="text-emerald-600" /> : <FaSpinner className={`animate-spin ${processing.tone === "danger" ? "text-rose-600" : processing.tone === "warning" ? "text-orange-500" : "text-emerald-600"}`} />}
             {processing.done ? <span className="inline-flex items-center gap-2">{processing.label}<FaVolumeUp className="text-emerald-500" /></span> : processing.label}
           </div>
@@ -640,7 +667,7 @@ function CoursesTable({ rows, ...props }: TableCommonProps & { rows: CourseRow[]
     <table className="w-full min-w-[860px] text-left text-xs">
       <thead>
         <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
-          <th className="px-3 py-3"><button type="button" onClick={props.toggleVisible} className="text-blue-600">{props.allVisibleSelected ? <FaCheckSquare /> : <FaSquare />}</button></th><th className="px-3 py-3">S.No</th>
+          <th className="px-3 py-3"><input type="checkbox" aria-label="Select all visible rows" checked={props.allVisibleSelected} onChange={props.toggleVisible} className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600" /></th><th className="px-3 py-3">S.No</th>
           <th className="px-3 py-3">Name</th>
           <th className="px-3 py-3">Total Classes</th>
           <th className="px-3 py-3">Category</th>
@@ -649,9 +676,11 @@ function CoursesTable({ rows, ...props }: TableCommonProps & { rows: CourseRow[]
         </tr>
       </thead>
       <tbody>
-        {rows.map((row, index) => (
+        {rows.length === 0 ? (
+          <tr><td colSpan={7}><EmptyTableState icon={FaSearch} title="No courses match your filters" description="Try clearing your search or changing the selected status filter to find more courses." /></td></tr>
+        ) : rows.map((row, index) => (
           <tr key={row.id} onClick={() => props.toggleRow(row.id)} className={`cursor-pointer border-b last:border-b-0 hover:bg-gray-50 ${props.selectedIds.has(row.id) ? "bg-blue-50/60" : ""}`}>
-            <td className="px-3 py-3"><button type="button" onClick={(event) => { event.stopPropagation(); props.toggleRow(row.id); }} className="text-blue-600">{props.selectedIds.has(row.id) ? <FaCheckSquare /> : <FaSquare />}</button></td>
+            <td className="px-3 py-3"><input type="checkbox" aria-label={`Select ${row.name}`} checked={props.selectedIds.has(row.id)} onChange={(event) => { event.stopPropagation(); props.toggleRow(row.id); }} onClick={(event) => event.stopPropagation()} className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600" /></td>
             <td className="px-3 py-3">{(props.safePage - 1) * props.perPage + index + 1}</td>
             <td className="px-3 py-3">
               <div className="font-semibold text-gray-900">{row.name}</div>
@@ -679,7 +708,7 @@ function ClassesTable({ rows, ...props }: TableCommonProps & { rows: ClassRow[] 
     <table className="w-full min-w-[940px] text-left text-xs">
       <thead>
         <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
-          <th className="px-3 py-3"><button type="button" onClick={props.toggleVisible} className="text-blue-600">{props.allVisibleSelected ? <FaCheckSquare /> : <FaSquare />}</button></th><th className="px-3 py-3">S.No</th>
+          <th className="px-3 py-3"><input type="checkbox" aria-label="Select all visible rows" checked={props.allVisibleSelected} onChange={props.toggleVisible} className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600" /></th><th className="px-3 py-3">S.No</th>
           <th className="px-3 py-3">Name</th>
           <th className="px-3 py-3">Bookmarks</th>
           <th className="px-3 py-3">Comments</th>
@@ -689,9 +718,11 @@ function ClassesTable({ rows, ...props }: TableCommonProps & { rows: ClassRow[] 
         </tr>
       </thead>
       <tbody>
-        {rows.map((row, index) => (
+        {rows.length === 0 ? (
+          <tr><td colSpan={8}><EmptyTableState icon={FaSearch} title="No classes match your filters" description="Try clearing your search or changing the selected status filter to find more classes." /></td></tr>
+        ) : rows.map((row, index) => (
           <tr key={row.id} onClick={() => props.toggleRow(row.id)} className={`cursor-pointer border-b last:border-b-0 hover:bg-gray-50 ${props.selectedIds.has(row.id) ? "bg-blue-50/60" : ""}`}>
-            <td className="px-3 py-3"><button type="button" onClick={(event) => { event.stopPropagation(); props.toggleRow(row.id); }} className="text-blue-600">{props.selectedIds.has(row.id) ? <FaCheckSquare /> : <FaSquare />}</button></td>
+            <td className="px-3 py-3"><input type="checkbox" aria-label={`Select ${row.name}`} checked={props.selectedIds.has(row.id)} onChange={(event) => { event.stopPropagation(); props.toggleRow(row.id); }} onClick={(event) => event.stopPropagation()} className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600" /></td>
             <td className="px-3 py-3">{(props.safePage - 1) * props.perPage + index + 1}</td>
             <td className="px-3 py-3">
               <div className="font-semibold text-gray-900">{row.name}</div>
@@ -718,7 +749,7 @@ function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: Category
     <table className="w-full min-w-[820px] text-left text-xs">
       <thead>
         <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
-          <th className="px-3 py-3"><button type="button" onClick={props.toggleVisible} className="text-blue-600">{props.allVisibleSelected ? <FaCheckSquare /> : <FaSquare />}</button></th><th className="px-3 py-3">S.No</th>
+          <th className="px-3 py-3"><input type="checkbox" aria-label="Select all visible rows" checked={props.allVisibleSelected} onChange={props.toggleVisible} className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600" /></th><th className="px-3 py-3">S.No</th>
           <th className="px-3 py-3">Name</th>
           <th className="px-3 py-3">Total Courses</th>
           <th className="px-3 py-3">Total Classes</th>
@@ -727,9 +758,11 @@ function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: Category
         </tr>
       </thead>
       <tbody>
-        {rows.map((row, index) => (
+        {rows.length === 0 ? (
+          <tr><td colSpan={7}><EmptyTableState icon={FaFolder} title="No category available" description="Create your first course category and it will appear here with status and usage details." /></td></tr>
+        ) : rows.map((row, index) => (
           <tr key={row.id} onClick={() => props.toggleRow(row.id)} className={`cursor-pointer border-b last:border-b-0 hover:bg-gray-50 ${props.selectedIds.has(row.id) ? "bg-blue-50/60" : ""}`}>
-            <td className="px-3 py-3"><button type="button" onClick={(event) => { event.stopPropagation(); props.toggleRow(row.id); }} className="text-blue-600">{props.selectedIds.has(row.id) ? <FaCheckSquare /> : <FaSquare />}</button></td>
+            <td className="px-3 py-3"><input type="checkbox" aria-label={`Select ${row.name}`} checked={props.selectedIds.has(row.id)} onChange={(event) => { event.stopPropagation(); props.toggleRow(row.id); }} onClick={(event) => event.stopPropagation()} className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600" /></td>
             <td className="px-3 py-3">{(props.safePage - 1) * props.perPage + index + 1}</td>
             <td className="px-3 py-3">
               <div className="font-semibold text-gray-900">{row.name}</div>
@@ -747,6 +780,16 @@ function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: Category
         ))}
       </tbody>
     </table>
+  );
+}
+
+function EmptyTableState({ icon: Icon, title, description }: { icon: typeof FaFolder; title: string; description: string }) {
+  return (
+    <div className="flex min-h-56 flex-col items-center justify-center px-6 py-12 text-center">
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-2xl text-slate-400"><Icon /></span>
+      <h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3>
+      <p className="mt-1 max-w-md text-sm text-slate-500">{description}</p>
+    </div>
   );
 }
 
