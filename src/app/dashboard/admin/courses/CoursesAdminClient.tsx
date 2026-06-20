@@ -675,7 +675,6 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
           )}
         </div>
       </div>
-.../admin/courses/CoursesAdminClient.tsx
 
       {activeCategory && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
