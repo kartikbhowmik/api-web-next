@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import axios from "axios";
 import Link from "next/link";
+import { extractApiError } from "@/lib/api-client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   FaArrowLeft,
   FaArrowRight,
   FaBookOpen,
+  FaCheck,
   FaCheckCircle,
   FaEllipsisH,
   FaExclamationTriangle,
@@ -25,7 +28,6 @@ import {
   FaSync,
   FaTimes,
   FaTrash,
-  FaVolumeUp,
 } from "react-icons/fa";
 
 export type CourseAdminTab = "courses" | "classes" | "categories";
@@ -34,6 +36,7 @@ type Status = "public" | "private" | "draft" | "trash";
 type CardFilter = "total" | Status;
 type PillFilter = "all" | Status;
 type OperationTone = "success" | "danger" | "warning";
+type BulkAction = "public" | "private" | "draft" | "trash" | "delete";
 
 type CourseRow = {
   id: string;
@@ -69,9 +72,10 @@ type ConfirmAction = {
   title: string;
   message: string;
   confirmText: string;
-  tone: "warning" | "danger";
+  requiredValue?: string;
+  helperText?: string;
+  tone: "warning" | "danger" | "success";
   onConfirm: () => void;
-  verificationText?: string;
 };
 
 type ToastItem = {
@@ -150,6 +154,14 @@ const categoriesSeed: CategoryRow[] = [
 
 const validTabs = new Set<CourseAdminTab>(["courses", "classes", "categories"]);
 
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 function CardValueSkeleton() {
   return <span className="h-8 w-14 animate-pulse rounded-md bg-slate-200" />;
 }
@@ -220,25 +232,6 @@ function mapApiRow(tab: CourseAdminTab, item: ApiItem): Row {
   return { id, name: asString(item.name), slug: asString(item.slug), totalCourses: asNumber(item.total_courses), totalClasses: asNumber(item.total_classes), status };
 }
 
-function playSuccessSound() {
-  try {
-    const AudioContextCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioContextCtor) return;
-    const audio = new AudioContextCtor();
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(660, audio.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(880, audio.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.001, audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.08, audio.currentTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.22);
-    osc.connect(gain);
-    gain.connect(audio.destination);
-    osc.start();
-    osc.stop(audio.currentTime + 0.24);
-  } catch {}
-}
 
 export default function CoursesAdminClient({ initialTab }: CoursesAdminClientProps) {
   const router = useRouter();
@@ -257,6 +250,9 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [activeCategory, setActiveCategory] = useState<CategoryRow | null>(null);
+  const [categoryModal, setCategoryModal] = useState<{ id: string | null; name: string; slug: string; status: Status; totalCourses: number; totalClasses: number } | null>(null);
+  const [categoryErrors, setCategoryErrors] = useState<{ name?: string; slug?: string }>({});
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [confirmInput, setConfirmInput] = useState("");
   const [processing, setProcessing] = useState<{ label: string; tone: OperationTone; done?: boolean } | null>(null);
@@ -273,7 +269,7 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
   const pushToast = useCallback((message: string, tone: OperationTone = "success") => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
     setToasts((prev) => [...prev, { id, message, tone }]);
-    window.setTimeout(() => setToasts((prev) => prev.filter((toast) => toast.id !== id)), 3200);
+    setTimeout(() => setToasts((prev) => prev.filter((toast) => toast.id !== id)), 2800);
   }, []);
 
   const loadTab = useCallback(async (tab: CourseAdminTab, showLoader = true) => {
@@ -319,14 +315,91 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
 
   const rows = activeTab === "courses" ? courses : activeTab === "classes" ? classes : categories;
 
+  const playDoneSound = useCallback(() => {
+    void (async () => {
+      try {
+        const response = await fetch(`/api/v1/s3/get-file?key=${encodeURIComponent("public/development/done.mp3")}`);
+        if (!response.ok) return;
+        const data = (await response.json()) as { url?: string };
+        if (!data.url) return;
+        const audio = new Audio(data.url);
+        audio.volume = 0.45;
+        await audio.play();
+      } catch {
+        // Browsers can block audio or S3 can be unavailable; the success UI should still complete.
+      }
+    })();
+  }, []);
+
+  const finishProcessing = useCallback((label: string, tone: OperationTone = "success") => {
+    playDoneSound();
+    setProcessing({ label, tone, done: true });
+    window.setTimeout(() => setProcessing(null), 1100);
+  }, [playDoneSound]);
+
+  const validateCategoryForm = () => {
+    if (!categoryModal) return false;
+    const nextErrors: { name?: string; slug?: string } = {};
+    const trimmedName = categoryModal.name.trim();
+    const trimmedSlug = categoryModal.slug.trim();
+
+    if (!trimmedName) nextErrors.name = "Name is required.";
+    if (trimmedName.length > 100) nextErrors.name = "Name must be 100 characters or less.";
+    if (!trimmedSlug) nextErrors.slug = "Slug is required.";
+    if (trimmedSlug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trimmedSlug)) nextErrors.slug = "Slug must be lowercase with hyphens only.";
+    if (categories.some((item) => item.slug.toLowerCase() === trimmedSlug.toLowerCase() && item.id !== categoryModal.id)) nextErrors.slug = "Slug already exists.";
+
+    setCategoryErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const saveCategory = async () => {
+    if (!categoryModal || !validateCategoryForm()) return;
+    const isEdit = Boolean(categoryModal.id);
+    setProcessing({ label: `${isEdit ? "Updating" : "Creating"} category...`, tone: "success" });
+
+    try {
+      const payload = {
+        name: categoryModal.name.trim(),
+        slug: categoryModal.slug.trim(),
+        total_courses: categoryModal.totalCourses,
+        total_classes: categoryModal.totalClasses,
+        status: categoryModal.status,
+      };
+      const response = categoryModal.id
+        ? await axios.patch<ApiMutationResponse>(`${endpoints.categories}/${categoryModal.id}`, payload)
+        : await axios.post<ApiMutationResponse>(endpoints.categories, payload);
+      const saved = response.data.data ? mapApiRow("categories", response.data.data) as CategoryRow : null;
+
+      if (saved) {
+        setCategories((prev) => (isEdit ? prev.map((item) => (item.id === saved.id ? saved : item)) : [saved, ...prev]));
+        setActiveCategory((prev) => (prev?.id === saved.id ? saved : prev));
+      }
+
+      setCategoryModal(null);
+      setCategoryErrors({});
+      pushToast(response.data.message || `Category ${isEdit ? "updated" : "created"} successfully.`);
+      finishProcessing(`Category ${isEdit ? "updated" : "created"}`, "success");
+    } catch (error) {
+      const apiError = extractApiError(error);
+      const nextErrors: { name?: string; slug?: string } = {};
+      apiError.errors.forEach((item) => {
+        if (item.field === "name" || item.field === "slug") nextErrors[item.field] = item.message;
+      });
+      setCategoryErrors(nextErrors);
+      pushToast(apiError.message, "danger");
+      setProcessing(null);
+    } finally {
+      setProcessing((prev) => (prev?.done ? prev : null));
+    }
+  };
+
   const runWithProcessing = async (label: string, tone: OperationTone, action: () => Promise<string | void> | string | void, fallbackMessage: string) => {
     setProcessing({ label, tone });
     try {
       const message = (await action()) || fallbackMessage;
-      setProcessing({ label: "Done!", tone: "success", done: true });
-      playSuccessSound();
-      pushToast(message, "success");
-      window.setTimeout(() => setProcessing(null), 550);
+      pushToast(message, tone);
+      finishProcessing("Done", tone);
     } catch (error) {
       setProcessing(null);
       pushToast(error instanceof Error ? error.message : "Action failed. Please try again.", "danger");
@@ -415,15 +488,29 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
   }, "Bulk action completed.");
 
 
-  const openBulkConfirm = (action: Status | "delete") => {
+  const openBulkConfirm = (action: BulkAction) => {
     const count = selectedIds.size;
     if (!count) return;
-    const plural = `${tabSingular[activeTab].toLowerCase()}${count === 1 ? "" : "s"}`;
-    if (action === "delete") {
-      setConfirmAction({ title: `Delete selected ${plural}`, message: `This will permanently delete ${count} selected ${plural}. Type DELETE to confirm.`, confirmText: "Delete", tone: "danger", verificationText: "DELETE", onConfirm: () => bulkAction("delete") });
-      return;
-    }
-    setConfirmAction({ title: action === "trash" ? `Move selected ${plural} to Trash` : `Update selected ${plural}`, message: `This will mark ${count} selected ${plural} as ${filterLabel[action]}.`, confirmText: action === "trash" ? "Move to Trash" : `Mark ${filterLabel[action]}`, tone: action === "trash" ? "warning" : "warning", onConfirm: () => bulkAction("status", action) });
+    const label = action[0].toUpperCase() + action.slice(1);
+    const requiredValue = action === "delete" ? "delete" : action === "trash" ? "trash" : "confirm";
+    const singular = tabSingular[activeTab].toLowerCase();
+    const plural = count === 1 ? singular : `${singular}s`;
+    const message = action === "delete"
+      ? `Do you really want to delete ${count} selected ${plural} permanently? This cannot be undone.`
+      : action === "trash"
+        ? `Do you really want to make ${count} selected ${plural} trash? They will be hidden from public users.`
+        : `Do you really want to make ${count} selected ${plural} ${action}?`;
+
+    setConfirmInput("");
+    setConfirmAction({
+      title: `${label} selected ${plural}`,
+      message,
+      confirmText: label,
+      requiredValue,
+      helperText: `Type "${requiredValue}" to enable this action.`,
+      tone: action === "delete" ? "danger" : action === "trash" ? "warning" : "success",
+      onConfirm: () => { void (action === "delete" ? bulkAction("delete") : bulkAction("status", action)); },
+    });
   };
 
   return (
@@ -483,6 +570,19 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
         })}
       </div>
 
+      <div className="flex flex-col gap-3 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white p-4 text-sm text-blue-900 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-slate-900">Bulk actions</p>
+          <p className="text-xs text-slate-500">{selectedIds.size} {tabSingular[activeTab].toLowerCase()}{selectedIds.size === 1 ? "" : "s"} selected. Choose public/private/draft/trash or delete permanently.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {(["public", "private", "draft", "trash"] as Status[]).map((status) => (
+            <button key={status} type="button" disabled={!selectedIds.size || Boolean(processing)} onClick={() => openBulkConfirm(status)} className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold capitalize shadow-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${status === "trash" ? "bg-orange-500 text-white hover:bg-orange-600" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{filterLabel[status]}</button>
+          ))}
+          <button type="button" disabled={!selectedIds.size || Boolean(processing)} onClick={() => openBulkConfirm("delete")} className="cursor-pointer rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40">Delete</button>
+        </div>
+      </div>
+
       <div className="rounded-lg border border-gray-200 bg-white shadow-sm">
         <div className="border-b border-gray-100 p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -513,9 +613,15 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
             </div>
 
             <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto">
-              <Link href={createHref} className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto">
-                <FaPlus /> Create {tabSingular[activeTab]}
-              </Link>
+              {activeTab === "categories" ? (
+                <button type="button" onClick={() => { setCategoryErrors({}); setCategoryModal({ id: null, name: "", slug: "", status: "draft", totalCourses: 0, totalClasses: 0 }); }} className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto">
+                  <FaPlus /> Create Category
+                </button>
+              ) : (
+                <Link href={createHref} className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto">
+                  <FaPlus /> Create {tabSingular[activeTab]}
+                </Link>
+              )}
               <label className="relative min-w-0 sm:w-72">
                 <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
@@ -538,26 +644,13 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-2xl border-b border-blue-100 bg-gradient-to-r from-blue-50 to-white p-4 text-sm text-blue-900 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-slate-900">Bulk actions</p>
-            <p className="text-xs text-slate-500">{selectedIds.size} {tabSingular[activeTab].toLowerCase()}{selectedIds.size === 1 ? "" : "s"} selected. Choose public/private/draft/trash or delete permanently.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(["public", "private", "draft", "trash"] as Status[]).map((status) => (
-              <button key={status} type="button" disabled={!selectedIds.size || Boolean(processing)} onClick={() => openBulkConfirm(status)} className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold capitalize shadow-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${status === "trash" ? "bg-orange-500 text-white hover:bg-orange-600" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{filterLabel[status]}</button>
-            ))}
-            <button type="button" disabled={!selectedIds.size || Boolean(processing)} onClick={() => openBulkConfirm("delete")} className="cursor-pointer rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40">Delete</button>
-          </div>
-        </div>
-
         {activeDataLoading ? (
           <LoadingRows />
         ) : (
           <div className="overflow-x-auto">
-            {activeTab === "courses" && <CoursesTable rows={paginated as CourseRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} selectedIds={selectedIds} toggleRow={toggleRow} toggleVisible={toggleVisible} allVisibleSelected={allVisibleSelected} />}
-            {activeTab === "classes" && <ClassesTable rows={paginated as ClassRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} selectedIds={selectedIds} toggleRow={toggleRow} toggleVisible={toggleVisible} allVisibleSelected={allVisibleSelected} />}
-            {activeTab === "categories" && <CategoriesTable rows={paginated as CategoryRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} selectedIds={selectedIds} toggleRow={toggleRow} toggleVisible={toggleVisible} allVisibleSelected={allVisibleSelected} />}
+            {activeTab === "courses" && <CoursesTable rows={paginated as CourseRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} selectedIds={selectedIds} toggleRow={toggleRow} toggleVisible={toggleVisible} allVisibleSelected={allVisibleSelected} setActiveCategory={setActiveCategory} setCategoryModal={setCategoryModal} setCategoryErrors={setCategoryErrors} />}
+            {activeTab === "classes" && <ClassesTable rows={paginated as ClassRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} selectedIds={selectedIds} toggleRow={toggleRow} toggleVisible={toggleVisible} allVisibleSelected={allVisibleSelected} setActiveCategory={setActiveCategory} setCategoryModal={setCategoryModal} setCategoryErrors={setCategoryErrors} />}
+            {activeTab === "categories" && <CategoriesTable rows={paginated as CategoryRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} selectedIds={selectedIds} toggleRow={toggleRow} toggleVisible={toggleVisible} allVisibleSelected={allVisibleSelected} setActiveCategory={setActiveCategory} setCategoryModal={setCategoryModal} setCategoryErrors={setCategoryErrors} />}
           </div>
         )}
 
@@ -582,34 +675,115 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
           )}
         </div>
       </div>
+.../admin/courses/CoursesAdminClient.tsx
+
+      {activeCategory && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-lg rounded-xl bg-white p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold">Category Details</h3>
+              <button onClick={() => setActiveCategory(null)} className="cursor-pointer rounded-md p-2 hover:bg-gray-100">
+                <FaTimes />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              <p><span className="font-semibold">Name:</span> {activeCategory.name}</p>
+              <p><span className="font-semibold">Slug:</span> {activeCategory.slug}</p>
+              <p><span className="font-semibold">Total Courses:</span> {activeCategory.totalCourses}</p>
+              <p><span className="font-semibold">Total Classes:</span> {activeCategory.totalClasses}</p>
+              <p><span className="font-semibold">Status:</span> {filterLabel[activeCategory.status]}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {categoryModal && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold">{categoryModal.id ? "Edit" : "Create"} Category</h3>
+              <button onClick={() => { setCategoryErrors({}); setCategoryModal(null); }} className="cursor-pointer rounded-md p-2 hover:bg-gray-100">
+                <FaTimes />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <input
+                  value={categoryModal.name}
+                  onChange={(event) => {
+                    const nextName = event.target.value;
+                    setCategoryModal({ ...categoryModal, name: nextName, slug: categoryModal.id ? categoryModal.slug : slugify(nextName) });
+                    if (categoryErrors.name) setCategoryErrors((prev) => ({ ...prev, name: undefined }));
+                  }}
+                  placeholder="Name"
+                  className={`w-full rounded-md border p-2 text-sm ${categoryErrors.name ? "border-rose-500" : "border-gray-300"}`}
+                />
+                {categoryErrors.name && <p className="mt-1 text-xs text-rose-600">{categoryErrors.name}</p>}
+              </div>
+              <div>
+                <input
+                  value={categoryModal.slug}
+                  onChange={(event) => {
+                    setCategoryModal({ ...categoryModal, slug: slugify(event.target.value) });
+                    if (categoryErrors.slug) setCategoryErrors((prev) => ({ ...prev, slug: undefined }));
+                  }}
+                  placeholder="Slug"
+                  className={`w-full rounded-md border p-2 text-sm ${categoryErrors.slug ? "border-rose-500" : "border-gray-300"}`}
+                />
+                {categoryErrors.slug && <p className="mt-1 text-xs text-rose-600">{categoryErrors.slug}</p>}
+              </div>
+              <select value={categoryModal.status} onChange={(event) => setCategoryModal({ ...categoryModal, status: event.target.value as Status })} className="w-full rounded-md border border-gray-300 p-2 text-sm">
+                {(["public", "private", "draft", "trash"] as Status[]).map((status) => (
+                  <option key={status} value={status}>{filterLabel[status]}</option>
+                ))}
+              </select>
+              <button type="button" onClick={saveCategory} disabled={Boolean(processing)} className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-600 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-75">
+                {processing ? <FaSpinner className="animate-spin" /> : <FaCheck />}
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {confirmAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="admin-confirm-card w-full max-w-lg overflow-hidden rounded-3xl bg-white p-6 shadow-2xl ring-1 ring-black/5">
-            <h3 className="text-lg font-semibold text-gray-900">{confirmAction.title}</h3>
-            <p className="mt-2 text-sm text-gray-600">{confirmAction.message}</p>
-            {confirmAction.verificationText && (
-              <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Type {confirmAction.verificationText} to confirm
-                <input value={confirmInput} onChange={(event) => setConfirmInput(event.target.value)} className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium normal-case text-gray-900 outline-none focus:border-rose-500" />
-              </label>
-            )}
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => { setConfirmAction(null); setConfirmInput(""); }} className="cursor-pointer rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (confirmAction.verificationText && confirmInput !== confirmAction.verificationText) return;
-                  confirmAction.onConfirm();
-                  setConfirmAction(null);
-                  setConfirmInput("");
-                }}
-                disabled={Boolean(confirmAction.verificationText && confirmInput !== confirmAction.verificationText)} className={`cursor-pointer rounded-md px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${confirmAction.tone === "danger" ? "bg-rose-600 hover:bg-rose-700" : "bg-orange-500 hover:bg-orange-600"}`}
-              >
-                {confirmAction.confirmText}
-              </button>
+          <div className="admin-confirm-card w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5">
+            <div className={`px-6 py-5 text-white ${confirmAction.tone === "danger" ? "bg-gradient-to-r from-rose-600 to-red-700" : confirmAction.tone === "warning" ? "bg-gradient-to-r from-orange-500 to-amber-600" : "bg-gradient-to-r from-emerald-600 to-teal-600"}`}>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/75">Confirmation required</p>
+              <h3 className="mt-2 text-xl font-bold">{confirmAction.title}</h3>
+            </div>
+            <div className="p-6">
+              <p className="text-sm leading-6 text-gray-600">{confirmAction.message}</p>
+              {confirmAction.requiredValue && (
+                <div className="mt-5">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">{confirmAction.helperText}</label>
+                  <input
+                    value={confirmInput}
+                    onChange={(event) => setConfirmInput(event.target.value)}
+                    autoFocus
+                    placeholder={confirmAction.requiredValue}
+                    className="mt-2 w-full rounded-2xl border border-gray-300 px-4 py-3 text-sm font-semibold outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  />
+                </div>
+              )}
+              <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" onClick={() => { setConfirmAction(null); setConfirmInput(""); }} className="cursor-pointer rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(confirmAction.requiredValue) && confirmInput.trim() !== confirmAction.requiredValue}
+                  onClick={() => {
+                    confirmAction.onConfirm();
+                    setConfirmAction(null);
+                    setConfirmInput("");
+                  }}
+                  className={`cursor-pointer rounded-full px-5 py-2.5 text-sm font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-40 ${confirmAction.tone === "danger" ? "bg-rose-600 hover:bg-rose-700" : confirmAction.tone === "warning" ? "bg-orange-500 hover:bg-orange-600" : "bg-emerald-600 hover:bg-emerald-700"}`}
+                >
+                  {confirmAction.confirmText}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -618,8 +792,16 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
       {processing && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm">
           <div className="admin-processing-card flex min-w-64 flex-col items-center gap-3 rounded-3xl border border-gray-200 bg-white px-8 py-7 text-center text-sm font-semibold text-gray-800 shadow-2xl">
-            {processing.done ? <FaCheckCircle className="text-emerald-600" /> : <FaSpinner className={`animate-spin ${processing.tone === "danger" ? "text-rose-600" : processing.tone === "warning" ? "text-orange-500" : "text-emerald-600"}`} />}
-            {processing.done ? <span className="inline-flex items-center gap-2">{processing.label}<FaVolumeUp className="text-emerald-500" /></span> : processing.label}
+            {processing.done ? (
+              <span className={`admin-success-check grid h-16 w-16 place-items-center rounded-full text-2xl text-white ${processing.tone === "danger" ? "bg-rose-600" : processing.tone === "warning" ? "bg-orange-500" : "bg-emerald-600"}`}>
+                <FaCheck />
+              </span>
+            ) : (
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-slate-50 ring-1 ring-slate-100">
+                <FaSpinner className={`animate-spin text-3xl ${processing.tone === "danger" ? "text-rose-600" : processing.tone === "warning" ? "text-orange-500" : "text-emerald-600"}`} />
+              </span>
+            )}
+            <span>{processing.label}</span>
           </div>
         </div>
       )}
@@ -660,6 +842,9 @@ type TableCommonProps = {
   toggleRow: (rowId: string) => void;
   toggleVisible: () => void;
   allVisibleSelected: boolean;
+  setActiveCategory?: (row: CategoryRow | null) => void;
+  setCategoryModal?: (modal: { id: string | null; name: string; slug: string; status: Status; totalCourses: number; totalClasses: number } | null) => void;
+  setCategoryErrors?: (errors: { name?: string; slug?: string }) => void;
 };
 
 function CoursesTable({ rows, ...props }: TableCommonProps & { rows: CourseRow[] }) {
@@ -797,7 +982,7 @@ function StatusPill({ status }: { status: Status }) {
   return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusColor[status]}`}>{filterLabel[status]}</span>;
 }
 
-function ActionMenu({ tab, row, openMenuId, setOpenMenuId, setConfirmAction, runWithProcessing, updateRowStatus, deleteRow }: TableCommonProps & { tab: CourseAdminTab; row: Row }) {
+function ActionMenu({ tab, row, openMenuId, setOpenMenuId, setConfirmAction, runWithProcessing, updateRowStatus, deleteRow, setActiveCategory, setCategoryModal, setCategoryErrors }: TableCommonProps & { tab: CourseAdminTab; row: Row }) {
   const itemName = tabSingular[tab];
   const kind = kindFromTab(tab);
 
@@ -815,12 +1000,40 @@ function ActionMenu({ tab, row, openMenuId, setOpenMenuId, setConfirmAction, run
       </button>
       {openMenuId === row.id && (
         <div className="absolute right-3 top-10 z-20 w-40 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
-          <Link href={`/dashboard/admin/courses/view/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-blue-600 hover:bg-blue-50">
-            <FaEye /> View
-          </Link>
-          <Link href={`/dashboard/admin/courses/edit/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-emerald-600 hover:bg-emerald-50">
-            <FaRegEdit /> Edit
-          </Link>
+          {tab === "categories" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCategory?.(row as CategoryRow);
+                setOpenMenuId(null);
+              }}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-blue-600 hover:bg-blue-50"
+            >
+              <FaEye /> View
+            </button>
+          ) : (
+            <Link href={`/dashboard/admin/courses/view/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-blue-600 hover:bg-blue-50">
+              <FaEye /> View
+            </Link>
+          )}
+          {tab === "categories" ? (
+            <button
+              type="button"
+              onClick={() => {
+                const category = row as CategoryRow;
+                setCategoryErrors?.({});
+                setCategoryModal?.({ id: category.id, name: category.name, slug: category.slug, status: category.status, totalCourses: category.totalCourses, totalClasses: category.totalClasses });
+                setOpenMenuId(null);
+              }}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-emerald-600 hover:bg-emerald-50"
+            >
+              <FaRegEdit /> Edit
+            </button>
+          ) : (
+            <Link href={`/dashboard/admin/courses/edit/${kind}/${row.id}`} className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-emerald-600 hover:bg-emerald-50">
+              <FaRegEdit /> Edit
+            </Link>
+          )}
           {row.status === "trash" ? (
             <button
               type="button"
@@ -830,7 +1043,8 @@ function ActionMenu({ tab, row, openMenuId, setOpenMenuId, setConfirmAction, run
                   message: `This will permanently remove this ${itemName.toLowerCase()}. This action cannot be undone.`,
                   confirmText: "Delete",
                   tone: "danger",
-                  verificationText: "DELETE",
+                  requiredValue: "delete",
+                  helperText: `Type "delete" to enable this action.`,
                   onConfirm: () => runWithProcessing(`Deleting ${itemName.toLowerCase()}...`, "danger", () => deleteRow(row.id), `${itemName} deleted successfully.`),
                 });
                 setOpenMenuId(null);
@@ -848,6 +1062,8 @@ function ActionMenu({ tab, row, openMenuId, setOpenMenuId, setConfirmAction, run
                   message: `This ${itemName.toLowerCase()} will be moved to trash and can be deleted permanently later.`,
                   confirmText: "Move to Trash",
                   tone: "warning",
+                  requiredValue: "trash",
+                  helperText: `Type "trash" to enable this action.`,
                   onConfirm: () => runWithProcessing(`Moving ${itemName.toLowerCase()} to trash...`, "warning", () => updateRowStatus(row.id, "trash"), `${itemName} moved to trash successfully.`),
                 });
                 setOpenMenuId(null);
