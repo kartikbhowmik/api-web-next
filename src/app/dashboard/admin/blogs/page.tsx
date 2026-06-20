@@ -1028,12 +1028,13 @@ export default function BlogsAdminPage() {
                       </td>
                     </tr>
                   ) : (paginated as BlogRow[]).map((row, index) => (
-                    <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50">
+                    <tr key={row.id} onClick={() => setSelectedIds((prev) => { const next = new Set(prev); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next; })} className={`cursor-pointer border-b last:border-b-0 hover:bg-gray-50 ${selectedIds.has(row.id) ? "bg-blue-50/60" : ""}`}>
                       <td className="px-3 py-3">
                         <input
                           type="checkbox"
                           aria-label={`Select ${row.title}`}
                           checked={selectedIds.has(row.id)}
+                          onClick={(event) => event.stopPropagation()}
                           onChange={(event) => {
                             const checked = event.target.checked;
                             setSelectedIds((prev) => {
@@ -1097,7 +1098,7 @@ export default function BlogsAdminPage() {
                       <td className="px-3 py-3">
                         <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusColor[row.status]}`}>{row.status}</span>
                       </td>
-                      <td className="relative px-3 py-3 text-right">
+                      <td className="relative px-3 py-3 text-right" onClick={(event) => event.stopPropagation()}>
                         <button
                           type="button"
                           className="cursor-pointer rounded-md p-2 text-gray-500 hover:bg-gray-100"
@@ -1207,12 +1208,13 @@ export default function BlogsAdminPage() {
                       </td>
                     </tr>
                   ) : (paginated as TaxonomyRow[]).map((row, index) => (
-                    <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50">
+                    <tr key={row.id} onClick={() => setSelectedIds((prev) => { const next = new Set(prev); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next; })} className={`cursor-pointer border-b last:border-b-0 hover:bg-gray-50 ${selectedIds.has(row.id) ? "bg-blue-50/60" : ""}`}>
                       <td className="px-3 py-3">
                         <input
                           type="checkbox"
                           aria-label={`Select ${row.name}`}
                           checked={selectedIds.has(row.id)}
+                          onClick={(event) => event.stopPropagation()}
                           onChange={(event) => {
                             const checked = event.target.checked;
                             setSelectedIds((prev) => {
@@ -1240,7 +1242,7 @@ export default function BlogsAdminPage() {
                       <td className="px-3 py-3">
                         <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusColor[row.status]}`}>{row.status}</span>
                       </td>
-                      <td className="relative px-3 py-3 text-right">
+                      <td className="relative px-3 py-3 text-right" onClick={(event) => event.stopPropagation()}>
                         <button
                           type="button"
                           className="cursor-pointer rounded-md p-2 text-gray-500 hover:bg-gray-100"
