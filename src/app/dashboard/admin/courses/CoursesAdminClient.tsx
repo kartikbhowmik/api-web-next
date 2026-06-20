@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -8,6 +8,7 @@ import {
   FaArrowRight,
   FaBookOpen,
   FaCheckCircle,
+  FaCheckSquare,
   FaEllipsisH,
   FaExclamationTriangle,
   FaEye,
@@ -20,10 +21,12 @@ import {
   FaPlus,
   FaRegEdit,
   FaRegTrashAlt,
+  FaSquare,
   FaSearch,
   FaSpinner,
   FaSync,
   FaTrash,
+  FaVolumeUp,
 } from "react-icons/fa";
 
 export type CourseAdminTab = "courses" | "classes" | "categories";
@@ -69,6 +72,7 @@ type ConfirmAction = {
   confirmText: string;
   tone: "warning" | "danger";
   onConfirm: () => void;
+  verificationText?: string;
 };
 
 type ToastItem = {
@@ -176,27 +180,130 @@ function rowSearchBlob(tab: CourseAdminTab, row: Row) {
   return [category.name, category.slug, category.status].join(" ").toLowerCase();
 }
 
+
+type ApiItem = Record<string, unknown> & { id?: string; _id?: string; status?: Status };
+type ApiListResponse = { success: boolean; message?: string; data?: ApiItem[]; pagination?: { page: number; limit: number; total: number; pages: number } };
+type ApiMutationResponse = { success: boolean; message?: string; data?: ApiItem; modifiedCount?: number };
+
+const endpoints: Record<CourseAdminTab, string> = {
+  courses: "/api/v1/admin/courses",
+  classes: "/api/v1/admin/classes",
+  categories: "/api/v1/admin/course-categories",
+};
+
+const rowsPerPageOptions = [5, 10, 20, 50];
+
+function asString(value: unknown, fallback = "") {
+  if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
+  return fallback;
+}
+
+function asNumber(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function relationName(value: unknown, fallback = "Unassigned") {
+  if (value && typeof value === "object" && "name" in value) return asString((value as { name?: unknown }).name, fallback);
+  if (value && typeof value === "object" && "title" in value) return asString((value as { title?: unknown }).title, fallback);
+  return asString(value, fallback);
+}
+
+function mapApiRow(tab: CourseAdminTab, item: ApiItem): Row {
+  const id = asString(item.id ?? item._id);
+  const status = (item.status ?? "draft") as Status;
+  if (tab === "courses") return { id, name: asString(item.name), slug: asString(item.slug), totalClasses: asNumber(item.total_classes), category: relationName(item.category), status };
+  if (tab === "classes") return { id, name: asString(item.title ?? item.name), slug: asString(item.slug), totalBookmarks: asNumber(item.total_bookmarks), totalComments: asNumber(item.total_comments), courseName: relationName(item.course_id, "No course"), status };
+  return { id, name: asString(item.name), slug: asString(item.slug), totalCourses: asNumber(item.total_courses), totalClasses: asNumber(item.total_classes), status };
+}
+
+function playSuccessSound() {
+  try {
+    const AudioContextCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextCtor) return;
+    const audio = new AudioContextCtor();
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(660, audio.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, audio.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.001, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.08, audio.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.22);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start();
+    osc.stop(audio.currentTime + 0.24);
+  } catch {}
+}
+
 export default function CoursesAdminClient({ initialTab }: CoursesAdminClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [loadedTabs, setLoadedTabs] = useState<Set<CourseAdminTab>>(new Set([initialTab]));
-  const [tabLoading, setTabLoading] = useState(false);
+  const [loadedTabs, setLoadedTabs] = useState<Set<CourseAdminTab>>(new Set());
+  const [tabLoading, setTabLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [cardFilter, setCardFilter] = useState<CardFilter>("total");
   const [pillFilter, setPillFilter] = useState<PillFilter>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [courses, setCourses] = useState(coursesSeed);
-  const [classes, setClasses] = useState(classesSeed);
-  const [categories, setCategories] = useState(categoriesSeed);
+  const [courses, setCourses] = useState<CourseRow[]>([]);
+  const [classes, setClasses] = useState<ClassRow[]>([]);
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
-  const [processing, setProcessing] = useState<{ label: string; tone: OperationTone } | null>(null);
+  const [confirmInput, setConfirmInput] = useState("");
+  const [processing, setProcessing] = useState<{ label: string; tone: OperationTone; done?: boolean } | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const perPage = 5;
   const tabParam = searchParams.get("tab") as CourseAdminTab | null;
   const activeTab = tabParam && validTabs.has(tabParam) ? tabParam : "courses";
+
+  const setRowsForTab = useCallback((tab: CourseAdminTab, nextRows: Row[]) => {
+    if (tab === "courses") setCourses(nextRows as CourseRow[]);
+    if (tab === "classes") setClasses(nextRows as ClassRow[]);
+    if (tab === "categories") setCategories(nextRows as CategoryRow[]);
+  }, []);
+
+  const pushToast = useCallback((message: string, tone: OperationTone = "success") => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts((prev) => [...prev, { id, message, tone }]);
+    window.setTimeout(() => setToasts((prev) => prev.filter((toast) => toast.id !== id)), 3200);
+  }, []);
+
+  const loadTab = useCallback(async (tab: CourseAdminTab, showLoader = true) => {
+    if (showLoader) setTabLoading(true);
+    try {
+      const response = await fetch(`${endpoints[tab]}?limit=100`, { cache: "no-store" });
+      const payload = (await response.json().catch(() => ({}))) as ApiListResponse;
+      if (!response.ok || !payload.success) throw new Error(payload.message ?? "Unable to load data");
+      setRowsForTab(tab, (payload.data ?? []).map((item) => mapApiRow(tab, item)));
+      setLoadedTabs((prev) => new Set(prev).add(tab));
+    } catch (error) {
+      setRowsForTab(tab, tab === "courses" ? coursesSeed : tab === "classes" ? classesSeed : categoriesSeed);
+      pushToast(error instanceof Error ? error.message : "Unable to load data. Showing sample rows.", "warning");
+    } finally {
+      if (showLoader) setTabLoading(false);
+    }
+  }, [pushToast, setRowsForTab]);
+
+  useEffect(() => {
+    void loadTab(initialTab, true);
+  }, [initialTab, loadTab]);
+
+  useEffect(() => {
+    setSelectedIds(new Set());
+    if (!loadedTabs.has(activeTab)) void loadTab(activeTab, true);
+  }, [activeTab, loadTab, loadedTabs]);
+
+  useEffect(() => {
+    const message = window.sessionStorage.getItem("courses:toast");
+    if (!message) return;
+    window.sessionStorage.removeItem("courses:toast");
+    pushToast(message, "success");
+  }, [pushToast]);
 
   const resetFilters = () => {
     setSearch("");
@@ -204,32 +311,31 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
     setPillFilter("all");
     setPage(1);
     setOpenMenuId(null);
+    setSelectedIds(new Set());
   };
 
   const rows = activeTab === "courses" ? courses : activeTab === "classes" ? classes : categories;
 
-  const pushToast = (message: string, tone: OperationTone = "success") => {
-    const id = Date.now() + Math.floor(Math.random() * 1000);
-    setToasts((prev) => [...prev, { id, message, tone }]);
-    window.setTimeout(() => setToasts((prev) => prev.filter((toast) => toast.id !== id)), 2800);
-  };
-
-  const runWithProcessing = (label: string, tone: OperationTone, action: () => void, message: string) => {
+  const runWithProcessing = async (label: string, tone: OperationTone, action: () => Promise<string | void> | string | void, fallbackMessage: string) => {
     setProcessing({ label, tone });
-    window.setTimeout(() => {
-      action();
+    try {
+      const message = (await action()) || fallbackMessage;
+      setProcessing({ label: "Done!", tone: "success", done: true });
+      playSuccessSound();
+      pushToast(message, "success");
+      window.setTimeout(() => setProcessing(null), 550);
+    } catch (error) {
       setProcessing(null);
-      pushToast(message, tone);
-    }, 650);
+      pushToast(error instanceof Error ? error.message : "Action failed. Please try again.", "danger");
+    }
   };
 
-  const refresh = () => {
+  const refresh = async () => {
     setRefreshing(true);
     resetFilters();
-    window.setTimeout(() => {
-      setRefreshing(false);
-      pushToast(`${tabSingular[activeTab]} list refreshed successfully.`);
-    }, 550);
+    await loadTab(activeTab, false);
+    setRefreshing(false);
+    pushToast(`${tabSingular[activeTab]} list refreshed successfully.`);
   };
 
   const switchTab = (tab: CourseAdminTab) => {
@@ -241,25 +347,23 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
 
     const query = params.toString();
     router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
-
-    if (loadedTabs.has(tab)) return;
-    setTabLoading(true);
-    window.setTimeout(() => {
-      setLoadedTabs((prev) => new Set(prev).add(tab));
-      setTabLoading(false);
-    }, 500);
   };
 
-  const updateRowStatus = (rowId: string, status: Status) => {
-    if (activeTab === "courses") setCourses((prev) => prev.map((item) => (item.id === rowId ? { ...item, status } : item)));
-    if (activeTab === "classes") setClasses((prev) => prev.map((item) => (item.id === rowId ? { ...item, status } : item)));
-    if (activeTab === "categories") setCategories((prev) => prev.map((item) => (item.id === rowId ? { ...item, status } : item)));
+  const updateRowStatus = async (rowId: string, status: Status) => {
+    const response = await fetch(`${endpoints[activeTab]}/${rowId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
+    const payload = (await response.json().catch(() => ({}))) as ApiMutationResponse;
+    if (!response.ok || !payload.success) throw new Error(payload.message ?? "Unable to update status");
+    setRowsForTab(activeTab, rows.map((item) => (item.id === rowId ? { ...item, status } : item)));
+    return payload.message;
   };
 
-  const deleteRow = (rowId: string) => {
-    if (activeTab === "courses") setCourses((prev) => prev.filter((item) => item.id !== rowId));
-    if (activeTab === "classes") setClasses((prev) => prev.filter((item) => item.id !== rowId));
-    if (activeTab === "categories") setCategories((prev) => prev.filter((item) => item.id !== rowId));
+  const deleteRow = async (rowId: string) => {
+    const response = await fetch(`${endpoints[activeTab]}/${rowId}`, { method: "DELETE" });
+    const payload = (await response.json().catch(() => ({}))) as ApiMutationResponse;
+    if (!response.ok || !payload.success) throw new Error(payload.message ?? "Unable to delete item");
+    setRowsForTab(activeTab, rows.filter((item) => item.id !== rowId));
+    setSelectedIds((prev) => new Set([...prev].filter((id) => id !== rowId)));
+    return payload.message;
   };
 
   const filtered = useMemo(() => {
@@ -290,6 +394,20 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
   const paginated = filtered.slice((safePage - 1) * perPage, safePage * perPage);
   const pageButtons = Array.from({ length: totalPages }, (_, index) => index + 1);
   const createHref = `/dashboard/admin/courses/create/${kindFromTab(activeTab)}`;
+  const visibleIds = paginated.map((row) => row.id);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
+  const toggleRow = (rowId: string) => setSelectedIds((prev) => { const next = new Set(prev); if (next.has(rowId)) next.delete(rowId); else next.add(rowId); return next; });
+  const toggleVisible = () => setSelectedIds((prev) => { const next = new Set(prev); visibleIds.forEach((id) => { if (allVisibleSelected) next.delete(id); else next.add(id); }); return next; });
+  const bulkAction = (action: "delete" | "status", status?: Status) => runWithProcessing(`${action === "delete" ? "Deleting" : "Updating"} selected ${tabSingular[activeTab].toLowerCase()}s...`, action === "delete" ? "danger" : status === "trash" ? "warning" : "success", async () => {
+    const ids = [...selectedIds];
+    const response = await fetch(`${endpoints[activeTab]}/bulk`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids, action, status }) });
+    const payload = (await response.json().catch(() => ({}))) as ApiMutationResponse;
+    if (!response.ok || !payload.success) throw new Error(payload.message ?? "Bulk action failed");
+    if (action === "delete") setRowsForTab(activeTab, rows.filter((row) => !selectedIds.has(row.id)));
+    else if (status) setRowsForTab(activeTab, rows.map((row) => selectedIds.has(row.id) ? { ...row, status } : row));
+    setSelectedIds(new Set());
+    return payload.message;
+  }, "Bulk action completed.");
 
   return (
     <section className="space-y-5 p-2 sm:p-4" onClick={() => setOpenMenuId(null)}>
@@ -397,13 +515,23 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
           </div>
         </div>
 
-        {tabLoading && !loadedTabs.has(activeTab) ? (
+        {selectedIds.size > 0 && (
+          <div className="flex flex-col gap-3 border-b border-blue-100 bg-blue-50/70 p-3 text-sm text-blue-900 sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-semibold">{selectedIds.size} {tabSingular[activeTab].toLowerCase()}{selectedIds.size === 1 ? "" : "s"} selected.</span>
+            <div className="flex flex-wrap gap-2">
+              {(["public", "private", "draft", "trash"] as Status[]).map((status) => <button key={status} type="button" onClick={() => bulkAction("status", status)} className="rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:border-blue-500">Mark {filterLabel[status]}</button>)}
+              <button type="button" onClick={() => setConfirmAction({ title: `Delete selected ${tabSingular[activeTab]}s`, message: `Type DELETE in the next confirmation to permanently delete ${selectedIds.size} item(s).`, confirmText: "Delete", tone: "danger", verificationText: "DELETE", onConfirm: () => bulkAction("delete") })} className="rounded-full bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700">Delete selected</button>
+            </div>
+          </div>
+        )}
+
+        {(tabLoading || refreshing) ? (
           <LoadingRows />
         ) : (
           <div className="overflow-x-auto">
-            {activeTab === "courses" && <CoursesTable rows={paginated as CourseRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} />}
-            {activeTab === "classes" && <ClassesTable rows={paginated as ClassRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} />}
-            {activeTab === "categories" && <CategoriesTable rows={paginated as CategoryRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} />}
+            {activeTab === "courses" && <CoursesTable rows={paginated as CourseRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} selectedIds={selectedIds} toggleRow={toggleRow} toggleVisible={toggleVisible} allVisibleSelected={allVisibleSelected} />}
+            {activeTab === "classes" && <ClassesTable rows={paginated as ClassRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} selectedIds={selectedIds} toggleRow={toggleRow} toggleVisible={toggleVisible} allVisibleSelected={allVisibleSelected} />}
+            {activeTab === "categories" && <CategoriesTable rows={paginated as CategoryRow[]} safePage={safePage} perPage={perPage} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} setConfirmAction={setConfirmAction} runWithProcessing={runWithProcessing} updateRowStatus={updateRowStatus} deleteRow={deleteRow} selectedIds={selectedIds} toggleRow={toggleRow} toggleVisible={toggleVisible} allVisibleSelected={allVisibleSelected} />}
           </div>
         )}
 
@@ -411,7 +539,8 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
           <p>
             Showing {(safePage - 1) * perPage + (paginated.length ? 1 : 0)} to {(safePage - 1) * perPage + paginated.length} of {filtered.length} entries.
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="mr-2 flex items-center gap-2">Rows <select value={perPage} onChange={(event) => { setPerPage(Number(event.target.value)); setPage(1); }} className="rounded-md border border-gray-300 bg-white px-2 py-1 outline-none">{rowsPerPageOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>
             <button type="button" onClick={() => setPage((prev) => Math.max(1, prev - 1))} disabled={safePage === 1} className="cursor-pointer rounded-md border border-gray-300 p-2 disabled:cursor-not-allowed disabled:opacity-40">
               <FaArrowLeft />
             </button>
@@ -432,17 +561,25 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
           <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-2xl">
             <h3 className="text-lg font-semibold text-gray-900">{confirmAction.title}</h3>
             <p className="mt-2 text-sm text-gray-600">{confirmAction.message}</p>
+            {confirmAction.verificationText && (
+              <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Type {confirmAction.verificationText} to confirm
+                <input value={confirmInput} onChange={(event) => setConfirmInput(event.target.value)} className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium normal-case text-gray-900 outline-none focus:border-rose-500" />
+              </label>
+            )}
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmAction(null)} className="cursor-pointer rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              <button type="button" onClick={() => { setConfirmAction(null); setConfirmInput(""); }} className="cursor-pointer rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => {
+                  if (confirmAction.verificationText && confirmInput !== confirmAction.verificationText) return;
                   confirmAction.onConfirm();
                   setConfirmAction(null);
+                  setConfirmInput("");
                 }}
-                className={`cursor-pointer rounded-md px-4 py-2 text-sm font-semibold text-white ${confirmAction.tone === "danger" ? "bg-rose-600 hover:bg-rose-700" : "bg-orange-500 hover:bg-orange-600"}`}
+                disabled={Boolean(confirmAction.verificationText && confirmInput !== confirmAction.verificationText)} className={`cursor-pointer rounded-md px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${confirmAction.tone === "danger" ? "bg-rose-600 hover:bg-rose-700" : "bg-orange-500 hover:bg-orange-600"}`}
               >
                 {confirmAction.confirmText}
               </button>
@@ -454,8 +591,8 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
       {processing && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm">
           <div className="admin-processing-card flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
-            <FaSpinner className={`animate-spin ${processing.tone === "danger" ? "text-rose-600" : processing.tone === "warning" ? "text-orange-500" : "text-emerald-600"}`} />
-            {processing.label}
+            {processing.done ? <FaCheckCircle className="text-emerald-600" /> : <FaSpinner className={`animate-spin ${processing.tone === "danger" ? "text-rose-600" : processing.tone === "warning" ? "text-orange-500" : "text-emerald-600"}`} />}
+            {processing.done ? <span className="inline-flex items-center gap-2">{processing.label}<FaVolumeUp className="text-emerald-500" /></span> : processing.label}
           </div>
         </div>
       )}
@@ -489,9 +626,13 @@ type TableCommonProps = {
   openMenuId: string | null;
   setOpenMenuId: (id: string | null) => void;
   setConfirmAction: (action: ConfirmAction | null) => void;
-  runWithProcessing: (label: string, tone: OperationTone, action: () => void, message: string) => void;
-  updateRowStatus: (rowId: string, status: Status) => void;
-  deleteRow: (rowId: string) => void;
+  runWithProcessing: (label: string, tone: OperationTone, action: () => Promise<string | void> | string | void, message: string) => void;
+  updateRowStatus: (rowId: string, status: Status) => Promise<string | void>;
+  deleteRow: (rowId: string) => Promise<string | void>;
+  selectedIds: Set<string>;
+  toggleRow: (rowId: string) => void;
+  toggleVisible: () => void;
+  allVisibleSelected: boolean;
 };
 
 function CoursesTable({ rows, ...props }: TableCommonProps & { rows: CourseRow[] }) {
@@ -499,7 +640,7 @@ function CoursesTable({ rows, ...props }: TableCommonProps & { rows: CourseRow[]
     <table className="w-full min-w-[860px] text-left text-xs">
       <thead>
         <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
-          <th className="px-3 py-3">S.No</th>
+          <th className="px-3 py-3"><button type="button" onClick={props.toggleVisible} className="text-blue-600">{props.allVisibleSelected ? <FaCheckSquare /> : <FaSquare />}</button></th><th className="px-3 py-3">S.No</th>
           <th className="px-3 py-3">Name</th>
           <th className="px-3 py-3">Total Classes</th>
           <th className="px-3 py-3">Category</th>
@@ -509,7 +650,8 @@ function CoursesTable({ rows, ...props }: TableCommonProps & { rows: CourseRow[]
       </thead>
       <tbody>
         {rows.map((row, index) => (
-          <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50">
+          <tr key={row.id} onClick={() => props.toggleRow(row.id)} className={`cursor-pointer border-b last:border-b-0 hover:bg-gray-50 ${props.selectedIds.has(row.id) ? "bg-blue-50/60" : ""}`}>
+            <td className="px-3 py-3"><button type="button" onClick={(event) => { event.stopPropagation(); props.toggleRow(row.id); }} className="text-blue-600">{props.selectedIds.has(row.id) ? <FaCheckSquare /> : <FaSquare />}</button></td>
             <td className="px-3 py-3">{(props.safePage - 1) * props.perPage + index + 1}</td>
             <td className="px-3 py-3">
               <div className="font-semibold text-gray-900">{row.name}</div>
@@ -522,7 +664,7 @@ function CoursesTable({ rows, ...props }: TableCommonProps & { rows: CourseRow[]
             <td className="px-3 py-3">
               <StatusPill status={row.status} />
             </td>
-            <td className="relative px-3 py-3 text-right">
+            <td className="relative px-3 py-3 text-right" onClick={(event) => event.stopPropagation()}>
               <ActionMenu tab="courses" row={row} {...props} />
             </td>
           </tr>
@@ -537,7 +679,7 @@ function ClassesTable({ rows, ...props }: TableCommonProps & { rows: ClassRow[] 
     <table className="w-full min-w-[940px] text-left text-xs">
       <thead>
         <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
-          <th className="px-3 py-3">S.No</th>
+          <th className="px-3 py-3"><button type="button" onClick={props.toggleVisible} className="text-blue-600">{props.allVisibleSelected ? <FaCheckSquare /> : <FaSquare />}</button></th><th className="px-3 py-3">S.No</th>
           <th className="px-3 py-3">Name</th>
           <th className="px-3 py-3">Bookmarks</th>
           <th className="px-3 py-3">Comments</th>
@@ -548,7 +690,8 @@ function ClassesTable({ rows, ...props }: TableCommonProps & { rows: ClassRow[] 
       </thead>
       <tbody>
         {rows.map((row, index) => (
-          <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50">
+          <tr key={row.id} onClick={() => props.toggleRow(row.id)} className={`cursor-pointer border-b last:border-b-0 hover:bg-gray-50 ${props.selectedIds.has(row.id) ? "bg-blue-50/60" : ""}`}>
+            <td className="px-3 py-3"><button type="button" onClick={(event) => { event.stopPropagation(); props.toggleRow(row.id); }} className="text-blue-600">{props.selectedIds.has(row.id) ? <FaCheckSquare /> : <FaSquare />}</button></td>
             <td className="px-3 py-3">{(props.safePage - 1) * props.perPage + index + 1}</td>
             <td className="px-3 py-3">
               <div className="font-semibold text-gray-900">{row.name}</div>
@@ -560,7 +703,7 @@ function ClassesTable({ rows, ...props }: TableCommonProps & { rows: ClassRow[] 
             <td className="px-3 py-3">
               <StatusPill status={row.status} />
             </td>
-            <td className="relative px-3 py-3 text-right">
+            <td className="relative px-3 py-3 text-right" onClick={(event) => event.stopPropagation()}>
               <ActionMenu tab="classes" row={row} {...props} />
             </td>
           </tr>
@@ -575,7 +718,7 @@ function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: Category
     <table className="w-full min-w-[820px] text-left text-xs">
       <thead>
         <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
-          <th className="px-3 py-3">S.No</th>
+          <th className="px-3 py-3"><button type="button" onClick={props.toggleVisible} className="text-blue-600">{props.allVisibleSelected ? <FaCheckSquare /> : <FaSquare />}</button></th><th className="px-3 py-3">S.No</th>
           <th className="px-3 py-3">Name</th>
           <th className="px-3 py-3">Total Courses</th>
           <th className="px-3 py-3">Total Classes</th>
@@ -585,7 +728,8 @@ function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: Category
       </thead>
       <tbody>
         {rows.map((row, index) => (
-          <tr key={row.id} className="border-b last:border-b-0 hover:bg-gray-50">
+          <tr key={row.id} onClick={() => props.toggleRow(row.id)} className={`cursor-pointer border-b last:border-b-0 hover:bg-gray-50 ${props.selectedIds.has(row.id) ? "bg-blue-50/60" : ""}`}>
+            <td className="px-3 py-3"><button type="button" onClick={(event) => { event.stopPropagation(); props.toggleRow(row.id); }} className="text-blue-600">{props.selectedIds.has(row.id) ? <FaCheckSquare /> : <FaSquare />}</button></td>
             <td className="px-3 py-3">{(props.safePage - 1) * props.perPage + index + 1}</td>
             <td className="px-3 py-3">
               <div className="font-semibold text-gray-900">{row.name}</div>
@@ -596,7 +740,7 @@ function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: Category
             <td className="px-3 py-3">
               <StatusPill status={row.status} />
             </td>
-            <td className="relative px-3 py-3 text-right">
+            <td className="relative px-3 py-3 text-right" onClick={(event) => event.stopPropagation()}>
               <ActionMenu tab="categories" row={row} {...props} />
             </td>
           </tr>
@@ -643,6 +787,7 @@ function ActionMenu({ tab, row, openMenuId, setOpenMenuId, setConfirmAction, run
                   message: `This will permanently remove this ${itemName.toLowerCase()}. This action cannot be undone.`,
                   confirmText: "Delete",
                   tone: "danger",
+                  verificationText: "DELETE",
                   onConfirm: () => runWithProcessing(`Deleting ${itemName.toLowerCase()}...`, "danger", () => deleteRow(row.id), `${itemName} deleted successfully.`),
                 });
                 setOpenMenuId(null);
