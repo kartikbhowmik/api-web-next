@@ -18,12 +18,13 @@ import {
   FaPlayCircle,
   FaSave,
   FaSpinner,
+  FaVolumeUp,
   FaTimes,
 } from "react-icons/fa";
 
 export type CourseEditorKind = "course" | "class" | "category";
 
-type Status = "public" | "private" | "draft";
+type Status = "public" | "private" | "draft" | "trash";
 
 type CourseFormState = {
   name: string;
@@ -119,12 +120,34 @@ function toNumber(value: string) {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
 
+
+function playSuccessSound() {
+  try {
+    const AudioContextCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextCtor) return;
+    const audio = new AudioContextCtor();
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(660, audio.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(990, audio.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.001, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.08, audio.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.28);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start();
+    osc.stop(audio.currentTime + 0.3);
+  } catch {}
+}
+
 export default function CourseEditorForm({ kind, mode, initialValues, entityId }: CourseEditorFormProps) {
   const router = useRouter();
   const defaultValues = kind === "course" ? courseDefaults : kind === "class" ? classDefaults : categoryDefaults;
   const [form, setForm] = useState({ ...defaultValues, ...initialValues });
   const [slugEdited, setSlugEdited] = useState(Boolean(initialValues?.slug));
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
@@ -200,9 +223,13 @@ export default function CourseEditorForm({ kind, mode, initialValues, entityId }
         setApiError(payload.message ?? `Unable to save ${title.toLowerCase()}.`);
         return;
       }
-      setToast(payload.message ?? `${title} ${mode === "create" ? "created" : "updated"} successfully.`);
+      const message = payload.message ?? `${title} ${mode === "create" ? "created" : "updated"} successfully.`;
+      setSaved(true);
+      setToast(message);
+      playSuccessSound();
+      window.sessionStorage.setItem("courses:toast", message);
       router.refresh();
-      window.setTimeout(() => setToast(null), 2800);
+      window.setTimeout(() => router.push(`/dashboard/admin/courses${kind === "category" ? "?tab=categories" : kind === "class" ? "?tab=classes" : ""}`), 1200);
     } catch {
       setApiError(`Network error while saving ${title.toLowerCase()}. Please try again.`);
     } finally {
@@ -242,10 +269,11 @@ export default function CourseEditorForm({ kind, mode, initialValues, entityId }
       {kind === "class" && "title" in form && <ClassFields form={form as ClassFormState} errors={errors} notesList={notesList} slugEdited={slugEdited} setSlugEdited={setSlugEdited} updateField={updateField} />}
       {kind === "category" && "name" in form && <CategoryFields form={form as CategoryFormState} errors={errors} slugEdited={slugEdited} setSlugEdited={setSlugEdited} updateField={updateField} />}
 
-      {saving && (
+      {(saving || saved) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/70 p-4 backdrop-blur-sm">
-          <div className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
-            <FaSpinner className="animate-spin text-blue-600" /> Saving {title.toLowerCase()}...
+          <div className="admin-processing-card flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-semibold text-gray-800 shadow-2xl">
+            {saved ? <FaCheckCircle className="text-emerald-600" /> : <FaSpinner className="animate-spin text-blue-600" />}
+            {saved ? <span className="inline-flex items-center gap-2">Success! Redirecting<FaVolumeUp className="text-emerald-500" /></span> : `Saving ${title.toLowerCase()}...`}
           </div>
         </div>
       )}
