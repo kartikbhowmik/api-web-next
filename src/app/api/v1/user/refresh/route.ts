@@ -1,15 +1,14 @@
-import crypto from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getEnv } from "@/lib/env";
 import { signJwt, verifyJwt } from "@/lib/jwt";
+import { hashToken, verifyTokenHash } from "@/lib/security";
 import { User, type IUser } from "@/models/User";
 
-const ACCESS_TOKEN_COOKIE_NAME = "access_token";
-const REFRESH_TOKEN_COOKIE_NAME = "refresh_token";
-const LEGACY_ACCESS_TOKEN_COOKIE_NAME = "accessToken";
-const LEGACY_REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
-const REFRESH_TOKEN_COOKIE_NAMES = [REFRESH_TOKEN_COOKIE_NAME, LEGACY_REFRESH_TOKEN_COOKIE_NAME] as const;
+const ACCESS_TOKEN_COOKIE_NAME = "accessToken";
+const REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
+const ACCESS_TOKEN_COOKIE_NAMES = [ACCESS_TOKEN_COOKIE_NAME, "access_token"] as const;
+const REFRESH_TOKEN_COOKIE_NAMES = [REFRESH_TOKEN_COOKIE_NAME, "refresh_token"] as const;
 
 type RefreshPayload = {
   id?: string;
@@ -19,7 +18,6 @@ type RefreshPayload = {
 type RefreshableUser = IUser & {
   _id: unknown;
   refresh_token_hash?: string | null;
-  save: () => Promise<unknown>;
 };
 
 function readFirstCookie(request: NextRequest, names: readonly string[]) {
@@ -34,27 +32,17 @@ function readFirstCookie(request: NextRequest, names: readonly string[]) {
   return undefined;
 }
 
-function sha256(token: string) {
-  return crypto.createHash("sha256").update(token).digest("hex");
-}
-
-async function findUserByHashedRefreshToken(hashedRefreshToken: string) {
+async function findRefreshableUser(userId: string) {
   await connectToDatabase();
 
-  return User.findOne({ refresh_token_hash: hashedRefreshToken }).select("+refresh_token_hash") as Promise<RefreshableUser | null>;
+  return User.findOne({ _id: userId, status: "active" }).select("+refresh_token_hash") as Promise<RefreshableUser | null>;
 }
 
-async function updateUserRefreshToken(userId: unknown, newHashedRefreshToken: string) {
-  await connectToDatabase();
-
-  await User.updateOne(
-    { _id: userId },
-    { $set: { refresh_token_hash: newHashedRefreshToken } }
-  );
-}
-
-function unauthorizedResponse(message = "Invalid or expired refresh token") {
-  const response = NextResponse.json(
+function unauthorizedResponse(request?: NextRequest, message = "Invalid or expired refresh token") {
+  const returnTo = request?.nextUrl.searchParams.get("returnTo");
+  const response = request && returnTo?.startsWith("/") && !returnTo.startsWith("//")
+    ? NextResponse.redirect(new URL("/user/login?auth=required", request.url))
+    : NextResponse.json(
     {
       success: false,
       message,
@@ -66,18 +54,18 @@ function unauthorizedResponse(message = "Invalid or expired refresh token") {
   return response;
 }
 
-function cookieOptions(maxAge: number) {
+function cookieOptions(maxAge: number, sameSite: "lax" | "strict" = "strict") {
   return {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "strict" as const,
+    sameSite,
     path: "/",
     maxAge,
   };
 }
 
 function clearAuthCookies(response: NextResponse) {
-  for (const name of [ACCESS_TOKEN_COOKIE_NAME, REFRESH_TOKEN_COOKIE_NAME, LEGACY_ACCESS_TOKEN_COOKIE_NAME, LEGACY_REFRESH_TOKEN_COOKIE_NAME]) {
+  for (const name of [...ACCESS_TOKEN_COOKIE_NAMES, ...REFRESH_TOKEN_COOKIE_NAMES]) {
     response.cookies.set({
       name,
       value: "",
@@ -92,7 +80,7 @@ function setAuthCookies(response: NextResponse, accessToken: string, refreshToke
   response.cookies.set({
     name: ACCESS_TOKEN_COOKIE_NAME,
     value: accessToken,
-    ...cookieOptions(env.ACCESS_COOKIE_MAX_AGE_SECONDS),
+    ...cookieOptions(env.ACCESS_COOKIE_MAX_AGE_SECONDS, "lax"),
   });
 
   response.cookies.set({
@@ -101,24 +89,20 @@ function setAuthCookies(response: NextResponse, accessToken: string, refreshToke
     ...cookieOptions(env.REFRESH_COOKIE_MAX_AGE_SECONDS),
   });
 
-  // Keep these for compatibility with the existing login/logout routes until they are migrated.
-  response.cookies.set({
-    name: LEGACY_ACCESS_TOKEN_COOKIE_NAME,
-    value: accessToken,
-    ...cookieOptions(env.ACCESS_COOKIE_MAX_AGE_SECONDS),
-  });
-
-  response.cookies.set({
-    name: LEGACY_REFRESH_TOKEN_COOKIE_NAME,
-    value: refreshToken,
-    ...cookieOptions(env.REFRESH_COOKIE_MAX_AGE_SECONDS),
-  });
+  // Remove older snake_case cookies so only one token pair remains authoritative.
+  for (const staleCookieName of ["access_token", "refresh_token"] as const) {
+    response.cookies.set({
+      name: staleCookieName,
+      value: "",
+      ...cookieOptions(0),
+    });
+  }
 }
 
 function successResponse(request: NextRequest) {
   const returnTo = request.nextUrl.searchParams.get("returnTo");
 
-  if (returnTo?.startsWith("/")) {
+  if (returnTo?.startsWith("/") && !returnTo.startsWith("//")) {
     return NextResponse.redirect(new URL(returnTo, request.url));
   }
 
@@ -134,26 +118,31 @@ function successResponse(request: NextRequest) {
 async function handleRefresh(request: NextRequest) {
   try {
     const env = getEnv();
-    const refreshToken = readFirstCookie(request, REFRESH_TOKEN_COOKIE_NAMES);
+    const incomingRefreshToken = readFirstCookie(request, REFRESH_TOKEN_COOKIE_NAMES);
 
-    if (!refreshToken) {
-      return unauthorizedResponse("Refresh token is required");
+    if (!incomingRefreshToken) {
+      return unauthorizedResponse(request, "Refresh token is required");
     }
 
     const refreshPayload = verifyJwt({
-      token: refreshToken,
+      token: incomingRefreshToken,
       secret: env.JWT_REFRESH_SECRET,
     }) as RefreshPayload;
 
     if (!refreshPayload.id || refreshPayload.tokenType !== "refresh") {
-      return unauthorizedResponse();
+      return unauthorizedResponse(request);
     }
 
-    const hashedIncomingRefreshToken = sha256(refreshToken);
-    const user = await findUserByHashedRefreshToken(hashedIncomingRefreshToken);
+    const user = await findRefreshableUser(refreshPayload.id);
 
-    if (!user || String(user._id) !== refreshPayload.id) {
-      return unauthorizedResponse();
+    if (!user?.refresh_token_hash || String(user._id) !== refreshPayload.id) {
+      return unauthorizedResponse(request);
+    }
+
+    const isRefreshTokenValid = await verifyTokenHash(incomingRefreshToken, user.refresh_token_hash);
+
+    if (!isRefreshTokenValid) {
+      return unauthorizedResponse(request);
     }
 
     const jwtPayload = {
@@ -166,23 +155,25 @@ async function handleRefresh(request: NextRequest) {
     const accessToken = signJwt({
       payload: jwtPayload,
       secret: env.JWT_ACCESS_SECRET,
-      expiresIn: "15m",
+      expiresIn: env.JWT_ACCESS_EXPIRES_IN,
     });
 
     const refreshTokenRotation = signJwt({
       payload: { id: String(user._id), tokenType: "refresh" },
       secret: env.JWT_REFRESH_SECRET,
-      expiresIn: "30d",
+      expiresIn: env.JWT_REFRESH_EXPIRES_IN,
     });
 
-    await updateUserRefreshToken(user._id, sha256(refreshTokenRotation.token));
+    user.refresh_token_hash = await hashToken(refreshTokenRotation.token);
+    user.last_login = new Date();
+    await user.save();
 
     const response = successResponse(request);
     setAuthCookies(response, accessToken.token, refreshTokenRotation.token);
 
     return response;
   } catch {
-    return unauthorizedResponse();
+    return unauthorizedResponse(request);
   }
 }
 
