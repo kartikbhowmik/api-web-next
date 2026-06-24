@@ -9,6 +9,12 @@ const CourseCategorySchema = new Schema(
       trim: true,
     },
 
+    icon: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
     slug: {
       type: String,
       required: true,
