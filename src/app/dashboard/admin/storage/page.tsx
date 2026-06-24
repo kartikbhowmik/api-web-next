@@ -498,15 +498,11 @@ export default function UploadsAdminPage() {
   const playDoneSound = useCallback(() => {
     void (async () => {
       try {
-        const response = await fetch(`/api/v1/s3/get-file?key=${encodeURIComponent("public/development/done.mp3")}`);
-        if (!response.ok) return;
-        const data = (await response.json()) as { url?: string };
-        if (!data.url) return;
-        const audio = new Audio(data.url);
+        const audio = new Audio("https://solvedpyqs.s3.ap-south-1.amazonaws.com/public/development/done.mp3");
         audio.volume = 0.45;
         await audio.play();
       } catch {
-        // Browser autoplay rules or unavailable audio should not block completion UI.
+        // Browser autoplay rules should not block completion UI.
       }
     })();
   }, []);

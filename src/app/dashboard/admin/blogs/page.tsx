@@ -313,15 +313,11 @@ export default function BlogsAdminPage() {
   const playDoneSound = useCallback(() => {
     void (async () => {
       try {
-        const response = await fetch(`/api/v1/s3/get-file?key=${encodeURIComponent("public/development/done.mp3")}`);
-        if (!response.ok) return;
-        const data = (await response.json()) as { url?: string };
-        if (!data.url) return;
-        const audio = new Audio(data.url);
+        const audio = new Audio("https://solvedpyqs.s3.ap-south-1.amazonaws.com/public/development/done.mp3");
         audio.volume = 0.45;
         await audio.play();
       } catch {
-        // Browsers can block audio or S3 can be unavailable; the success UI should still complete.
+        // Browsers can block audio; the success UI should still complete.
       }
     })();
   }, []);
