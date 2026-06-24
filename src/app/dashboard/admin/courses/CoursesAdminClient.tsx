@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
+import Image from "next/image";
 import Link from "next/link";
 import { extractApiError } from "@/lib/api-client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -18,6 +19,7 @@ import {
   FaFolder,
   FaGlobeAsia,
   FaGraduationCap,
+  FaImage,
   FaLayerGroup,
   FaLock,
   FaPlus,
@@ -61,6 +63,8 @@ type CategoryRow = {
   id: string;
   name: string;
   slug: string;
+  icon: string;
+  createdAt: string;
   totalCourses: number;
   totalClasses: number;
   status: Status;
@@ -127,31 +131,6 @@ const statusColor: Record<Status, string> = {
   trash: "bg-rose-50 text-rose-700 ring-rose-200",
 };
 
-const coursesSeed: CourseRow[] = [
-  { id: "course-1", name: "Complete Maths Foundation", slug: "complete-maths-foundation", totalClasses: 42, category: "Maths", status: "public" },
-  { id: "course-2", name: "Reasoning Master Batch", slug: "reasoning-master-batch", totalClasses: 36, category: "Reasoning", status: "public" },
-  { id: "course-3", name: "GK-GS Exam Booster", slug: "gk-gs-exam-booster", totalClasses: 28, category: "GK-GS", status: "private" },
-  { id: "course-4", name: "Hindi Grammar Crash Course", slug: "hindi-grammar-crash-course", totalClasses: 18, category: "Hindi", status: "draft" },
-  { id: "course-5", name: "English Vocabulary Sprint", slug: "english-vocabulary-sprint", totalClasses: 22, category: "English", status: "trash" },
-  { id: "course-6", name: "SSC Maths Revision", slug: "ssc-maths-revision", totalClasses: 15, category: "Maths", status: "public" },
-];
-
-const classesSeed: ClassRow[] = [
-  { id: "class-1", name: "Number System Basics", slug: "number-system-basics", totalBookmarks: 143, totalComments: 26, courseName: "Complete Maths Foundation", status: "public" },
-  { id: "class-2", name: "Coding Decoding Tricks", slug: "coding-decoding-tricks", totalBookmarks: 98, totalComments: 13, courseName: "Reasoning Master Batch", status: "public" },
-  { id: "class-3", name: "Indian Polity Overview", slug: "indian-polity-overview", totalBookmarks: 77, totalComments: 9, courseName: "GK-GS Exam Booster", status: "private" },
-  { id: "class-4", name: "Sandhi Practice Set", slug: "sandhi-practice-set", totalBookmarks: 41, totalComments: 4, courseName: "Hindi Grammar Crash Course", status: "draft" },
-  { id: "class-5", name: "Phrasal Verbs Drill", slug: "phrasal-verbs-drill", totalBookmarks: 65, totalComments: 8, courseName: "English Vocabulary Sprint", status: "trash" },
-];
-
-const categoriesSeed: CategoryRow[] = [
-  { id: "category-1", name: "Maths", slug: "maths", totalCourses: 8, totalClasses: 132, status: "public" },
-  { id: "category-2", name: "Reasoning", slug: "reasoning", totalCourses: 6, totalClasses: 94, status: "public" },
-  { id: "category-3", name: "GK-GS", slug: "gk-gs", totalCourses: 5, totalClasses: 88, status: "private" },
-  { id: "category-4", name: "Hindi", slug: "hindi", totalCourses: 3, totalClasses: 43, status: "draft" },
-  { id: "category-5", name: "English", slug: "english", totalCourses: 4, totalClasses: 57, status: "trash" },
-];
-
 const validTabs = new Set<CourseAdminTab>(["courses", "classes", "categories"]);
 
 function slugify(value: string) {
@@ -192,7 +171,7 @@ function rowSearchBlob(tab: CourseAdminTab, row: Row) {
   }
 
   const category = row as CategoryRow;
-  return [category.name, category.slug, category.status].join(" ").toLowerCase();
+  return [category.name, category.slug, category.icon, category.status].join(" ").toLowerCase();
 }
 
 
@@ -229,7 +208,7 @@ function mapApiRow(tab: CourseAdminTab, item: ApiItem): Row {
   const status = (item.status ?? "draft") as Status;
   if (tab === "courses") return { id, name: asString(item.name), slug: asString(item.slug), totalClasses: asNumber(item.total_classes), category: relationName(item.category), status };
   if (tab === "classes") return { id, name: asString(item.title ?? item.name), slug: asString(item.slug), totalBookmarks: asNumber(item.total_bookmarks), totalComments: asNumber(item.total_comments), courseName: relationName(item.course_id, "No course"), status };
-  return { id, name: asString(item.name), slug: asString(item.slug), totalCourses: asNumber(item.total_courses), totalClasses: asNumber(item.total_classes), status };
+  return { id, name: asString(item.name), slug: asString(item.slug), icon: asString(item.icon), createdAt: asString(item.createdAt ?? item.created_at), totalCourses: asNumber(item.total_courses), totalClasses: asNumber(item.total_classes), status };
 }
 
 
@@ -251,8 +230,8 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
   const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [activeCategory, setActiveCategory] = useState<CategoryRow | null>(null);
-  const [categoryModal, setCategoryModal] = useState<{ id: string | null; name: string; slug: string; status: Status; totalCourses: number; totalClasses: number } | null>(null);
-  const [categoryErrors, setCategoryErrors] = useState<{ name?: string; slug?: string }>({});
+  const [categoryModal, setCategoryModal] = useState<{ id: string | null; name: string; slug: string; icon: string; status: Status; totalCourses: number; totalClasses: number } | null>(null);
+  const [categoryErrors, setCategoryErrors] = useState<{ name?: string; icon?: string; slug?: string }>({});
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [confirmInput, setConfirmInput] = useState("");
   const [processing, setProcessing] = useState<{ label: string; tone: OperationTone; done?: boolean } | null>(null);
@@ -281,8 +260,8 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
       setRowsForTab(tab, (payload.data ?? []).map((item) => mapApiRow(tab, item)));
       setLoadedTabs((prev) => new Set(prev).add(tab));
     } catch (error) {
-      setRowsForTab(tab, tab === "courses" ? coursesSeed : tab === "classes" ? classesSeed : categoriesSeed);
-      pushToast(error instanceof Error ? error.message : "Unable to load data. Showing sample rows.", "warning");
+      setRowsForTab(tab, []);
+      pushToast(error instanceof Error ? error.message : "Unable to load data.", "warning");
     } finally {
       if (showLoader) setTabLoading(false);
     }
@@ -318,15 +297,11 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
   const playDoneSound = useCallback(() => {
     void (async () => {
       try {
-        const response = await fetch(`/api/v1/s3/get-file?key=${encodeURIComponent("public/development/done.mp3")}`);
-        if (!response.ok) return;
-        const data = (await response.json()) as { url?: string };
-        if (!data.url) return;
-        const audio = new Audio(data.url);
+        const audio = new Audio("https://solvedpyqs.s3.ap-south-1.amazonaws.com/public/development/done.mp3");
         audio.volume = 0.45;
         await audio.play();
       } catch {
-        // Browsers can block audio or S3 can be unavailable; the success UI should still complete.
+        // Browsers can block audio; the success UI should still complete.
       }
     })();
   }, []);
@@ -339,12 +314,15 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
 
   const validateCategoryForm = () => {
     if (!categoryModal) return false;
-    const nextErrors: { name?: string; slug?: string } = {};
+    const nextErrors: { name?: string; icon?: string; slug?: string } = {};
     const trimmedName = categoryModal.name.trim();
+    const trimmedIcon = categoryModal.icon.trim();
     const trimmedSlug = categoryModal.slug.trim();
 
     if (!trimmedName) nextErrors.name = "Name is required.";
     if (trimmedName.length > 100) nextErrors.name = "Name must be 100 characters or less.";
+    if (!trimmedIcon) nextErrors.icon = "Icon is required.";
+    if (trimmedIcon.length > 300) nextErrors.icon = "Icon must be 300 characters or less.";
     if (!trimmedSlug) nextErrors.slug = "Slug is required.";
     if (trimmedSlug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trimmedSlug)) nextErrors.slug = "Slug must be lowercase with hyphens only.";
     if (categories.some((item) => item.slug.toLowerCase() === trimmedSlug.toLowerCase() && item.id !== categoryModal.id)) nextErrors.slug = "Slug already exists.";
@@ -362,6 +340,7 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
       const payload = {
         name: categoryModal.name.trim(),
         slug: categoryModal.slug.trim(),
+        icon: categoryModal.icon.trim(),
         total_courses: categoryModal.totalCourses,
         total_classes: categoryModal.totalClasses,
         status: categoryModal.status,
@@ -382,9 +361,9 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
       finishProcessing(`Category ${isEdit ? "updated" : "created"}`, "success");
     } catch (error) {
       const apiError = extractApiError(error);
-      const nextErrors: { name?: string; slug?: string } = {};
+      const nextErrors: { name?: string; icon?: string; slug?: string } = {};
       apiError.errors.forEach((item) => {
-        if (item.field === "name" || item.field === "slug") nextErrors[item.field] = item.message;
+        if (item.field === "name" || item.field === "icon" || item.field === "slug") nextErrors[item.field] = item.message;
       });
       setCategoryErrors(nextErrors);
       pushToast(apiError.message, "danger");
@@ -614,7 +593,7 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
 
             <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto">
               {activeTab === "categories" ? (
-                <button type="button" onClick={() => { setCategoryErrors({}); setCategoryModal({ id: null, name: "", slug: "", status: "draft", totalCourses: 0, totalClasses: 0 }); }} className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto">
+                <button type="button" onClick={() => { setCategoryErrors({}); setCategoryModal({ id: null, name: "", slug: "", icon: "", status: "draft", totalCourses: 0, totalClasses: 0 }); }} className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto">
                   <FaPlus /> Create Category
                 </button>
               ) : (
@@ -687,7 +666,9 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
             </div>
             <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               <p><span className="font-semibold">Name:</span> {activeCategory.name}</p>
+              <p><span className="font-semibold">Icon:</span> <CategoryIcon value={activeCategory.icon} /></p>
               <p><span className="font-semibold">Slug:</span> {activeCategory.slug}</p>
+              <p><span className="font-semibold">Date:</span> {formatRelativeDate(activeCategory.createdAt)}</p>
               <p><span className="font-semibold">Total Courses:</span> {activeCategory.totalCourses}</p>
               <p><span className="font-semibold">Total Classes:</span> {activeCategory.totalClasses}</p>
               <p><span className="font-semibold">Status:</span> {filterLabel[activeCategory.status]}</p>
@@ -718,6 +699,18 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
                   className={`w-full rounded-md border p-2 text-sm ${categoryErrors.name ? "border-rose-500" : "border-gray-300"}`}
                 />
                 {categoryErrors.name && <p className="mt-1 text-xs text-rose-600">{categoryErrors.name}</p>}
+              </div>
+              <div>
+                <input
+                  value={categoryModal.icon}
+                  onChange={(event) => {
+                    setCategoryModal({ ...categoryModal, icon: event.target.value });
+                    if (categoryErrors.icon) setCategoryErrors((prev) => ({ ...prev, icon: undefined }));
+                  }}
+                  placeholder="Icon (emoji, class, or URL)"
+                  className={`w-full rounded-md border p-2 text-sm ${categoryErrors.icon ? "border-rose-500" : "border-gray-300"}`}
+                />
+                {categoryErrors.icon && <p className="mt-1 text-xs text-rose-600">{categoryErrors.icon}</p>}
               </div>
               <div>
                 <input
@@ -842,8 +835,8 @@ type TableCommonProps = {
   toggleVisible: () => void;
   allVisibleSelected: boolean;
   setActiveCategory?: (row: CategoryRow | null) => void;
-  setCategoryModal?: (modal: { id: string | null; name: string; slug: string; status: Status; totalCourses: number; totalClasses: number } | null) => void;
-  setCategoryErrors?: (errors: { name?: string; slug?: string }) => void;
+  setCategoryModal?: (modal: { id: string | null; name: string; slug: string; icon: string; status: Status; totalCourses: number; totalClasses: number } | null) => void;
+  setCategoryErrors?: (errors: { name?: string; icon?: string; slug?: string }) => void;
 };
 
 function CoursesTable({ rows, ...props }: TableCommonProps & { rows: CourseRow[] }) {
@@ -934,20 +927,23 @@ function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: Category
       <thead>
         <tr className="border-b bg-gray-50 text-xs uppercase text-gray-500">
           <th className="px-3 py-3"><input type="checkbox" aria-label="Select all visible rows" checked={props.allVisibleSelected} onChange={props.toggleVisible} className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600" /></th><th className="px-3 py-3">S.No</th>
+          <th className="px-3 py-3">Icon</th>
           <th className="px-3 py-3">Name</th>
           <th className="px-3 py-3">Total Courses</th>
           <th className="px-3 py-3">Total Classes</th>
           <th className="px-3 py-3">Status</th>
+          <th className="px-3 py-3">Date</th>
           <th className="px-3 py-3 text-right">Actions</th>
         </tr>
       </thead>
       <tbody>
         {rows.length === 0 ? (
-          <tr><td colSpan={7}><EmptyTableState icon={FaFolder} title="No category available" description="Create your first course category and it will appear here with status and usage details." /></td></tr>
+          <tr><td colSpan={9}><EmptyTableState icon={FaFolder} title="No category available" description="Create your first course category and it will appear here with status and usage details." /></td></tr>
         ) : rows.map((row, index) => (
           <tr key={row.id} onClick={() => props.toggleRow(row.id)} className={`cursor-pointer border-b last:border-b-0 hover:bg-gray-50 ${props.selectedIds.has(row.id) ? "bg-blue-50/60" : ""}`}>
             <td className="px-3 py-3"><input type="checkbox" aria-label={`Select ${row.name}`} checked={props.selectedIds.has(row.id)} onChange={(event) => { event.stopPropagation(); props.toggleRow(row.id); }} onClick={(event) => event.stopPropagation()} className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600" /></td>
             <td className="px-3 py-3">{(props.safePage - 1) * props.perPage + index + 1}</td>
+            <td className="px-3 py-3"><CategoryIcon value={row.icon} /></td>
             <td className="px-3 py-3">
               <div className="font-semibold text-gray-900">{row.name}</div>
               <div className="text-xs text-gray-500">{row.slug}</div>
@@ -957,6 +953,7 @@ function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: Category
             <td className="px-3 py-3">
               <StatusPill status={row.status} />
             </td>
+            <td className="px-3 py-3 text-gray-600">{formatRelativeDate(row.createdAt)}</td>
             <td className="relative px-3 py-3 text-right" onClick={(event) => event.stopPropagation()}>
               <ActionMenu tab="categories" row={row} {...props} />
             </td>
@@ -965,6 +962,29 @@ function CategoriesTable({ rows, ...props }: TableCommonProps & { rows: Category
       </tbody>
     </table>
   );
+}
+
+function CategoryIcon({ value }: { value: string }) {
+  const trimmed = value.trim();
+  if (!trimmed) return <span className="grid h-9 w-9 place-items-center rounded-lg bg-slate-100 text-slate-400"><FaImage /></span>;
+  if (/^https?:\/\//i.test(trimmed)) return <Image src={trimmed} alt="Category icon" width={36} height={36} unoptimized className="h-9 w-9 rounded-lg object-cover" />;
+  return <span className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg bg-blue-50 px-2 text-lg text-blue-700">{trimmed}</span>;
+}
+
+function formatRelativeDate(value: string) {
+  const time = new Date(value).getTime();
+  if (!Number.isFinite(time)) return "—";
+  const seconds = Math.max(0, Math.floor((Date.now() - time) / 1000));
+  if (seconds < 10) return "now";
+  if (seconds < 60) return `${seconds}s ago`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days}d ago`;
+  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(time));
 }
 
 function EmptyTableState({ icon: Icon, title, description }: { icon: typeof FaFolder; title: string; description: string }) {
@@ -1021,7 +1041,7 @@ function ActionMenu({ tab, row, openMenuId, setOpenMenuId, setConfirmAction, run
               onClick={() => {
                 const category = row as CategoryRow;
                 setCategoryErrors?.({});
-                setCategoryModal?.({ id: category.id, name: category.name, slug: category.slug, status: category.status, totalCourses: category.totalCourses, totalClasses: category.totalClasses });
+                setCategoryModal?.({ id: category.id, name: category.name, slug: category.slug, icon: category.icon, status: category.status, totalCourses: category.totalCourses, totalClasses: category.totalClasses });
                 setOpenMenuId(null);
               }}
               className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-emerald-600 hover:bg-emerald-50"
