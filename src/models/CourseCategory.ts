@@ -11,8 +11,8 @@ const CourseCategorySchema = new Schema(
 
     icon: {
       type: String,
+      required: true,
       trim: true,
-      default: "",
     },
 
     slug: {

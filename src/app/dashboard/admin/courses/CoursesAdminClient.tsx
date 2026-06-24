@@ -231,7 +231,7 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [activeCategory, setActiveCategory] = useState<CategoryRow | null>(null);
   const [categoryModal, setCategoryModal] = useState<{ id: string | null; name: string; slug: string; icon: string; status: Status; totalCourses: number; totalClasses: number } | null>(null);
-  const [categoryErrors, setCategoryErrors] = useState<{ name?: string; slug?: string }>({});
+  const [categoryErrors, setCategoryErrors] = useState<{ name?: string; icon?: string; slug?: string }>({});
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [confirmInput, setConfirmInput] = useState("");
   const [processing, setProcessing] = useState<{ label: string; tone: OperationTone; done?: boolean } | null>(null);
@@ -314,12 +314,15 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
 
   const validateCategoryForm = () => {
     if (!categoryModal) return false;
-    const nextErrors: { name?: string; slug?: string } = {};
+    const nextErrors: { name?: string; icon?: string; slug?: string } = {};
     const trimmedName = categoryModal.name.trim();
+    const trimmedIcon = categoryModal.icon.trim();
     const trimmedSlug = categoryModal.slug.trim();
 
     if (!trimmedName) nextErrors.name = "Name is required.";
     if (trimmedName.length > 100) nextErrors.name = "Name must be 100 characters or less.";
+    if (!trimmedIcon) nextErrors.icon = "Icon is required.";
+    if (trimmedIcon.length > 300) nextErrors.icon = "Icon must be 300 characters or less.";
     if (!trimmedSlug) nextErrors.slug = "Slug is required.";
     if (trimmedSlug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trimmedSlug)) nextErrors.slug = "Slug must be lowercase with hyphens only.";
     if (categories.some((item) => item.slug.toLowerCase() === trimmedSlug.toLowerCase() && item.id !== categoryModal.id)) nextErrors.slug = "Slug already exists.";
@@ -358,9 +361,9 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
       finishProcessing(`Category ${isEdit ? "updated" : "created"}`, "success");
     } catch (error) {
       const apiError = extractApiError(error);
-      const nextErrors: { name?: string; slug?: string } = {};
+      const nextErrors: { name?: string; icon?: string; slug?: string } = {};
       apiError.errors.forEach((item) => {
-        if (item.field === "name" || item.field === "slug") nextErrors[item.field] = item.message;
+        if (item.field === "name" || item.field === "icon" || item.field === "slug") nextErrors[item.field] = item.message;
       });
       setCategoryErrors(nextErrors);
       pushToast(apiError.message, "danger");
@@ -700,10 +703,14 @@ export default function CoursesAdminClient({ initialTab }: CoursesAdminClientPro
               <div>
                 <input
                   value={categoryModal.icon}
-                  onChange={(event) => setCategoryModal({ ...categoryModal, icon: event.target.value })}
+                  onChange={(event) => {
+                    setCategoryModal({ ...categoryModal, icon: event.target.value });
+                    if (categoryErrors.icon) setCategoryErrors((prev) => ({ ...prev, icon: undefined }));
+                  }}
                   placeholder="Icon (emoji, class, or URL)"
-                  className="w-full rounded-md border border-gray-300 p-2 text-sm"
+                  className={`w-full rounded-md border p-2 text-sm ${categoryErrors.icon ? "border-rose-500" : "border-gray-300"}`}
                 />
+                {categoryErrors.icon && <p className="mt-1 text-xs text-rose-600">{categoryErrors.icon}</p>}
               </div>
               <div>
                 <input
@@ -829,7 +836,7 @@ type TableCommonProps = {
   allVisibleSelected: boolean;
   setActiveCategory?: (row: CategoryRow | null) => void;
   setCategoryModal?: (modal: { id: string | null; name: string; slug: string; icon: string; status: Status; totalCourses: number; totalClasses: number } | null) => void;
-  setCategoryErrors?: (errors: { name?: string; slug?: string }) => void;
+  setCategoryErrors?: (errors: { name?: string; icon?: string; slug?: string }) => void;
 };
 
 function CoursesTable({ rows, ...props }: TableCommonProps & { rows: CourseRow[] }) {
