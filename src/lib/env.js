@@ -14,10 +14,10 @@ const envSchema = z.object({
   OTP_TTL_SECONDS: z.coerce.number().int().positive().default(600),
   JWT_ACCESS_SECRET: z.string().min(32, "JWT_ACCESS_SECRET must be at least 32 chars"),
   JWT_REFRESH_SECRET: z.string().min(32, "JWT_REFRESH_SECRET must be at least 32 chars"),
-  JWT_ACCESS_EXPIRES_IN: z.string().default("30m"),
-  JWT_REFRESH_EXPIRES_IN: z.string().default("30d"),
-  ACCESS_COOKIE_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(1800),
-  REFRESH_COOKIE_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(2592000),
+  JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
+  JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+  ACCESS_COOKIE_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(900),
+  REFRESH_COOKIE_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(604800),
 });
 
 let cachedEnv;
